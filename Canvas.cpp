@@ -6,6 +6,7 @@
 #include "Blend.h"
 #include "CanvasSkia.h"
 #include "GlyphInk.h"
+#include "TextDefaults.h"
 #include "Trace.h"
 #include <chrono>
 #include <filesystem>
@@ -290,7 +291,8 @@ Canvas::LineMetrics Canvas::lineMetrics(float size, bool bold)
 #endif
     // (a face whose file is here: its cap height from its outlines - GlyphInk.h - the page's number too)
     if (const std::string fam = utf8Name(familyName(f)); !fam.empty())
-        if (const auto cap = ooidget::FontOutlines::files().capHeight(fam, size, weightOverride > 0 ? weightOverride : bold ? 600 : 400)) out.cap = *cap;
+        if (const auto cap = ooidget::FontOutlines::files().capHeight(fam, size, weightOverride > 0 ? weightOverride : bold ? ooidget::render::boldWeight : ooidget::render::normalWeight))
+            out.cap = *cap;
     return out;
 }
 #ifdef _WIN32
@@ -328,7 +330,7 @@ Canvas::Ink Canvas::ink(std::wstring_view s, float size, bool bold)
         const std::string fam = utf8Name(familyOverride);
         const auto& files = ooidget::FontOutlines::files();
         if (!fam.empty() && files.has(fam))
-            if (const auto i = files.ink(fam, (char32_t)s[0], size, weightOverride > 0 ? weightOverride : bold ? 600 : 400)) {
+            if (const auto i = files.ink(fam, (char32_t)s[0], size, weightOverride > 0 ? weightOverride : bold ? ooidget::render::boldWeight : ooidget::render::normalWeight)) {
                 out.left = i->left;
                 out.right = i->right;
                 out.advance = i->advance;
@@ -1801,7 +1803,7 @@ IDWriteTextFormat* Canvas::format(float size, bool bold, bool centred)
     if (IDWriteTextFormat* made = madeFormat(size, bold, centred)) return made;
     TextStyle style{ size, bold, centred, {}, {}, weightOverride, familyOverride, stretchOverride, axesOverride };
     const std::wstring pick = firstFace(familyOverride);   // (a list - CSS font-family: its first face built in or installed)
-    const DWRITE_FONT_WEIGHT w = weightOverride ? (DWRITE_FONT_WEIGHT)weightOverride : bold ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL;
+    const DWRITE_FONT_WEIGHT w = (DWRITE_FONT_WEIGHT)(weightOverride ? weightOverride : bold ? ooidget::render::boldWeight : ooidget::render::normalWeight);
     std::wstring family = pick.empty() ? uiFamily : pick;
     IDWriteFontCollection* from = formatCollection(pick, family);
 #ifdef _WIN32
@@ -1960,7 +1962,7 @@ void Canvas::text(Rect r, std::wstring_view s, float size, uint32_t c, bool bold
     IDWriteTextLayout* lay = it->second.layout.Get();
     if (sk()) {   // (the Skia frame: the line where DirectWrite lays it out - its box, its baseline - its glyphs shaped and drawn by Skia)
         skSync();
-        skiaLine(lay, skFont(format, size, bold ? 600 : 400), s, c, x, r.y, lw, centred);
+        skiaLine(lay, skFont(format, size, bold ? ooidget::render::boldWeight : ooidget::render::normalWeight), s, c, x, r.y, lw, centred);
         return;
     }
     drawLine(lay, it->first, { x, r.y, lw, r.h }, c);
@@ -2066,7 +2068,7 @@ void Canvas::paragraph(Rect r, std::wstring_view s, float size, uint32_t c, bool
     it->second.frame = frameNo;
     if (sk()) {   // (the Skia frame: each line where DirectWrite wraps and places it, its glyphs Skia's)
         skSync();
-        skiaParagraph(it->second.layout.Get(), skFont(format, size, 400), s, r, c);
+        skiaParagraph(it->second.layout.Get(), skFont(format, size, ooidget::render::normalWeight), s, r, c);
         return;
     }
     colour(c);
@@ -3120,25 +3122,40 @@ bool Canvas::roundedImage(ID2D1Bitmap1* bitmap, const D2D1_RECT_F& src, Rect r, 
     target->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(r.x, r.y, r.x + r.w, r.y + r.h), radius, radius), b.Get());
     return true;
 }
-bool Canvas::picture(Rect r, const std::wstring& key, const std::vector<unsigned char>& bytes, float alpha, int frame, int frames)
+// (picture's bitmap of its bytes, k its key: decoded once and kept - a failure kept as none)
+ID2D1Bitmap1* Canvas::decodedPicture(const std::wstring& k, const std::vector<unsigned char>& bytes)
 {
-    ProfTick profTick(*this, 7);
-    if (bytes.empty() || r.w <= 0 || r.h <= 0) return false;
-    const std::wstring k = L"picture|" + key;
     auto it = images.find(k);
     if (it == images.end()) {
         Microsoft::WRL::ComPtr<ID2D1Bitmap1> result;
         if (WicDecode d; d.open(bytes)) target->CreateBitmapFromWicBitmap(d.converter.Get(), nullptr, &result);
         it = images.emplace(k, result).first;   // failures cached as null
     }
-    if (!it->second) return false;
+    return it->second.Get();
+}
+bool Canvas::pictureSize(const std::wstring& key, const std::vector<unsigned char>& bytes, float& w, float& h)
+{
+    ID2D1Bitmap1* b = bytes.empty() ? nullptr : decodedPicture(L"picture|" + key, bytes);
+    if (!b) return false;
+    const D2D1_SIZE_U s = b->GetPixelSize();
+    w = (float)s.width;
+    h = (float)s.height;
+    return true;
+}
+bool Canvas::picture(Rect r, const std::wstring& key, const std::vector<unsigned char>& bytes, float alpha, int frame, int frames)
+{
+    ProfTick profTick(*this, 7);
+    if (bytes.empty() || r.w <= 0 || r.h <= 0) return false;
+    const std::wstring k = L"picture|" + key;
+    ID2D1Bitmap1* whole = decodedPicture(k, bytes);
+    if (!whole) return false;
     if (frames > 1) {   // (one frame of the strip: its rows alone, copied into a picture of its own so its smoothing never reaches a neighbour's)
-        ID2D1Bitmap1* one = stripFrame(k, it->second.Get(), frame, frames);
+        ID2D1Bitmap1* one = stripFrame(k, whole, frame, frames);
         if (!one) return false;
         drawBitmap(one, native(r), alpha, D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
         return true;
     }
-    drawBitmap(it->second.Get(), native(r), alpha, D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
+    drawBitmap(whole, native(r), alpha, D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
     return true;
 }
 // picture's frame of a filmstrip (frames of it stacked top to bottom, k its key): made once, kept with the pictures (null:

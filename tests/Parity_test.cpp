@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
+#include <map>
 #include <fstream>
 #include <thread>
 
@@ -904,4 +905,114 @@ TEST_CASE("parity: text measures as Chrome measures it - Inter one variable fami
         INFO("at 2x: native " << w2 << ", Chrome " << 2 * k.chrome);
         CHECK(std::abs(w2 - 2 * k.chrome) < 0.1f);
     }
+}
+
+namespace {
+// a widget drawn alone offscreen at zoom 1 over black, its assets from `assets`: its pixels, 0xRRGGBB
+struct AtOne {
+    std::vector<uint32_t> px;
+    unsigned w = 0, h = 0;
+    uint32_t at(unsigned x, unsigned y) const { return px[(size_t)y * w + x] & 0xffffff; }
+    int brightest(int shift) const   // (the brightest of a channel anywhere)
+    {
+        int m = 0;
+        for (uint32_t p : px) m = std::max(m, (int)((p >> shift) & 255));
+        return m;
+    }
+    std::pair<int, int> inkRows() const   // (the first and last rows anything is drawn on)
+    {
+        int first = -1, last = -1;
+        for (unsigned y = 0; y < h; ++y)
+            for (unsigned x = 0; x < w; ++x)
+                if (at(x, y) != 0) {
+                    if (first < 0) first = (int)y;
+                    last = (int)y;
+                }
+        return { first, last };
+    }
+};
+AtOne drawnAtOne(const json& def, unsigned W, unsigned H, const std::map<std::string, std::vector<unsigned char>>& assets = {})
+{
+    Canvas& c = offscreen();
+    c.resizeOffscreen(W, H);
+    OoidgetHost host;
+    host.retain = false;
+    host.asset = [&](const std::string& n) -> const std::vector<unsigned char>* {
+        const auto it = assets.find(n);
+        return it == assets.end() ? nullptr : &it->second;
+    };
+    for (int pass = 0; pass < 2; ++pass) {
+        c.captureNext = pass == 1;
+        c.begin();
+        c.fill({ 0, 0, (float)W, (float)H }, 0x000000, 1);
+        host.draw(c, def, { 0, 0, (float)W, (float)H }, {}, 1);
+        c.end();
+    }
+    c.resizeOffscreen(320, 240);
+    return { c.captured, c.capturedW, c.capturedH };
+}
+// a 2 x 2 PNG, all #e02010
+const std::vector<unsigned char> kRedPng = { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08,
+                                             0x06, 0x00, 0x00, 0x00, 0x72, 0xb6, 0x0d, 0x24, 0x00, 0x00, 0x00, 0x11, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0x78, 0xa0, 0x20, 0xf0, 0x1f, 0x84,
+                                             0x19, 0x60, 0x0c, 0x00, 0x49, 0x94, 0x08, 0x3d, 0x18, 0x50, 0xe3, 0x39, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82 };
+}
+
+TEST_CASE("native: a text and a runs op drawn at their opacity", "[host][text][opacity]")
+{
+    for (const char* kind : { "text", "runs" }) {
+        CAPTURE(kind);
+        const auto at = [&](double opacity) {
+            json l = { { "box", { 0, 0, 60, 40 } }, { "size", 30 }, { "color", "#ffffff" }, { "opacity", opacity } };
+            if (std::string(kind) == "text") l["text"] = "'MW'";
+            else l["runs"] = json::array({ { { "text", "'MW'" } } });
+            return drawnAtOne({ { "size", { 60, 40 } }, { "layers", json::array({ l }) } }, 60, 40).brightest(16);
+        };
+        const int whole = at(1), half = at(.5);
+        CHECK(whole > 200);
+        CHECK(std::abs(half - whole / 2) <= 12);
+    }
+}
+
+TEST_CASE("native: colours as the core reads them - a named colour, rgb(), hsl()", "[host][colour]")
+{
+    const json def = { { "size", { 30, 10 } },
+                       { "layers", json::array({ { { "shape", "rect" }, { "box", { 0, 0, 10, 10 } }, { "effects", json::array({ { { "type", "fill" }, { "color", "red" } } }) } },
+                                                 { { "shape", "rect" }, { "box", { 10, 0, 10, 10 } }, { "effects", json::array({ { { "type", "fill" }, { "color", "rgb(0 0 255)" } } }) } },
+                                                 { { "shape", "rect" }, { "box", { 20, 0, 10, 10 } }, { "effects", json::array({ { { "type", "fill" }, { "color", "hsl(120 100% 50%)" } } }) } } }) } };
+    const AtOne d = drawnAtOne(def, 30, 10);
+    CHECK(d.at(5, 5) == 0xff0000);
+    CHECK(d.at(15, 5) == 0x0000ff);
+    CHECK(d.at(25, 5) == 0x00ff00);
+}
+
+TEST_CASE("native: a text's line at the top, in the middle or at the bottom of its box, as its valign says", "[host][text][valign]")
+{
+    const auto rows = [](const char* valign) {
+        json l = { { "text", "'MMM'" }, { "box", { 0, 0, 60, 80 } }, { "size", 16 }, { "color", "#ffffff" } };
+        if (valign) l["valign"] = valign;
+        return drawnAtOne({ { "size", { 60, 80 } }, { "layers", json::array({ l }) } }, 60, 80).inkRows();
+    };
+    const auto top = rows("top"), middle = rows(nullptr), bottom = rows("bottom");
+    INFO("top " << top.first << ".." << top.second << ", middle " << middle.first << ".." << middle.second << ", bottom " << bottom.first << ".." << bottom.second);
+    CHECK(top.second < 24);
+    CHECK(middle.first > 24);
+    CHECK(middle.second < 56);
+    CHECK(bottom.first > 56);
+}
+
+TEST_CASE("native: an image filling its box, inside it whole, or over all of it, as its fit says", "[host][image][fit]")
+{
+    const auto drawn = [](const char* fit) {
+        json l = { { "image", "red.png" }, { "box", { 0, 10, 40, 20 } } };
+        if (fit) l["fit"] = fit;
+        return drawnAtOne({ { "size", { 40, 40 } }, { "layers", json::array({ l }) } }, 40, 40, { { "red.png", kRedPng } });
+    };
+    const AtOne fill = drawn(nullptr), contain = drawn("contain"), cover = drawn("cover");
+    CHECK(fill.at(4, 20) == 0xe02010);
+    CHECK(fill.at(20, 5) == 0);
+    CHECK(contain.at(4, 20) == 0);   // (a square in a wide box: room either side of it)
+    CHECK(contain.at(20, 20) == 0xe02010);
+    CHECK(cover.at(4, 20) == 0xe02010);
+    CHECK(cover.at(20, 5) == 0);   // (past its box: clipped)
+    CHECK(cover.at(20, 35) == 0);
 }

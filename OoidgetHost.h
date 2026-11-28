@@ -150,7 +150,7 @@ private:
     void paintSvgOp(Canvas& c, const ooidget::DrawNode& n, const ooidget::SvgOp& v);
     void paintHostOp(Canvas& c, const ooidget::DrawNode& n, const ooidget::DrawOp& op, const ooidget::HostOp& h);
     void paintPainterOp(Canvas& c, const ooidget::DrawNode& n, const ooidget::DrawOp& op, const ooidget::HostOp& h, const json& view);
-    void paintImageOp(Canvas& c, const ooidget::ImageOp& i, Rect at);
+    void paintImageOp(Canvas& c, const ooidget::ImageOp& i, Rect box);
     void paintShapeOp(Canvas& c, const std::string& path, const ooidget::ShapeOp& s);
     void paintRunsOp(Canvas& c, const ooidget::RunsOp& r);
     void paintTextOp(Canvas& c, const json& layer, const ooidget::TextOp& t);

@@ -215,7 +215,10 @@ std::vector<Canvas::Stop> stopsOf(const json& stops)
 {
     std::vector<Canvas::Stop> out;
     for (const auto& s : stops)
-        if (s.is_array() && s.size() >= 2) out.push_back({ s[0].get<float>(), colourOf(s[1], 0), (s.size() > 2 ? s[2].get<float>() : 1.f) * alphaOf(s[1]) });
+        if (s.is_array() && s.size() >= 2) {
+            const auto [rgb, alpha] = colourAndAlphaOf(s[1], 0);
+            out.push_back({ s[0].get<float>(), rgb, (s.size() > 2 ? s[2].get<float>() : 1.f) * alpha });
+        }
     if (out.empty()) out.push_back({ 0, 0, 1 });
     return out;
 }
@@ -485,7 +488,10 @@ struct OoidgetHost::ShapePaint {
         if (alpha < 1) c.pushOpacity(alpha);   // (faded with its layer, as the page's group is)
         c.backdrop(screen, sp.blur * z / 2, ooidget_ui::backdrop::matrix(sp), sp.refract * z, sp.refractWidth * z);
         if (alpha < 1) c.popOpacity();
-        if (!sp.tint.empty() && sp.tintOpacity > 0) c.polygon(screen, colourOf(json(sp.tint), 0), sp.tintOpacity * alphaOf(json(sp.tint)) * alpha);
+        if (!sp.tint.empty() && sp.tintOpacity > 0) {
+            const auto [rgb, tintAlpha] = colourAndAlphaOf(json(sp.tint), 0);
+            c.polygon(screen, rgb, sp.tintOpacity * tintAlpha * alpha);
+        }
     }
 
     // On Skia: the layer as the web runtime writes it - its outline a path, each effect the elements, gradients, blur
@@ -541,7 +547,10 @@ struct OoidgetHost::ShapePaint {
     bool drawFlat() const
     {
         if (!flatFills(shape.effects)) return false;
-        for (const auto& e : shape.effects) c.polygon(P, colourOf(e["color"], 0), e.value("opacity", 1.f) * alphaOf(e["color"]) * alpha);
+        for (const auto& e : shape.effects) {
+            const auto [rgb, fillAlpha] = colourAndAlphaOf(e["color"], 0);
+            c.polygon(P, rgb, e.value("opacity", 1.f) * fillAlpha * alpha);
+        }
         return true;
     }
 
@@ -569,8 +578,9 @@ struct OoidgetHost::ShapePaint {
     Look lookOf(const json& e, const std::string& type, int k, uint64_t outline) const
     {
         const bool glow = type == "outerGlow" || type == "innerGlow";
-        return { colourOf(e.value("color", json("#000000")), 0),
-                 e.value("opacity", 1.f) * alphaOf(e.value("color", json())) * alpha,
+        const auto [rgb, colourAlpha] = colourAndAlphaOf(e.value("color", json()), 0);   // (none: black)
+        return { rgb,
+                 e.value("opacity", 1.f) * colourAlpha * alpha,
                  glow ? 0.f : e.value("x", 0.f) * z,
                  glow ? 0.f : e.value("y", 0.f) * z,
                  e.value("spread", 0.f) * z,
@@ -1073,6 +1083,21 @@ struct Grouped {
         if (on) c.popGroup();
     }
 };
+// (a layer drawn at its opacity below 1: faded as a whole, as the page's group with its opacity is)
+struct Faded {
+    Canvas& c;
+    bool on;
+    Faded(Canvas& canvas, float opacity) : c(canvas), on(opacity < 1)
+    {
+        if (on) c.pushOpacity(std::max(0.f, opacity));
+    }
+    ~Faded()
+    {
+        if (on) c.popOpacity();
+    }
+    Faded(const Faded&) = delete;
+    Faded& operator=(const Faded&) = delete;
+};
 // (its time, by layer - "path#index" - while profiled)
 struct Timed {
     std::map<std::string, double>& layerMs;
@@ -1203,7 +1228,7 @@ bool sceneOutline(const ooidget::ShapeOp& shape, const json& layer, prim::Primit
     const float w = b.w / shape.zoom, h = b.h / shape.zoom;
     for (size_t i = 0; i < radii.size(); ++i) quad.radii[i] = std::clamp(radii[i], 0.f, std::min(w, h) / 2) * shape.zoom;
     if (std::ranges::any_of(quad.radii, [](float r) { return r > 0; })) {
-        if (corners::kindOf(layer.value("corner", std::string("round"))) != corners::Kind::Round) return false;
+        if (corners::kindOf(layer) != corners::Kind::Round) return false;
         return roundOutlineMatches(shape, radii, w, h);
     }
     const std::array<float, 8> rectangle{ b.x, b.y, b.x + b.w, b.y, b.x + b.w, b.y + b.h, b.x, b.y + b.h };
@@ -1242,8 +1267,9 @@ bool sceneEffect(prim::Primitive& p, const ooidget::ShapeOp& shape, const json& 
     const auto found = effect.find("color");
     const json none;
     const auto& color = found == effect.end() ? none : *found;
-    const float alpha = std::clamp(effect.value("opacity", 1.f) * alphaOf(color) * shape.opacity, 0.f, 1.f);
-    p.color = prim::color(colourOf(color, 0), alpha);
+    const auto [rgb, colourAlpha] = colourAndAlphaOf(color, 0);
+    const float alpha = std::clamp(effect.value("opacity", 1.f) * colourAlpha * shape.opacity, 0.f, 1.f);
+    p.color = prim::color(rgb, alpha);
     const auto type = effect.value("type", std::string());
     if (type == "fill") return true;
     if (type == "stroke") return sceneBorder(p, shape, effect);
@@ -1374,15 +1400,47 @@ void OoidgetHost::paintPainterOp(Canvas& c, const ooidget::DrawNode& n, const oo
 
 // an asset's picture: an SVG one drawn as a document, its texts by the canvas - faded with it; any other decoded, a
 // filmstrip's frame of it
-void OoidgetHost::paintImageOp(Canvas& c, const ooidget::ImageOp& i, Rect at)
+namespace {
+// (where a picture of w x h lands in its box, as CSS object-fit places it, centred: stretched to it, inside it whole, or over
+// all of it)
+Rect fittedPicture(Rect box, float w, float h, const std::string& fit)
+{
+    if (fit == "fill" || w <= 0 || h <= 0) return box;
+    const float k = fit == "cover" ? std::max(box.w / w, box.h / h) : std::min(box.w / w, box.h / h);
+    return { box.x + (box.w - w * k) / 2, box.y + (box.h - h * k) / 2, w * k, h * k };
+}
+// (a picture covering its box clipped to it: what is past the box not drawn)
+struct ClippedTo {
+    Canvas& c;
+    bool on;
+    ClippedTo(Canvas& canvas, Rect box, bool clip) : c(canvas), on(clip)
+    {
+        if (on) c.clip(box);
+    }
+    ~ClippedTo()
+    {
+        if (on) c.unclip();
+    }
+    ClippedTo(const ClippedTo&) = delete;
+    ClippedTo& operator=(const ClippedTo&) = delete;
+};
+}
+
+// an image in its box, fitted as its fit says: a picture (one frame of a filmstrip), or an SVG asset with its text
+void OoidgetHost::paintImageOp(Canvas& c, const ooidget::ImageOp& i, Rect box)
 {
     const std::vector<unsigned char>* bytes = asset && !i.name.empty() ? asset(i.name) : nullptr;
     if (!bytes || bytes->empty()) return;
     const SvgAsset* a = i.frames <= 1 ? svgAsset(i.name, *bytes) : nullptr;
+    const ClippedTo clipped(c, box, i.fit == "cover");
     if (!a) {
-        c.picture(at, L"asset|" + wide(i.name), *bytes, i.opacity, i.frame, i.frames);
+        const std::wstring key = L"asset|" + wide(i.name);
+        float w = 0, h = 0;
+        const bool sized = i.fit != "fill" && c.pictureSize(key, *bytes, w, h);
+        c.picture(sized ? fittedPicture(box, w, h / std::max(1, i.frames), i.fit) : box, key, *bytes, i.opacity, i.frame, i.frames);
         return;
     }
+    const Rect at = fittedPicture(box, a->w, a->h, i.fit);
     c.svg(at, a->key, { reinterpret_cast<const char*>(bytes->data()), bytes->size() }, a->w, a->h, 0, i.opacity);
     const float zx = at.w / a->w, zy = at.h / a->h;
     if (i.opacity >= 1) drawSvgTexts(c, at.x - a->x * zx, at.y - a->y * zy, zx, zy, a->texts);
@@ -1410,6 +1468,7 @@ void OoidgetHost::paintShapeOp(Canvas& c, const std::string& path, const ooidget
 // spans on a line: their fills, then each glyph in its run's face
 void OoidgetHost::paintRunsOp(Canvas& c, const ooidget::RunsOp& r)
 {
+    const Faded faded(c, r.opacity);
     if (r.clip) c.clip(r.clipBox);
     for (const auto& f : r.fills) c.fill(f.r, f.rgb, f.alpha, f.radius);
     for (const auto& g : r.glyphs) {
@@ -1420,20 +1479,37 @@ void OoidgetHost::paintRunsOp(Canvas& c, const ooidget::RunsOp& r)
     if (r.clip) c.unclip();
 }
 
-// a text in its box, in its layer's face: wrapped from its top, or on one line aligned
+namespace {
+// (the part of a text's box its line - a wrapped text's lines - is laid out in, as its valign puts it: a single line's line
+// box, centred in the box by the Canvas, at the top or the bottom of it; a wrapped text's lines, drawn from their top, in the
+// middle or at the bottom. The whole box when they fill it)
+Rect alignedTextBox(Canvas& c, const ooidget::TextOp& t)
+{
+    using VAlign = ooidget::TextOp::VAlign;
+    if (t.wrap ? t.valign == VAlign::Top : t.valign == VAlign::Middle) return t.box;
+    const float h = t.wrap ? c.paragraphHeight(t.text, t.box.w, t.size) : c.lineMetrics(t.size, t.bold).height;
+    if (h <= 0 || h >= t.box.h) return t.box;
+    const float y = t.valign == VAlign::Top ? t.box.y : t.valign == VAlign::Bottom ? t.box.y + t.box.h - h : t.box.y + (t.box.h - h) / 2;
+    return { t.box.x, y, t.box.w, h };
+}
+}
+
+// a text in its box, in its layer's face, at its opacity: wrapped, or on one line aligned - across, and down as its valign says
 void OoidgetHost::paintTextOp(Canvas& c, const json& l, const ooidget::TextOp& t)
 {
     using Align = ooidget::TextOp::Align;
+    const Faded faded(c, t.opacity);
     textStyle(c, l, true);
     if (t.clip) c.clip(t.box);
-    if (t.wrap) c.paragraph(t.box, t.text, t.size, t.ink, true);   // (wrapped in its box, from its top: a message)
-    else if (t.align == Align::Center) c.text(t.box, t.text, t.size, t.ink, t.bold, true);
+    const Rect box = alignedTextBox(c, t);
+    if (t.wrap) c.paragraph(box, t.text, t.size, t.ink, true);   // (wrapped in its box, from its lines' top)
+    else if (t.align == Align::Center) c.text(box, t.text, t.size, t.ink, t.bold, true);
     else if (t.align == Align::Right) {
         const float tw = c.textWidth(t.text, t.size, t.bold);
         // Ordinary labels keep their beginning and ellipsis inside the box.
         // Explicit text clipping retains the full run, as an editable field needs.
-        c.text(!t.clip && tw > t.box.w ? t.box : Rect{ t.box.x + t.box.w - tw, t.box.y, tw + 2, t.box.h }, t.text, t.size, t.ink, t.bold, false);
-    } else c.text(t.clip ? Rect{ t.box.x, t.box.y, t.box.w + 400, t.box.h } : t.box, t.text, t.size, t.ink, t.bold, false);
+        c.text(!t.clip && tw > box.w ? box : Rect{ box.x + box.w - tw, box.y, tw + 2, box.h }, t.text, t.size, t.ink, t.bold, false);
+    } else c.text(t.clip ? Rect{ box.x, box.y, box.w + 400, box.h } : box, t.text, t.size, t.ink, t.bold, false);
     if (t.clip) c.unclip();
     textStyle(c, l, false);
 }

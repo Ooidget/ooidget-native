@@ -370,6 +370,9 @@ public:
     // once per key and kept (image() above downscales to cover size)
     // (frames > 1: the picture a filmstrip - that many frames stacked top to bottom, frame the one drawn)
     bool picture(Rect, const std::wstring& key, const std::vector<unsigned char>& bytes, float alpha = 1, int frame = 0, int frames = 1);
+    // that picture's size in its own pixels, the whole strip's for a filmstrip (decoded once, kept under key as picture keeps it);
+    // false when its bytes are no picture
+    bool pictureSize(const std::wstring& key, const std::vector<unsigned char>& bytes, float& w, float& h);
     // A caller-owned drawing cached at device resolution. Include content identity in key; call discardCachedDrawing
     // when evicting it from the caller's memory budget. Device loss rebuilds it through paint on the next use.
     // the same, painted at its own coordinates (no offset to apply): paint() draws exactly as it would directly. Inside
@@ -705,6 +708,7 @@ private:
     Microsoft::WRL::ComPtr<ID2D1Bitmap1> coverBitmap(const std::vector<unsigned char>& bytes);   // (image's)
     bool roundedImage(ID2D1Bitmap1* bitmap, const D2D1_RECT_F& src, Rect r, float alpha, float radius);
     ID2D1Bitmap1* stripFrame(const std::wstring& k, ID2D1Bitmap1* strip, int frame, int frames);   // (picture's)
+    ID2D1Bitmap1* decodedPicture(const std::wstring& k, const std::vector<unsigned char>& bytes);   // (picture's, pictureSize's)
     struct DustRun;   // (runDust's)
     void drawDust(const DustRun& run, ID2D1Bitmap1* bmp);
     HRESULT paintFlat(ID2D1Bitmap1* bitmap, Rect r, float z, const std::function<void(Rect)>& paint);   // (flatLayer's)
