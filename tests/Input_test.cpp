@@ -37,12 +37,23 @@ json field(const std::string& text)
                                { "align", "left" },
                                { "input", { { "text", true }, { "live", true }, { "value", "s.filter" }, { "commit", "({ filter: v })" }, { "caret", "#ff0000" } } } } }) } };
 }
+// a text area over the same box: two lines of 14 in its 40 height, its caret red and its selection solid blue
+json area(const std::string& text)
+{
+    json d = field(text);
+    json& in = d["layers"][1]["input"];
+    in["multiline"] = true;
+    in["selection"] = "#0000ff";
+    in["selectionAlpha"] = 1;
+    return d;
+}
 struct Field {
     OoidgetHost host;
     json def;
     std::vector<json> cmds;
     std::string clip;
-    explicit Field(const std::string& text) : def(field(text))
+    explicit Field(const char* text) : Field(field(text)) {}
+    explicit Field(json d) : def(std::move(d))
     {
         host.fillArea = true;
         host.retain = false;
@@ -61,12 +72,16 @@ struct Field {
         c.end();
         return c.captured;
     }
-    int caretX()
-    {   // (the red caret's column: -1 when none shows)
+    int caretX(int row = 20) { return columnOf(row, 16); }   // (the red caret's column: -1 when none shows)
+    int selectedX(int row) { return columnOf(row, 0); }   // (the blue selection's first column on a row)
+    int columnOf(int row, int channel)
+    {   // (the first column on the row strong in the channel - its shift in the pixel - and weak in the others)
         const auto px = draw();
         for (int x = 0; x < 240; ++x) {
-            const uint32_t p = px[(size_t)20 * 240 + x] & 0xffffff;
-            if (((p >> 16) & 255) > 200 && ((p >> 8) & 255) < 80 && (p & 255) < 80) return x;
+            const uint32_t p = px[(size_t)row * 240 + x] & 0xffffff;
+            bool strong = true;
+            for (int s : { 0, 8, 16 }) strong = strong && (s == channel ? ((p >> s) & 255) > 200 : ((p >> s) & 255) < 80);
+            if (strong) return x;
         }
         return -1;
     }
@@ -223,4 +238,29 @@ TEST_CASE("input: a right click asks the app for the field's menu, what it can d
     CHECK(f.host.editCommand("undo"));
     f.draw();
     CHECK(f.text() == "one two");
+}
+
+TEST_CASE("input: a text area - the caret drawn on the line clicked, Up to the line above, the selection on every line it covers", "[input][multiline]")
+{
+    constexpr int kUp = 0x26, firstRow = 9, secondRow = 28;   // (rows inside its two lines, 18.9 apart at size 14)
+    Field f(area("first\nsecond"));
+    f.click(200, (float)secondRow);   // (past the second line's end)
+    const int end = f.caretX(secondRow);
+    INFO("caret at " << end);
+    CHECK(end > 40);
+    CHECK(f.caretX(firstRow) == -1);
+    f.type("!");
+    CHECK(f.text() == "first\nsecond!");
+    f.key(kUp);   // (to the shorter first line's end)
+    const int up = f.caretX(firstRow);
+    CHECK(up > 30);
+    CHECK(up < end);
+    CHECK(f.caretX(secondRow) == -1);
+    f.key('A', false, true);
+    for (int row : { firstRow, secondRow }) {
+        const int x = f.selectedX(row);
+        INFO("row " << row << " selected from " << x);
+        CHECK(x >= 29);
+        CHECK(x <= 32);
+    }
 }
