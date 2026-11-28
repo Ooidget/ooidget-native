@@ -1,0 +1,47 @@
+{
+ "about": "A row of tabs: one stop for Tab, arrows within, Enter or a click sends the index",
+ "folder": "Tonal",
+ "widget": {
+  "size": [
+   288,
+   "{density.control}"
+  ],
+  "fit": true,
+  "state": {
+   "items": [],
+   "current": -1,
+   "cmd": ""
+  },
+  "layout": {
+   "dir": "row"
+  },
+  "layers": [],
+  "role": "tablist",
+  "behaviours": [
+   {
+    "use": "selectable",
+    "axis": "x",
+    "wrap": true
+   }
+  ],
+  "behaviour": "({ activate(s, ui, item, i) { if (s.cmd) return { $cmd: s.cmd, $args: { index: i } } } })",
+  "children": [
+   {
+    "use": "tonal_tab",
+    "each": "items",
+    "basis": "{density.tab}",
+    "bindItem": {
+     "label": "label",
+     "on": "on",
+     "disabled": "disabled",
+     "tip": "tip",
+     "cmd": "cmd",
+     "args": "args"
+    },
+    "bind": {
+     "current": "current"
+    }
+   }
+  ]
+ }
+}

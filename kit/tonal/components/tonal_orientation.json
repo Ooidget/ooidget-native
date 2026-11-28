@@ -1,0 +1,318 @@
+{
+ "about": "Orientation: a picture of the part in a cube that turns with a drag or the arrows; three slots save and recall a view",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_control",
+  "size": [
+   96,
+   130
+  ],
+  "role": "slider",
+  "state": {
+   "yaw": 25,
+   "tilt": -20,
+   "slots": [
+    null,
+    null,
+    null
+   ],
+   "at": -1,
+   "picture": "",
+   "lineInk": "{color.control.line}",
+   "inkNote": "{color.text.hint}"
+  },
+  "behaviours": [
+   {
+    "use": "focusable"
+   }
+  ],
+  "regions": {
+   "slot0": {
+    "l": 12,
+    "t": 102,
+    "w": 24,
+    "h": 24
+   },
+   "slot1": {
+    "l": 36,
+    "t": 102,
+    "w": 24,
+    "h": 24
+   },
+   "slot2": {
+    "l": 60,
+    "t": 102,
+    "w": 24,
+    "h": 24
+   }
+  },
+  "interaction": "({ press(s, ui) { if (s.disabled || ui.py < 102) return; const i = Math.floor((ui.px - 12) / 24); if (i < 0 || i > 2) return; const slots = s.slots.slice(); if (slots[i]) return { yaw: slots[i][0], tilt: slots[i][1], at: i }; slots[i] = [s.yaw, s.tilt]; return { slots, at: i } }, drag(s0, dx, dy, ui) { if (s0.disabled || ui.py >= 102) return; return { yaw: s0.yaw + dx * .8, tilt: Math.max(-90, Math.min(90, s0.tilt + dy * .8)), at: -1 } }, key(s, k) { const d = { ArrowLeft: [-15, 0], ArrowRight: [15, 0], ArrowUp: [0, -15], ArrowDown: [0, 15] }[k.key ?? k]; if (d && !s.disabled) return { yaw: s.yaw + d[0], tilt: Math.max(-90, Math.min(90, s.tilt + d[1])), at: -1 } } })",
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.field}"
+     }
+    ]
+   },
+   {
+    "name": "on",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.base}"
+     }
+    ],
+    "when": "false"
+   },
+   {
+    "name": "picture",
+    "use": "$picture",
+    "frame": {
+     "l": 24,
+     "t": 22,
+     "w": 48,
+     "h": 48
+    },
+    "props": {
+     "ink": "{color.text.label}"
+    },
+    "when": "s.picture && !s.on && !s.disabled"
+   },
+   {
+    "name": "picture_on",
+    "use": "$picture",
+    "frame": {
+     "l": 24,
+     "t": 22,
+     "w": 48,
+     "h": 48
+    },
+    "props": {
+     "ink": "{color.on.text}"
+    },
+    "when": "s.picture && s.on && !s.disabled"
+   },
+   {
+    "name": "picture_off",
+    "use": "$picture",
+    "frame": {
+     "l": 24,
+     "t": 22,
+     "w": 48,
+     "h": 48
+    },
+    "props": {
+     "ink": "{color.text.disabled}"
+    },
+    "when": "s.picture && s.disabled"
+   },
+   {
+    "name": "cube",
+    "svgExpr": "(() => { const y = s.yaw * Math.PI / 180, t = s.tilt * Math.PI / 180, r = 23.56, cx = ui.w / 2, cy = 46; const P = ([a, b, c]) => { const x = a * Math.cos(y) + c * Math.sin(y), z = c * Math.cos(y) - a * Math.sin(y); return (cx + r * x).toFixed(2) + ' ' + (cy + r * (b * Math.cos(t) - z * Math.sin(t))).toFixed(2) }; const v = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(P), e = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]; return '<path d=\"' + e.map(([a, b]) => 'M' + v[a] + 'L' + v[b]).join('') + '\" fill=\"none\" stroke=\"' + (s.disabled ? s.inkOff : s.lineInk) + '\" stroke-width=\"1\"/>' })()",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    }
+   },
+   {
+    "name": "angles",
+    "text": "Math.round(s.yaw) + '\\u00b0 ' + Math.round(s.tilt) + '\\u00b0'",
+    "frame": {
+     "l": 0,
+     "t": 86,
+     "r": 0,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "center",
+    "colorExpr": "s.disabled ? s.inkOff : s.inkNote"
+   },
+   {
+    "name": "slot0",
+    "shape": "ellipse",
+    "frame": {
+     "l": 20,
+     "t": 110,
+     "w": 8,
+     "h": 8
+    },
+    "when": "s.slots[0]",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.base}"
+     }
+    ]
+   },
+   {
+    "name": "slot0_empty",
+    "shape": "ellipse",
+    "frame": {
+     "l": 20,
+     "t": 110,
+     "w": 8,
+     "h": 8
+    },
+    "when": "!s.slots[0]",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.control.line}",
+      "width": 1,
+      "position": "inside"
+     }
+    ]
+   },
+   {
+    "name": "slot0_at",
+    "shape": "ellipse",
+    "frame": {
+     "l": 17,
+     "t": 107,
+     "w": 14,
+     "h": 14
+    },
+    "when": "s.at === 0",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.text.label}",
+      "width": 1,
+      "position": "inside"
+     }
+    ]
+   },
+   {
+    "name": "slot1",
+    "shape": "ellipse",
+    "frame": {
+     "l": 44,
+     "t": 110,
+     "w": 8,
+     "h": 8
+    },
+    "when": "s.slots[1]",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.base}"
+     }
+    ]
+   },
+   {
+    "name": "slot1_empty",
+    "shape": "ellipse",
+    "frame": {
+     "l": 44,
+     "t": 110,
+     "w": 8,
+     "h": 8
+    },
+    "when": "!s.slots[1]",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.control.line}",
+      "width": 1,
+      "position": "inside"
+     }
+    ]
+   },
+   {
+    "name": "slot1_at",
+    "shape": "ellipse",
+    "frame": {
+     "l": 41,
+     "t": 107,
+     "w": 14,
+     "h": 14
+    },
+    "when": "s.at === 1",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.text.label}",
+      "width": 1,
+      "position": "inside"
+     }
+    ]
+   },
+   {
+    "name": "slot2",
+    "shape": "ellipse",
+    "frame": {
+     "l": 68,
+     "t": 110,
+     "w": 8,
+     "h": 8
+    },
+    "when": "s.slots[2]",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.base}"
+     }
+    ]
+   },
+   {
+    "name": "slot2_empty",
+    "shape": "ellipse",
+    "frame": {
+     "l": 68,
+     "t": 110,
+     "w": 8,
+     "h": 8
+    },
+    "when": "!s.slots[2]",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.control.line}",
+      "width": 1,
+      "position": "inside"
+     }
+    ]
+   },
+   {
+    "name": "slot2_at",
+    "shape": "ellipse",
+    "frame": {
+     "l": 65,
+     "t": 107,
+     "w": 14,
+     "h": 14
+    },
+    "when": "s.at === 2",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.text.label}",
+      "width": 1,
+      "position": "inside"
+     }
+    ]
+   }
+  ]
+ }
+}

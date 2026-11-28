@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+cmake_minimum_required(VERSION 3.20)
+project(OoidgetOwnedWinuiTrace LANGUAGES CXX)
+if(NOT WIN32)
+    message(FATAL_ERROR "The optional owned-reference trace requires Windows")
+endif()
+add_library(ooidget_winui_trace SHARED TraceDrawing.cpp)
+target_compile_features(ooidget_winui_trace PRIVATE cxx_std_17)
+target_compile_definitions(ooidget_winui_trace PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_link_libraries(ooidget_winui_trace PRIVATE d2d1 d3d11 dxgi)

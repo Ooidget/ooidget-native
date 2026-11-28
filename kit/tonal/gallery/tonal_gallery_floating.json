@@ -1,0 +1,79 @@
+{
+ "about": "A floating bar with its tools",
+ "folder": "Tonal gallery",
+ "widget": {
+  "extends": "tonal_floating_bar",
+  "children": [
+   {
+    "use": "tonal_tool_button",
+    "frame": {
+     "l": 6,
+     "t": 6,
+     "w": 32,
+     "h": 32
+    },
+    "props": {
+     "icon": "tonal_icon_square",
+     "on": false,
+     "look": ""
+    }
+   },
+   {
+    "use": "tonal_tool_button",
+    "frame": {
+     "l": 42,
+     "t": 6,
+     "w": 32,
+     "h": 32
+    },
+    "props": {
+     "icon": "tonal_icon_square",
+     "on": false,
+     "look": "hover"
+    }
+   },
+   {
+    "use": "tonal_tool_button",
+    "frame": {
+     "l": 78,
+     "t": 6,
+     "w": 32,
+     "h": 32
+    },
+    "props": {
+     "icon": "tonal_icon_square",
+     "on": false,
+     "look": ""
+    }
+   },
+   {
+    "use": "tonal_tool_button",
+    "frame": {
+     "l": 114,
+     "t": 6,
+     "w": 32,
+     "h": 32
+    },
+    "props": {
+     "icon": "tonal_icon_square",
+     "on": false,
+     "look": ""
+    }
+   },
+   {
+    "use": "tonal_tool_button",
+    "frame": {
+     "l": 150,
+     "t": 6,
+     "w": 32,
+     "h": 32
+    },
+    "props": {
+     "icon": "tonal_icon_square",
+     "on": false,
+     "look": ""
+    }
+   }
+  ]
+ }
+}

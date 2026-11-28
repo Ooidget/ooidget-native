@@ -1,0 +1,231 @@
+{
+ "about": "A value along a track: drag, press, arrows",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_control",
+  "size": [
+   240,
+   "{density.field}"
+  ],
+  "role": "slider",
+  "state": {
+   "value": 0.6,
+   "step": 0.05
+  },
+  "behaviours": [
+   {
+    "use": "focusable"
+   }
+  ],
+  "interaction": "({ press(s, ui) { if (!s.disabled && ui.px != null) return { value: Math.max(0, Math.min(1, ui.px / ui.w)) } }, drag(s0, dx, dy, ui) { if (!s0.disabled && ui.px != null) return { value: Math.max(0, Math.min(1, ui.px / ui.w)) } }, key(s, k) { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[k.key ?? k]; if (d && !s.disabled) return { value: Math.max(0, Math.min(1, s.value + d * s.step)) } } })",
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 10,
+     "r": 0,
+     "h": 4
+    },
+    "radius": 2,
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.track}"
+     }
+    ]
+   },
+   {
+    "name": "on",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 10,
+     "w": "ui.w * s.value",
+     "h": 4
+    },
+    "radius": 2,
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.base}"
+     }
+    ],
+    "when": "!s.disabled"
+   },
+   {
+    "name": "on_off",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 10,
+     "w": "ui.w * s.value",
+     "h": 4
+    },
+    "radius": 2,
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.text.disabled}"
+     }
+    ],
+    "when": "s.disabled"
+   },
+   {
+    "name": "light",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.hover}"
+      }
+     }
+    ],
+    "opacityExpr": "m.hov ?? ((!s.disabled && !(!s.disabled && (ui.down || s.look === 'down')) && (ui.hover || s.look === 'hover')) ? 1 : 0)",
+    "when": "false"
+   },
+   {
+    "name": "sunk",
+    "shape": "rect",
+    "frame": {
+     "l": "ui.w * s.value - 7",
+     "t": 5,
+     "w": 14,
+     "h": 14
+    },
+    "radius": 7,
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.pressed.on}"
+     }
+    ],
+    "opacityExpr": "m.prs ?? ((!s.disabled && (ui.down || s.look === 'down')) ? 1 : 0)"
+   },
+   {
+    "name": "sunk_shade",
+    "shape": "rect",
+    "frame": {
+     "l": "ui.w * s.value - 7",
+     "t": 5,
+     "w": 14,
+     "h": 14
+    },
+    "radius": 7,
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.pressed}"
+      }
+     }
+    ],
+    "when": "false"
+   },
+   {
+    "name": "thumb",
+    "shape": "rect",
+    "frame": {
+     "l": "ui.w * s.value - 7",
+     "t": 5,
+     "w": 14,
+     "h": 14
+    },
+    "radius": 7,
+    "effects": [
+     "{shadow.thumb}",
+     {
+      "type": "fill",
+      "color": "{color.control.thumb}"
+     }
+    ],
+    "when": "!s.disabled && !(!s.disabled && (ui.down || s.look === 'down'))"
+   },
+   {
+    "name": "thumb_off",
+    "shape": "rect",
+    "frame": {
+     "l": "ui.w * s.value - 7",
+     "t": 5,
+     "w": 14,
+     "h": 14
+    },
+    "radius": 7,
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.text.disabled}"
+     }
+    ],
+    "when": "s.disabled"
+   },
+   {
+    "name": "thumb_hover",
+    "shape": "rect",
+    "frame": {
+     "l": "ui.w * s.value - 8",
+     "t": 4,
+     "w": 16,
+     "h": 16
+    },
+    "radius": 8,
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.text.main}"
+     }
+    ],
+    "when": "!s.disabled && !(!s.disabled && (ui.down || s.look === 'down')) && (ui.hover || s.look === 'hover')"
+   },
+   {
+    "name": "thumb_down",
+    "shape": "rect",
+    "frame": {
+     "l": "ui.w * s.value - 7",
+     "t": 5,
+     "w": 14,
+     "h": 14
+    },
+    "radius": 7,
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.pressed.on}"
+     }
+    ],
+    "when": "!s.disabled && (ui.down || s.look === 'down')"
+   },
+   {
+    "name": "ring",
+    "shape": "rect",
+    "frame": {
+     "l": "ui.w * s.value - 7",
+     "t": 5,
+     "w": 14,
+     "h": 14
+    },
+    "radius": 7,
+    "when": "!s.disabled && (ui.focusVisible || s.look === 'focus')",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.focus}",
+      "width": "{stroke.focus}",
+      "position": "outside"
+     }
+    ]
+   }
+  ]
+ }
+}

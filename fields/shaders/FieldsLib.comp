@@ -1,0 +1,12 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// The fields' library (Fields.inc) as a shader of its own: for its WGSL - tools/web_shader.py translates it with naga and keeps
+// the library's functions, dropping this entry point and its buffer (the field's own shader has its own).
+layout(local_size_x = 1) in;
+#include "Fields.inc"
+layout(std430, binding = 0) buffer FieldsLibOut { float fields_lib_out[]; };
+void main()
+{
+    const vec3 p = vec3(fields_lib_out[0], fields_lib_out[1], fields_lib_out[2]);
+    fields_lib_out[3] = noise(p.x, p.y, p.z) + fbm(p.x, p.y, p.z, 5, 2.0, 0.5) + turbulence(p.x, p.y, p.z, 5, 2.0, 0.5) + cellular(p.x, p.y, p.z, 0);
+}

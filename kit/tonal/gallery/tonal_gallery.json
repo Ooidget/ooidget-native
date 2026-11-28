@@ -1,0 +1,1767 @@
+{
+ "about": "Every Tonal control in every state, drawn by the real components",
+ "folder": "Tonal gallery",
+ "widget": {
+  "size": [
+   1280,
+   1252
+  ],
+  "state": {},
+  "layers": [
+   {
+    "name": "page",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": 0,
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.page}"
+     }
+    ]
+   },
+   {
+    "name": "caption",
+    "text": "\"Button\"",
+    "frame": {
+     "l": 16,
+     "t": 16,
+     "w": 300,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 16,
+     "t": 32,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Hover\"",
+    "frame": {
+     "l": 124,
+     "t": 32,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Pressed\"",
+    "frame": {
+     "l": 232,
+     "t": 32,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Focus\"",
+    "frame": {
+     "l": 340,
+     "t": 32,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"On\"",
+    "frame": {
+     "l": 448,
+     "t": 32,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Disabled\"",
+    "frame": {
+     "l": 556,
+     "t": 32,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Button, primary\"",
+    "frame": {
+     "l": 16,
+     "t": 96,
+     "w": 300,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 16,
+     "t": 112,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Hover\"",
+    "frame": {
+     "l": 124,
+     "t": 112,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Pressed\"",
+    "frame": {
+     "l": 232,
+     "t": 112,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Focus\"",
+    "frame": {
+     "l": 340,
+     "t": 112,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"On\"",
+    "frame": {
+     "l": 448,
+     "t": 112,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Disabled\"",
+    "frame": {
+     "l": 556,
+     "t": 112,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Tool button\"",
+    "frame": {
+     "l": 16,
+     "t": 176,
+     "w": 300,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 16,
+     "t": 192,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Hover\"",
+    "frame": {
+     "l": 124,
+     "t": 192,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Pressed\"",
+    "frame": {
+     "l": 232,
+     "t": 192,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Focus\"",
+    "frame": {
+     "l": 340,
+     "t": 192,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"On\"",
+    "frame": {
+     "l": 448,
+     "t": 192,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Disabled\"",
+    "frame": {
+     "l": 556,
+     "t": 192,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Tab\"",
+    "frame": {
+     "l": 16,
+     "t": 260,
+     "w": 300,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 16,
+     "t": 276,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Hover\"",
+    "frame": {
+     "l": 124,
+     "t": 276,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Pressed\"",
+    "frame": {
+     "l": 232,
+     "t": 276,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Focus\"",
+    "frame": {
+     "l": 340,
+     "t": 276,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"On\"",
+    "frame": {
+     "l": 448,
+     "t": 276,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Disabled\"",
+    "frame": {
+     "l": 556,
+     "t": 276,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Number field\"",
+    "frame": {
+     "l": 16,
+     "t": 340,
+     "w": 300,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 16,
+     "t": 356,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Hover\"",
+    "frame": {
+     "l": 224,
+     "t": 356,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Pressed\"",
+    "frame": {
+     "l": 432,
+     "t": 356,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Focus\"",
+    "frame": {
+     "l": 640,
+     "t": 356,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"On\"",
+    "frame": {
+     "l": 848,
+     "t": 356,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Disabled\"",
+    "frame": {
+     "l": 1056,
+     "t": 356,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Slider\"",
+    "frame": {
+     "l": 16,
+     "t": 416,
+     "w": 300,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 16,
+     "t": 432,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Hover\"",
+    "frame": {
+     "l": 224,
+     "t": 432,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Pressed\"",
+    "frame": {
+     "l": 432,
+     "t": 432,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Focus\"",
+    "frame": {
+     "l": 640,
+     "t": 432,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Disabled\"",
+    "frame": {
+     "l": 1056,
+     "t": 432,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Knob\"",
+    "frame": {
+     "l": 16,
+     "t": 492,
+     "w": 300,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 16,
+     "t": 508,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Hover\"",
+    "frame": {
+     "l": 124,
+     "t": 508,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Pressed\"",
+    "frame": {
+     "l": 232,
+     "t": 508,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Focus\"",
+    "frame": {
+     "l": 340,
+     "t": 508,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Disabled\"",
+    "frame": {
+     "l": 556,
+     "t": 508,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"List row\"",
+    "frame": {
+     "l": 16,
+     "t": 596,
+     "w": 300,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 16,
+     "t": 612,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Hover\"",
+    "frame": {
+     "l": 224,
+     "t": 612,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Pressed\"",
+    "frame": {
+     "l": 432,
+     "t": 612,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Focus\"",
+    "frame": {
+     "l": 640,
+     "t": 612,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"On\"",
+    "frame": {
+     "l": 848,
+     "t": 612,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Disabled\"",
+    "frame": {
+     "l": 1056,
+     "t": 612,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Shelf tile\"",
+    "frame": {
+     "l": 16,
+     "t": 674,
+     "w": 300,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 16,
+     "t": 690,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Hover\"",
+    "frame": {
+     "l": 124,
+     "t": 690,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Pressed\"",
+    "frame": {
+     "l": 232,
+     "t": 690,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Focus\"",
+    "frame": {
+     "l": 340,
+     "t": 690,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"On\"",
+    "frame": {
+     "l": 448,
+     "t": 690,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Disabled\"",
+    "frame": {
+     "l": 556,
+     "t": 690,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Orientation\"",
+    "frame": {
+     "l": 16,
+     "t": 826,
+     "w": 300,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 16,
+     "t": 842,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Hover\"",
+    "frame": {
+     "l": 124,
+     "t": 842,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Pressed\"",
+    "frame": {
+     "l": 232,
+     "t": 842,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Focus\"",
+    "frame": {
+     "l": 340,
+     "t": 842,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Disabled\"",
+    "frame": {
+     "l": 556,
+     "t": 842,
+     "w": 120,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   },
+   {
+    "name": "caption",
+    "text": "\"Toolbar, floating bar, panel section, tabs, list\"",
+    "frame": {
+     "l": 16,
+     "t": 1008,
+     "w": 400,
+     "h": 16
+    },
+    "size": "{font.size.small}",
+    "align": "left",
+    "color": "{color.text.hint}"
+   }
+  ],
+  "children": [
+   {
+    "use": "tonal_button",
+    "frame": {
+     "l": 16,
+     "t": 50,
+     "w": 100,
+     "h": 28
+    },
+    "props": {
+     "label": "Apply"
+    }
+   },
+   {
+    "use": "tonal_button",
+    "frame": {
+     "l": 124,
+     "t": 50,
+     "w": 100,
+     "h": 28
+    },
+    "props": {
+     "label": "Apply",
+     "look": "hover"
+    }
+   },
+   {
+    "use": "tonal_button",
+    "frame": {
+     "l": 232,
+     "t": 50,
+     "w": 100,
+     "h": 28
+    },
+    "props": {
+     "label": "Apply",
+     "look": "down"
+    }
+   },
+   {
+    "use": "tonal_button",
+    "frame": {
+     "l": 340,
+     "t": 50,
+     "w": 100,
+     "h": 28
+    },
+    "props": {
+     "label": "Apply",
+     "look": "focus"
+    }
+   },
+   {
+    "use": "tonal_button",
+    "frame": {
+     "l": 448,
+     "t": 50,
+     "w": 100,
+     "h": 28
+    },
+    "props": {
+     "label": "Apply",
+     "on": true
+    }
+   },
+   {
+    "use": "tonal_button",
+    "frame": {
+     "l": 556,
+     "t": 50,
+     "w": 100,
+     "h": 28
+    },
+    "props": {
+     "label": "Apply",
+     "disabled": true
+    }
+   },
+   {
+    "use": "tonal_button",
+    "frame": {
+     "l": 16,
+     "t": 130,
+     "w": 100,
+     "h": 28
+    },
+    "props": {
+     "label": "Apply",
+     "primary": true
+    }
+   },
+   {
+    "use": "tonal_button",
+    "frame": {
+     "l": 124,
+     "t": 130,
+     "w": 100,
+     "h": 28
+    },
+    "props": {
+     "label": "Apply",
+     "primary": true,
+     "look": "hover"
+    }
+   },
+   {
+    "use": "tonal_button",
+    "frame": {
+     "l": 232,
+     "t": 130,
+     "w": 100,
+     "h": 28
+    },
+    "props": {
+     "label": "Apply",
+     "primary": true,
+     "look": "down"
+    }
+   },
+   {
+    "use": "tonal_button",
+    "frame": {
+     "l": 340,
+     "t": 130,
+     "w": 100,
+     "h": 28
+    },
+    "props": {
+     "label": "Apply",
+     "primary": true,
+     "look": "focus"
+    }
+   },
+   {
+    "use": "tonal_button",
+    "frame": {
+     "l": 448,
+     "t": 130,
+     "w": 100,
+     "h": 28
+    },
+    "props": {
+     "label": "Apply",
+     "primary": true,
+     "on": true
+    }
+   },
+   {
+    "use": "tonal_button",
+    "frame": {
+     "l": 556,
+     "t": 130,
+     "w": 100,
+     "h": 28
+    },
+    "props": {
+     "label": "Apply",
+     "primary": true,
+     "disabled": true
+    }
+   },
+   {
+    "use": "tonal_tool_button",
+    "frame": {
+     "l": 16,
+     "t": 210,
+     "w": 32,
+     "h": 32
+    },
+    "props": {
+     "icon": "tonal_icon_square"
+    }
+   },
+   {
+    "use": "tonal_tool_button",
+    "frame": {
+     "l": 124,
+     "t": 210,
+     "w": 32,
+     "h": 32
+    },
+    "props": {
+     "icon": "tonal_icon_square",
+     "look": "hover"
+    }
+   },
+   {
+    "use": "tonal_tool_button",
+    "frame": {
+     "l": 232,
+     "t": 210,
+     "w": 32,
+     "h": 32
+    },
+    "props": {
+     "icon": "tonal_icon_square",
+     "look": "down"
+    }
+   },
+   {
+    "use": "tonal_tool_button",
+    "frame": {
+     "l": 340,
+     "t": 210,
+     "w": 32,
+     "h": 32
+    },
+    "props": {
+     "icon": "tonal_icon_square",
+     "look": "focus"
+    }
+   },
+   {
+    "use": "tonal_tool_button",
+    "frame": {
+     "l": 448,
+     "t": 210,
+     "w": 32,
+     "h": 32
+    },
+    "props": {
+     "icon": "tonal_icon_square",
+     "on": true
+    }
+   },
+   {
+    "use": "tonal_tool_button",
+    "frame": {
+     "l": 556,
+     "t": 210,
+     "w": 32,
+     "h": 32
+    },
+    "props": {
+     "icon": "tonal_icon_square",
+     "disabled": true
+    }
+   },
+   {
+    "use": "tonal_tab",
+    "frame": {
+     "l": 16,
+     "t": 294,
+     "w": 72,
+     "h": 28
+    },
+    "props": {
+     "label": "Model"
+    }
+   },
+   {
+    "use": "tonal_tab",
+    "frame": {
+     "l": 124,
+     "t": 294,
+     "w": 72,
+     "h": 28
+    },
+    "props": {
+     "label": "Model",
+     "look": "hover"
+    }
+   },
+   {
+    "use": "tonal_tab",
+    "frame": {
+     "l": 232,
+     "t": 294,
+     "w": 72,
+     "h": 28
+    },
+    "props": {
+     "label": "Model",
+     "look": "down"
+    }
+   },
+   {
+    "use": "tonal_tab",
+    "frame": {
+     "l": 340,
+     "t": 294,
+     "w": 72,
+     "h": 28
+    },
+    "props": {
+     "label": "Model",
+     "look": "focus"
+    }
+   },
+   {
+    "use": "tonal_tab",
+    "frame": {
+     "l": 448,
+     "t": 294,
+     "w": 72,
+     "h": 28
+    },
+    "props": {
+     "label": "Model",
+     "on": true
+    }
+   },
+   {
+    "use": "tonal_tab",
+    "frame": {
+     "l": 556,
+     "t": 294,
+     "w": 72,
+     "h": 28
+    },
+    "props": {
+     "label": "Model",
+     "disabled": true
+    }
+   },
+   {
+    "use": "tonal_number_field",
+    "frame": {
+     "l": 16,
+     "t": 374,
+     "w": 200,
+     "h": 24
+    },
+    "props": {
+     "label": "Radius",
+     "value": 1.2,
+     "unit": "mm"
+    }
+   },
+   {
+    "use": "tonal_number_field",
+    "frame": {
+     "l": 224,
+     "t": 374,
+     "w": 200,
+     "h": 24
+    },
+    "props": {
+     "label": "Radius",
+     "value": 1.2,
+     "unit": "mm",
+     "look": "hover"
+    }
+   },
+   {
+    "use": "tonal_number_field",
+    "frame": {
+     "l": 432,
+     "t": 374,
+     "w": 200,
+     "h": 24
+    },
+    "props": {
+     "label": "Radius",
+     "value": 1.2,
+     "unit": "mm",
+     "look": "down"
+    }
+   },
+   {
+    "use": "tonal_number_field",
+    "frame": {
+     "l": 640,
+     "t": 374,
+     "w": 200,
+     "h": 24
+    },
+    "props": {
+     "label": "Radius",
+     "value": 1.2,
+     "unit": "mm",
+     "look": "focus"
+    }
+   },
+   {
+    "use": "tonal_number_field",
+    "frame": {
+     "l": 848,
+     "t": 374,
+     "w": 200,
+     "h": 24
+    },
+    "props": {
+     "label": "Radius",
+     "value": 1.2,
+     "unit": "mm",
+     "on": true
+    }
+   },
+   {
+    "use": "tonal_number_field",
+    "frame": {
+     "l": 1056,
+     "t": 374,
+     "w": 200,
+     "h": 24
+    },
+    "props": {
+     "label": "Radius",
+     "value": 1.2,
+     "unit": "mm",
+     "disabled": true
+    }
+   },
+   {
+    "use": "tonal_slider",
+    "frame": {
+     "l": 16,
+     "t": 450,
+     "w": 200,
+     "h": 24
+    },
+    "props": {
+     "value": 0.62
+    }
+   },
+   {
+    "use": "tonal_slider",
+    "frame": {
+     "l": 224,
+     "t": 450,
+     "w": 200,
+     "h": 24
+    },
+    "props": {
+     "value": 0.62,
+     "look": "hover"
+    }
+   },
+   {
+    "use": "tonal_slider",
+    "frame": {
+     "l": 432,
+     "t": 450,
+     "w": 200,
+     "h": 24
+    },
+    "props": {
+     "value": 0.62,
+     "look": "down"
+    }
+   },
+   {
+    "use": "tonal_slider",
+    "frame": {
+     "l": 640,
+     "t": 450,
+     "w": 200,
+     "h": 24
+    },
+    "props": {
+     "value": 0.62,
+     "look": "focus"
+    }
+   },
+   {
+    "use": "tonal_slider",
+    "frame": {
+     "l": 1056,
+     "t": 450,
+     "w": 200,
+     "h": 24
+    },
+    "props": {
+     "value": 0.62,
+     "disabled": true
+    }
+   },
+   {
+    "use": "tonal_knob",
+    "frame": {
+     "l": 16,
+     "t": 526,
+     "w": 52,
+     "h": 52
+    },
+    "props": {
+     "value": 0.6
+    }
+   },
+   {
+    "use": "tonal_knob",
+    "frame": {
+     "l": 124,
+     "t": 526,
+     "w": 52,
+     "h": 52
+    },
+    "props": {
+     "value": 0.6,
+     "look": "hover"
+    }
+   },
+   {
+    "use": "tonal_knob",
+    "frame": {
+     "l": 232,
+     "t": 526,
+     "w": 52,
+     "h": 52
+    },
+    "props": {
+     "value": 0.6,
+     "look": "down"
+    }
+   },
+   {
+    "use": "tonal_knob",
+    "frame": {
+     "l": 340,
+     "t": 526,
+     "w": 52,
+     "h": 52
+    },
+    "props": {
+     "value": 0.6,
+     "look": "focus"
+    }
+   },
+   {
+    "use": "tonal_knob",
+    "frame": {
+     "l": 556,
+     "t": 526,
+     "w": 52,
+     "h": 52
+    },
+    "props": {
+     "value": 0.6,
+     "disabled": true
+    }
+   },
+   {
+    "use": "tonal_list_row",
+    "frame": {
+     "l": 16,
+     "t": 630,
+     "w": 200,
+     "h": 26
+    },
+    "props": {
+     "name": "Cross recess",
+     "note": "cut"
+    }
+   },
+   {
+    "use": "tonal_list_row",
+    "frame": {
+     "l": 224,
+     "t": 630,
+     "w": 200,
+     "h": 26
+    },
+    "props": {
+     "name": "Cross recess",
+     "note": "cut",
+     "look": "hover"
+    }
+   },
+   {
+    "use": "tonal_list_row",
+    "frame": {
+     "l": 432,
+     "t": 630,
+     "w": 200,
+     "h": 26
+    },
+    "props": {
+     "name": "Cross recess",
+     "note": "cut",
+     "look": "down"
+    }
+   },
+   {
+    "use": "tonal_list_row",
+    "frame": {
+     "l": 640,
+     "t": 630,
+     "w": 200,
+     "h": 26
+    },
+    "props": {
+     "name": "Cross recess",
+     "note": "cut",
+     "look": "focus"
+    }
+   },
+   {
+    "use": "tonal_list_row",
+    "frame": {
+     "l": 848,
+     "t": 630,
+     "w": 200,
+     "h": 26
+    },
+    "props": {
+     "name": "Cross recess",
+     "note": "cut",
+     "on": true
+    }
+   },
+   {
+    "use": "tonal_list_row",
+    "frame": {
+     "l": 1056,
+     "t": 630,
+     "w": 200,
+     "h": 26
+    },
+    "props": {
+     "name": "Cross recess",
+     "note": "cut",
+     "disabled": true
+    }
+   },
+   {
+    "use": "tonal_shelf_tile",
+    "frame": {
+     "l": 16,
+     "t": 708,
+     "w": 88,
+     "h": 100
+    },
+    "props": {
+     "label": "Part",
+     "picture": "tonal_icon_ring"
+    }
+   },
+   {
+    "use": "tonal_shelf_tile",
+    "frame": {
+     "l": 124,
+     "t": 708,
+     "w": 88,
+     "h": 100
+    },
+    "props": {
+     "label": "Part",
+     "picture": "tonal_icon_ring",
+     "look": "hover"
+    }
+   },
+   {
+    "use": "tonal_shelf_tile",
+    "frame": {
+     "l": 232,
+     "t": 708,
+     "w": 88,
+     "h": 100
+    },
+    "props": {
+     "label": "Part",
+     "picture": "tonal_icon_ring",
+     "look": "down"
+    }
+   },
+   {
+    "use": "tonal_shelf_tile",
+    "frame": {
+     "l": 340,
+     "t": 708,
+     "w": 88,
+     "h": 100
+    },
+    "props": {
+     "label": "Part",
+     "picture": "tonal_icon_ring",
+     "look": "focus"
+    }
+   },
+   {
+    "use": "tonal_shelf_tile",
+    "frame": {
+     "l": 448,
+     "t": 708,
+     "w": 88,
+     "h": 100
+    },
+    "props": {
+     "label": "Part",
+     "picture": "tonal_icon_ring",
+     "on": true
+    }
+   },
+   {
+    "use": "tonal_shelf_tile",
+    "frame": {
+     "l": 556,
+     "t": 708,
+     "w": 88,
+     "h": 100
+    },
+    "props": {
+     "label": "Part",
+     "picture": "tonal_icon_ring",
+     "disabled": true
+    }
+   },
+   {
+    "use": "tonal_orientation",
+    "frame": {
+     "l": 16,
+     "t": 860,
+     "w": 96,
+     "h": 130
+    },
+    "props": {
+     "picture": "tonal_icon_ring",
+     "slots": [
+      [
+       25,
+       -20
+      ],
+      null,
+      null
+     ],
+     "at": 0
+    }
+   },
+   {
+    "use": "tonal_orientation",
+    "frame": {
+     "l": 124,
+     "t": 860,
+     "w": 96,
+     "h": 130
+    },
+    "props": {
+     "picture": "tonal_icon_ring",
+     "slots": [
+      [
+       25,
+       -20
+      ],
+      null,
+      null
+     ],
+     "at": 0,
+     "look": "hover"
+    }
+   },
+   {
+    "use": "tonal_orientation",
+    "frame": {
+     "l": 232,
+     "t": 860,
+     "w": 96,
+     "h": 130
+    },
+    "props": {
+     "picture": "tonal_icon_ring",
+     "slots": [
+      [
+       25,
+       -20
+      ],
+      null,
+      null
+     ],
+     "at": 0,
+     "look": "down"
+    }
+   },
+   {
+    "use": "tonal_orientation",
+    "frame": {
+     "l": 340,
+     "t": 860,
+     "w": 96,
+     "h": 130
+    },
+    "props": {
+     "picture": "tonal_icon_ring",
+     "slots": [
+      [
+       25,
+       -20
+      ],
+      null,
+      null
+     ],
+     "at": 0,
+     "look": "focus"
+    }
+   },
+   {
+    "use": "tonal_orientation",
+    "frame": {
+     "l": 556,
+     "t": 860,
+     "w": 96,
+     "h": 130
+    },
+    "props": {
+     "picture": "tonal_icon_ring",
+     "slots": [
+      [
+       25,
+       -20
+      ],
+      null,
+      null
+     ],
+     "at": 0,
+     "disabled": true
+    }
+   },
+   {
+    "use": "tonal_gallery_toolbar",
+    "frame": {
+     "l": 16,
+     "t": 1028,
+     "w": 348,
+     "h": 44
+    }
+   },
+   {
+    "use": "tonal_gallery_floating",
+    "frame": {
+     "l": 380,
+     "t": 1028,
+     "w": 188,
+     "h": 44
+    }
+   },
+   {
+    "use": "tonal_gallery_tabs",
+    "frame": {
+     "l": 600,
+     "t": 1028,
+     "w": 288,
+     "h": 28
+    }
+   },
+   {
+    "use": "tonal_gallery_section",
+    "frame": {
+     "l": 16,
+     "t": 1084,
+     "w": 348,
+     "h": 150
+    }
+   },
+   {
+    "use": "tonal_gallery_list",
+    "frame": {
+     "l": 380,
+     "t": 1084,
+     "w": 240,
+     "h": 104
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "about": "A bar of tools: a flat band; what it holds its children",
+ "folder": "Tonal",
+ "widget": {
+  "size": [
+   348,
+   44
+  ],
+  "fit": true,
+  "state": {},
+  "role": "toolbar",
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.bar}"
+     }
+    ]
+   }
+  ]
+ }
+}

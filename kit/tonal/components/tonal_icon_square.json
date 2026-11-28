@@ -1,0 +1,25 @@
+{
+ "about": "A plain square icon, in its ink",
+ "folder": "Tonal",
+ "widget": {
+  "size": [
+   18,
+   18
+  ],
+  "state": {
+   "ink": "{color.text.main}"
+  },
+  "layers": [
+   {
+    "name": "mark",
+    "svgExpr": "'<rect x=\"3.5\" y=\"3.5\" width=\"11\" height=\"11\" rx=\"1\" fill=\"none\" stroke=\"' + s.ink + '\" stroke-width=\"1.5\"/>'",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    }
+   }
+  ]
+ }
+}

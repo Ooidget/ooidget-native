@@ -1,0 +1,73 @@
+{
+ "about": "One of a set: a tab or a segment; the one on lifted",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_action",
+  "size": [
+   "{density.tab}",
+   "{density.control}"
+  ],
+  "state": {
+   "label": "",
+   "current": -1,
+   "ink": "{color.text.label}",
+   "inkOnTab": "{color.text.main}",
+   "tip": ""
+  },
+  "role": "tab",
+  "layers": [
+   {
+    "name": "on",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.raised}"
+     }
+    ],
+    "when": "s.on && !s.disabled"
+   },
+   {
+    "name": "label",
+    "text": "s.label",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "size": "{font.size.body}",
+    "align": "center",
+    "colorExpr": "s.disabled ? s.inkOff : s.on ? s.inkOnTab : s.ink"
+   },
+   {
+    "name": "ring",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "when": "!s.disabled && (ui.focusVisible || s.look === 'focus') || (ui.item != null && ui.item === s.current)",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.focus}",
+      "width": "{stroke.focus}",
+      "position": "outside"
+     }
+    ]
+   }
+  ],
+  "tooltip": "s.tip"
+ }
+}

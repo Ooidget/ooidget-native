@@ -1,0 +1,24 @@
+{
+ "about": "Tabs, with their keys",
+ "folder": "Tonal gallery",
+ "widget": {
+  "extends": "tonal_tabs",
+  "state": {
+   "items": [
+    {
+     "label": "Model",
+     "on": true
+    },
+    {
+     "label": "Draw"
+    },
+    {
+     "label": "Animate"
+    },
+    {
+     "label": "Look"
+    }
+   ]
+  }
+ }
+}

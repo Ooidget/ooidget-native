@@ -1,0 +1,77 @@
+{
+  "sourceSha256": "fc92fb42f412ed11bce63e697d84ca15ca8ff30e23813983406302f26713bc3f",
+  "logSha256": "b24f5b79fc0f45c69c959be7c8df5e875e785038a685da916c808931ff86e777",
+  "producer": {
+    "WinuiRef.dll": "341fcd8739abb42edae81dd14a3811952911c0cccfe50ede1ec83246bc86effc",
+    "Microsoft.ui.xaml.dll": "4ba86e889736ec4fb31d43714d63c6641cd7e6668ee13ebf111307d2873c92b5",
+    "ooidget_winui_trace.dll": "116c39a6fb7e61cc56b34e534ee1e2559688cb1dbda3ac840aae615b0d6b99af"
+  },
+  "status": "observed-not-certified",
+  "treeSignature": "EEF3594D681F56A55510BF8E957AE5BFF03B08475534E77D90BB729BD86F9C30",
+  "values": {
+    "input.opsz": 8,
+    "input.family": "Segoe UI Variable"
+  },
+  "observations": [
+    {
+      "case": "textbox.disabled.Dark.1",
+      "emSize": 14,
+      "opsz": 8
+    },
+    {
+      "case": "textbox.disabled.Dark.1",
+      "emSize": 14,
+      "opsz": 8
+    },
+    {
+      "case": "textbox.disabled.Light.1",
+      "emSize": 14,
+      "opsz": 8
+    },
+    {
+      "case": "textbox.disabled.Light.1",
+      "emSize": 14,
+      "opsz": 8
+    },
+    {
+      "case": "textbox.focused.Dark.1",
+      "emSize": 14,
+      "opsz": 8
+    },
+    {
+      "case": "textbox.focused.Light.1",
+      "emSize": 14,
+      "opsz": 8
+    },
+    {
+      "case": "textbox.hover.Dark.1",
+      "emSize": 14,
+      "opsz": 8
+    },
+    {
+      "case": "textbox.hover.Light.1",
+      "emSize": 14,
+      "opsz": 8
+    },
+    {
+      "case": "textbox.normal.Dark.1",
+      "emSize": 14,
+      "opsz": 8
+    },
+    {
+      "case": "textbox.normal.Light.1",
+      "emSize": 14,
+      "opsz": 8
+    },
+    {
+      "case": "textbox.pressed.Dark.1",
+      "emSize": 14,
+      "opsz": 8
+    },
+    {
+      "case": "textbox.pressed.Light.1",
+      "emSize": 14,
+      "opsz": 8
+    }
+  ]
+}

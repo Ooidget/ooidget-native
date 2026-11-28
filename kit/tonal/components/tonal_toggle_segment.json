@@ -1,0 +1,11 @@
+{
+ "about": "A segment of a set of toggles: a segment that is checked or not",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_segment",
+  "role": "checkbox",
+  "state": {
+   "multi": true
+  }
+ }
+}

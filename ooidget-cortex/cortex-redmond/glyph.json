@@ -1,0 +1,106 @@
+{
+  "source": "https://github.com/microsoft/microsoft-ui-xaml/blob/ef54062a8f9b5dbf4d3d37ad9356977f5e0e9346/controls/dev/AnimatedIcon/AnimatedVisuals/AnimatedAcceptVisualSource.cpp",
+  "license": "MIT",
+  "sha256": "3568eee3be6edd333f315fde77c75a87001fd24f93e819fe56f055418fb20d85",
+  "nativeDefinitionSha256": "fc92fb42f412ed11bce63e697d84ca15ca8ff30e23813983406302f26713bc3f",
+  "status": "derived-not-certified-against-cached-runtime",
+  "normal": [
+    [
+      -15.1719999,
+      0.0160000008
+    ],
+    [
+      -5.0,
+      10.1879997
+    ],
+    [
+      15.3369999,
+      -10.3369999
+    ]
+  ],
+  "pressed": [
+    [
+      -15.1719999,
+      0.0160000008
+    ],
+    [
+      -5.0,
+      10.1879997
+    ],
+    [
+      15.3369999,
+      -10.2810001
+    ]
+  ],
+  "mixed": [
+    [
+      -11.75,
+      -0.125
+    ],
+    [
+      11.875,
+      -0.125
+    ]
+  ],
+  "transform": [
+    0.699999988,
+    0.0,
+    0.0,
+    0.699999988,
+    24.0,
+    23.0
+  ],
+  "parentTransform": [
+    1.04999995,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.04999995,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    24.0,
+    24.0,
+    0.0,
+    1.0
+  ],
+  "childTransform": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -24.0,
+    -24.0,
+    0.0,
+    1.0
+  ],
+  "margin": [
+    0.0,
+    1.0,
+    0.0,
+    -1.0
+  ],
+  "mixedMargin": [
+    0.0
+  ],
+  "viewport": [
+    48.0,
+    48.0
+  ],
+  "strokeWidth": 4.0,
+  "lineCap": "round",
+  "lineJoin": "round",
+  "glyphSize": 20.0
+}

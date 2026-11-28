@@ -1,0 +1,417 @@
+{
+  "format": "org.ooidget.nucleus.contract-draft/0.1",
+  "status": "draft-not-implemented",
+  "location": "ooidget-core",
+  "common": {
+    "states": [
+      "enabled",
+      "disabled",
+      "rest",
+      "hover",
+      "pressed",
+      "focused",
+      "focus-visible"
+    ],
+    "events": [
+      "pointer-enter",
+      "pointer-leave",
+      "pointer-down",
+      "pointer-up",
+      "pointer-cancel",
+      "key-down",
+      "key-up",
+      "focus",
+      "blur",
+      "disable",
+      "enable"
+    ],
+    "invariants": [
+      "Disabled suppresses activation and removes sequential focus.",
+      "Pointer capture belongs to the pressed primitive and ends on up/cancel/disable.",
+      "Focus-visible follows input modality, independently of focus.",
+      "Tab/Shift+Tab follows document order, with composite roving tab stops.",
+      "A look cannot mutate interaction state directly.",
+      "Only the thin host requests OS window services."
+    ]
+  },
+  "parameters": {
+    "menuOpenTrigger": {
+      "allowed": [
+        "press",
+        "release"
+      ],
+      "redmond": "press",
+      "verification": "pending-native-behavior-test"
+    },
+    "defaultButtonEnter": {
+      "redmond": "activate-unless-editing-control-consumes",
+      "verification": "pending"
+    },
+    "submenuDelayMs": {
+      "value": null,
+      "source": "native-owned-process measurement required"
+    },
+    "tooltipDelayMs": {
+      "value": null,
+      "source": "native-owned-process measurement required"
+    },
+    "scrollbarCollapseDelayMs": {
+      "value": null,
+      "source": "native-owned-process measurement required"
+    },
+    "motion": {
+      "source": "native-definition visual-state storyboards; no generic duration substituted"
+    },
+    "placement": {
+      "coordinateSpace": "DIP; convert once at host boundary",
+      "contextAnchor": "pointer location, or focused-element bounds for keyboard",
+      "collision": "flip then slide inside owned monitor work area",
+      "submenu": "respect reading direction; preserve safe triangle during delay",
+      "verification": "pending-native-layout-test"
+    }
+  },
+  "roles": {
+    "checkbox": {
+      "parts": [
+        "root",
+        "indicator",
+        "check-glyph",
+        "label"
+      ],
+      "states": [
+        "unchecked",
+        "checked",
+        "mixed"
+      ],
+      "events": [
+        "toggle"
+      ],
+      "keys": {
+        "Space": "toggle-on-release",
+        "Enter": "none"
+      }
+    },
+    "radio": {
+      "parts": [
+        "root",
+        "indicator",
+        "dot",
+        "label"
+      ],
+      "states": [
+        "unchecked",
+        "checked"
+      ],
+      "events": [
+        "select"
+      ],
+      "keys": {
+        "Space": "select",
+        "Arrows": "select-neighbour"
+      }
+    },
+    "toggle": {
+      "parts": [
+        "root",
+        "track",
+        "thumb",
+        "label"
+      ],
+      "states": [
+        "off",
+        "on"
+      ],
+      "events": [
+        "toggle"
+      ],
+      "keys": {
+        "Space": "toggle-on-release",
+        "Left/Down": "off",
+        "Right/Up": "on"
+      }
+    },
+    "button": {
+      "parts": [
+        "root",
+        "content"
+      ],
+      "states": [],
+      "events": [
+        "activate"
+      ],
+      "keys": {
+        "Space": "press-on-down-activate-on-up",
+        "Enter": "activate"
+      }
+    },
+    "textbox": {
+      "parts": [
+        "root",
+        "content",
+        "placeholder",
+        "selection",
+        "caret",
+        "clear-button"
+      ],
+      "states": [
+        "empty",
+        "editing",
+        "readonly",
+        "invalid"
+      ],
+      "events": [
+        "input",
+        "change",
+        "commit"
+      ],
+      "keys": {
+        "Arrows": "move-caret",
+        "Shift+Arrows": "extend-selection",
+        "Ctrl+A": "select-all",
+        "Enter": "commit-single-line"
+      }
+    },
+    "combo": {
+      "parts": [
+        "root",
+        "content",
+        "chevron",
+        "popup",
+        "listbox",
+        "option"
+      ],
+      "states": [
+        "closed",
+        "open"
+      ],
+      "events": [
+        "open",
+        "select",
+        "dismiss"
+      ],
+      "keys": {
+        "Alt+Down/F4": "toggle-popup",
+        "Arrows": "navigate",
+        "Enter": "commit-close",
+        "Escape": "close",
+        "Printable": "typeahead"
+      }
+    },
+    "slider": {
+      "parts": [
+        "root",
+        "track",
+        "fill",
+        "thumb"
+      ],
+      "states": [
+        "idle",
+        "dragging"
+      ],
+      "events": [
+        "input",
+        "change"
+      ],
+      "keys": {
+        "Left/Down": "decrement",
+        "Right/Up": "increment",
+        "Home": "minimum",
+        "End": "maximum",
+        "PageUp/PageDown": "large-step"
+      }
+    },
+    "menu": {
+      "parts": [
+        "root",
+        "item",
+        "separator",
+        "check-glyph",
+        "accelerator",
+        "submenu"
+      ],
+      "states": [
+        "closed",
+        "open"
+      ],
+      "events": [
+        "open",
+        "invoke",
+        "dismiss"
+      ],
+      "keys": {
+        "Up/Down": "rove",
+        "Right": "open-submenu",
+        "Left": "close-submenu",
+        "Enter/Space": "invoke",
+        "Escape": "close-restore-focus",
+        "Printable": "typeahead/access-key"
+      }
+    },
+    "context-menu": {
+      "parts": [
+        "anchor",
+        "popup",
+        "item",
+        "submenu"
+      ],
+      "states": [
+        "closed",
+        "open"
+      ],
+      "events": [
+        "context-requested",
+        "invoke",
+        "dismiss"
+      ],
+      "keys": {
+        "Shift+F10/Menu": "open-at-focused-element",
+        "Escape": "close-restore-focus",
+        "Arrows": "menu-navigation"
+      }
+    },
+    "list-item": {
+      "parts": [
+        "root",
+        "content",
+        "selection-indicator"
+      ],
+      "states": [
+        "unselected",
+        "selected"
+      ],
+      "events": [
+        "select",
+        "activate"
+      ],
+      "keys": {
+        "Arrows": "rove-select",
+        "Space": "select",
+        "Enter": "activate",
+        "Home/End": "first/last",
+        "Printable": "typeahead"
+      }
+    },
+    "tabs": {
+      "parts": [
+        "root",
+        "tablist",
+        "tab",
+        "close",
+        "panel"
+      ],
+      "states": [
+        "selected",
+        "unselected"
+      ],
+      "events": [
+        "select",
+        "close"
+      ],
+      "keys": {
+        "Left/Right": "rove",
+        "Home/End": "first/last",
+        "Ctrl+Tab": "next-tab",
+        "Ctrl+Shift+Tab": "previous-tab"
+      }
+    },
+    "progress": {
+      "parts": [
+        "root",
+        "track",
+        "fill"
+      ],
+      "states": [
+        "determinate",
+        "indeterminate",
+        "paused",
+        "error"
+      ],
+      "events": [
+        "value-change"
+      ],
+      "keys": {}
+    },
+    "tooltip": {
+      "parts": [
+        "anchor",
+        "popup",
+        "content"
+      ],
+      "states": [
+        "closed",
+        "open"
+      ],
+      "events": [
+        "open",
+        "dismiss"
+      ],
+      "keys": {
+        "Escape": "dismiss"
+      }
+    },
+    "titlebar": {
+      "parts": [
+        "root",
+        "icon",
+        "title",
+        "caption-group"
+      ],
+      "states": [
+        "active",
+        "inactive",
+        "maximized"
+      ],
+      "events": [
+        "move-request",
+        "system-menu-request"
+      ],
+      "keys": {
+        "Alt+Space": "system-menu-service-request"
+      }
+    },
+    "caption-buttons": {
+      "parts": [
+        "minimize",
+        "maximize-restore",
+        "close"
+      ],
+      "states": [
+        "restored",
+        "maximized"
+      ],
+      "events": [
+        "minimize-request",
+        "maximize-request",
+        "restore-request",
+        "close-request"
+      ],
+      "keys": {
+        "Alt+F4": "close-request"
+      }
+    },
+    "scrollbar": {
+      "parts": [
+        "root",
+        "track",
+        "thumb",
+        "decrement",
+        "increment"
+      ],
+      "states": [
+        "collapsed",
+        "expanded",
+        "dragging"
+      ],
+      "events": [
+        "scroll",
+        "expand",
+        "collapse"
+      ],
+      "keys": {
+        "Arrows": "small-step",
+        "PageUp/PageDown": "large-step",
+        "Home/End": "minimum/maximum"
+      }
+    }
+  }
+}

@@ -1,0 +1,1715 @@
+{
+  "colours" : {
+    "dark" : {
+      "alternateSelectedControlText" : "#ffffffff",
+      "alternatingContent0" : "#1e1e1eff",
+      "alternatingContent1" : "#ffffff0c",
+      "control" : "#ffffff3f",
+      "controlAccent" : "#007affff",
+      "controlBackground" : "#1e1e1eff",
+      "controlText" : "#ffffffd8",
+      "disabledControlText" : "#ffffff3f",
+      "findHighlight" : "#ffff00ff",
+      "grid" : "#1a1a1aff",
+      "headerText" : "#ffffffff",
+      "highlight" : "#b4b4b4ff",
+      "keyboardFocusIndicator" : "#1aa9ff7f",
+      "label" : "#ffffffd8",
+      "link" : "#419cffff",
+      "placeholderText" : "#ffffff8c",
+      "quaternaryLabel" : "#ffffff19",
+      "quaternarySystemFill" : "#ffffff07",
+      "quinarySystemFill" : "#ffffff02",
+      "scrubberTexturedBackground" : "",
+      "secondaryLabel" : "#ffffff8c",
+      "secondarySystemFill" : "#ffffff14",
+      "selectedContentBackground" : "#0059d1ff",
+      "selectedControl" : "#3f638bff",
+      "selectedControlText" : "#ffffffd8",
+      "selectedMenuItemText" : "#ffffffff",
+      "selectedText" : "#ffffffff",
+      "selectedTextBackground" : "#3f638bff",
+      "separator" : "#ffffff19",
+      "shadow" : "#000000ff",
+      "systemBlue" : "#0091ffff",
+      "systemFill" : "#ffffff19",
+      "systemGray" : "#98989dff",
+      "systemGreen" : "#30d158ff",
+      "systemOrange" : "#ff9230ff",
+      "systemPink" : "#ff375fff",
+      "systemPurple" : "#db34f2ff",
+      "systemRed" : "#ff4245ff",
+      "systemYellow" : "#ffd600ff",
+      "tertiaryLabel" : "#ffffff3f",
+      "tertiarySystemFill" : "#ffffff0c",
+      "text" : "#ffffffff",
+      "textBackground" : "#1e1e1eff",
+      "underPageBackground" : "#282828ff",
+      "unemphasizedSelectedContentBackground" : "#464646ff",
+      "unemphasizedSelectedText" : "#ffffffff",
+      "unemphasizedSelectedTextBackground" : "#464646ff",
+      "windowBackground" : "#1e1e1eff",
+      "windowFrameText" : "#ffffffd8"
+    },
+    "light" : {
+      "alternateSelectedControlText" : "#ffffffff",
+      "alternatingContent0" : "#ffffffff",
+      "alternatingContent1" : "#f4f5f5ff",
+      "control" : "#ffffffff",
+      "controlAccent" : "#007affff",
+      "controlBackground" : "#ffffffff",
+      "controlText" : "#000000d8",
+      "disabledControlText" : "#0000003f",
+      "findHighlight" : "#ffff00ff",
+      "grid" : "#e6e6e6ff",
+      "headerText" : "#000000d8",
+      "highlight" : "#ffffffff",
+      "keyboardFocusIndicator" : "#0067f47f",
+      "label" : "#000000d8",
+      "link" : "#0068daff",
+      "placeholderText" : "#0000007f",
+      "quaternaryLabel" : "#00000019",
+      "quaternarySystemFill" : "#00000007",
+      "quinarySystemFill" : "#00000002",
+      "scrubberTexturedBackground" : "",
+      "secondaryLabel" : "#0000007f",
+      "secondarySystemFill" : "#00000014",
+      "selectedContentBackground" : "#0064e1ff",
+      "selectedControl" : "#b3d7ffff",
+      "selectedControlText" : "#000000d8",
+      "selectedMenuItemText" : "#ffffffff",
+      "selectedText" : "#000000ff",
+      "selectedTextBackground" : "#b3d7ffff",
+      "separator" : "#00000019",
+      "shadow" : "#000000ff",
+      "systemBlue" : "#0088ffff",
+      "systemFill" : "#00000019",
+      "systemGray" : "#8e8e93ff",
+      "systemGreen" : "#34c759ff",
+      "systemOrange" : "#ff8d28ff",
+      "systemPink" : "#ff2d55ff",
+      "systemPurple" : "#cb30e0ff",
+      "systemRed" : "#ff383cff",
+      "systemYellow" : "#ffcc00ff",
+      "tertiaryLabel" : "#00000042",
+      "tertiarySystemFill" : "#0000000c",
+      "text" : "#000000ff",
+      "textBackground" : "#ffffffff",
+      "underPageBackground" : "#969696e5",
+      "unemphasizedSelectedContentBackground" : "#dcdcdcff",
+      "unemphasizedSelectedText" : "#000000ff",
+      "unemphasizedSelectedTextBackground" : "#dcdcdcff",
+      "windowBackground" : "#ffffffff",
+      "windowFrameText" : "#000000d8"
+    }
+  },
+  "defaults" : {
+    "animationDurationMs" : 250,
+    "doubleClickMs" : 500,
+    "keyRepeatDelayMs" : 500,
+    "keyRepeatMs" : 83.333333333333329
+  },
+  "fonts" : {
+    "controlSizes" : {
+      "large" : 13,
+      "mini" : 9,
+      "regular" : 13,
+      "small" : 11
+    },
+    "label" : {
+      "ascender" : 9.66796875,
+      "capHeight" : 7.0458984375,
+      "descender" : -2.109375,
+      "family" : ".AppleSystemUIFont",
+      "leading" : 0,
+      "name" : ".AppleSystemUIFont",
+      "size" : 10,
+      "xHeight" : 5.263671875
+    },
+    "menu" : {
+      "ascender" : 12.568359375,
+      "capHeight" : 9.15966796875,
+      "descender" : -2.7421875,
+      "family" : ".AppleSystemUIFont",
+      "leading" : 0,
+      "name" : ".AppleSystemUIFont",
+      "size" : 13,
+      "xHeight" : 6.8427734375
+    },
+    "menuBar" : {
+      "ascender" : 12.568359375,
+      "capHeight" : 9.15966796875,
+      "descender" : -2.7421875,
+      "family" : ".AppleSystemUIFont",
+      "leading" : 0,
+      "name" : ".AppleSystemUIFont",
+      "size" : 13,
+      "xHeight" : 6.8427734375
+    },
+    "message" : {
+      "ascender" : 12.568359375,
+      "capHeight" : 9.15966796875,
+      "descender" : -2.7421875,
+      "family" : ".AppleSystemUIFont",
+      "leading" : 0,
+      "name" : ".AppleSystemUIFont",
+      "size" : 13,
+      "xHeight" : 6.8427734375
+    },
+    "monospaced" : {
+      "ascender" : 12.568359375,
+      "capHeight" : 9.15966796875,
+      "descender" : -2.7421875,
+      "family" : ".AppleSystemUIFontMonospaced",
+      "leading" : 0,
+      "name" : ".AppleSystemUIFontMonospaced-Regular",
+      "size" : 13,
+      "xHeight" : 6.87451171875
+    },
+    "small" : {
+      "ascender" : 10.634765625,
+      "capHeight" : 7.75048828125,
+      "descender" : -2.3203125,
+      "family" : ".AppleSystemUIFont",
+      "leading" : 0,
+      "name" : ".AppleSystemUIFont",
+      "size" : 11,
+      "xHeight" : 5.7900390625
+    },
+    "system" : {
+      "ascender" : 12.568359375,
+      "capHeight" : 9.15966796875,
+      "descender" : -2.7421875,
+      "family" : ".AppleSystemUIFont",
+      "leading" : 0,
+      "name" : ".AppleSystemUIFont",
+      "size" : 13,
+      "xHeight" : 6.8427734375
+    },
+    "textStyles" : {
+      "body" : {
+        "name" : ".SFNS-Regular",
+        "size" : 13,
+        "weight" : 0
+      },
+      "callout" : {
+        "name" : ".SFNS-Regular",
+        "size" : 12,
+        "weight" : 0
+      },
+      "caption1" : {
+        "name" : ".SFNS-Regular",
+        "size" : 10,
+        "weight" : 0
+      },
+      "caption2" : {
+        "name" : ".SFNS-Medium",
+        "size" : 10,
+        "weight" : 0
+      },
+      "footnote" : {
+        "name" : ".SFNS-Regular",
+        "size" : 10,
+        "weight" : 0
+      },
+      "headline" : {
+        "name" : ".SFNS-Bold",
+        "size" : 13,
+        "weight" : 0.40000000596046448
+      },
+      "largeTitle" : {
+        "name" : ".SFNS-Regular",
+        "size" : 26,
+        "weight" : 0
+      },
+      "subheadline" : {
+        "name" : ".SFNS-Regular",
+        "size" : 11,
+        "weight" : 0
+      },
+      "title1" : {
+        "name" : ".SFNS-Regular",
+        "size" : 22,
+        "weight" : 0
+      },
+      "title2" : {
+        "name" : ".SFNS-Regular",
+        "size" : 17,
+        "weight" : 0
+      },
+      "title3" : {
+        "name" : ".SFNS-Regular",
+        "size" : 15,
+        "weight" : 0
+      }
+    },
+    "titleBar" : {
+      "ascender" : 12.568359375,
+      "capHeight" : 9.15966796875,
+      "descender" : -2.7421875,
+      "family" : ".AppleSystemUIFont",
+      "leading" : 0.68945312500000089,
+      "name" : ".AppleSystemUIFaceHeadline",
+      "size" : 13,
+      "xHeight" : 6.98876953125
+    },
+    "toolTips" : {
+      "ascender" : 10.634765625,
+      "capHeight" : 7.75048828125,
+      "descender" : -2.3203125,
+      "family" : ".AppleSystemUIFont",
+      "leading" : 0,
+      "name" : ".AppleSystemUIFont",
+      "size" : 11,
+      "xHeight" : 5.7900390625
+    }
+  },
+  "macOS" : "26.6.2",
+  "motions" : {
+    "dark" : {
+      "check.on" : {
+        "changed" : true,
+        "durationMs" : 8,
+        "frameMs" : 8.3333333333333339,
+        "progress" : [
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "radio.on" : {
+        "changed" : true,
+        "durationMs" : 8,
+        "frameMs" : 8.3333333333333339,
+        "progress" : [
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "segmented.pick" : {
+        "changed" : false,
+        "durationMs" : 0,
+        "frameMs" : 8.3333333333333339,
+        "progress" : [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "switch.on" : {
+        "changed" : true,
+        "durationMs" : 550,
+        "frameMs" : 8.3333333333333339,
+        "progress" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.071999999999999995,
+          0.071999999999999995,
+          0.071999999999999995,
+          0.071999999999999995,
+          0.071999999999999995,
+          0.071999999999999995,
+          0.071999999999999995,
+          0.071999999999999995,
+          0.071999999999999995,
+          0.66100000000000003,
+          0.66100000000000003,
+          0.66100000000000003,
+          0.66100000000000003,
+          0.66100000000000003,
+          0.66100000000000003,
+          0.66100000000000003,
+          0.66100000000000003,
+          0.66100000000000003,
+          0.97699999999999998,
+          0.97699999999999998,
+          0.97699999999999998,
+          0.97699999999999998,
+          0.97699999999999998,
+          0.97699999999999998,
+          0.97699999999999998,
+          0.97699999999999998,
+          0.97699999999999998,
+          0.97699999999999998,
+          0.97599999999999998,
+          0.97599999999999998,
+          0.97599999999999998,
+          0.97599999999999998,
+          0.97599999999999998,
+          0.97599999999999998,
+          0.97599999999999998,
+          0.97599999999999998,
+          0.97599999999999998,
+          0.97599999999999998,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    "light" : {
+      "check.on" : {
+        "changed" : true,
+        "durationMs" : 8,
+        "frameMs" : 8.3333333333333339,
+        "progress" : [
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "radio.on" : {
+        "changed" : true,
+        "durationMs" : 8,
+        "frameMs" : 8.3333333333333339,
+        "progress" : [
+          0,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "segmented.pick" : {
+        "changed" : false,
+        "durationMs" : 0,
+        "frameMs" : 8.3333333333333339,
+        "progress" : [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "switch.on" : {
+        "changed" : true,
+        "durationMs" : 567,
+        "frameMs" : 8.3333333333333339,
+        "progress" : [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.058999999999999997,
+          0.058999999999999997,
+          0.058999999999999997,
+          0.058999999999999997,
+          0.058999999999999997,
+          0.058999999999999997,
+          0.058999999999999997,
+          0.058999999999999997,
+          0.058999999999999997,
+          0.058999999999999997,
+          0.61199999999999999,
+          0.61199999999999999,
+          0.61199999999999999,
+          0.61199999999999999,
+          0.61199999999999999,
+          0.61199999999999999,
+          0.61199999999999999,
+          0.61199999999999999,
+          0.61199999999999999,
+          0.96899999999999997,
+          0.96899999999999997,
+          0.96899999999999997,
+          0.96899999999999997,
+          0.96899999999999997,
+          0.96899999999999997,
+          0.96899999999999997,
+          0.96899999999999997,
+          0.96899999999999997,
+          0.96999999999999997,
+          0.96999999999999997,
+          0.96999999999999997,
+          0.96999999999999997,
+          0.96999999999999997,
+          0.96999999999999997,
+          0.96999999999999997,
+          0.96999999999999997,
+          0.96999999999999997,
+          0.96999999999999997,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  },
+  "sizes" : {
+    "macos_button" : {
+      "large" : {
+        "alignment" : [
+          0,
+          0,
+          69,
+          28
+        ],
+        "baseline" : 19,
+        "fitting" : [
+          69,
+          28
+        ],
+        "intrinsic" : [
+          69,
+          28
+        ]
+      },
+      "mini" : {
+        "alignment" : [
+          0,
+          0,
+          46,
+          16
+        ],
+        "baseline" : 12,
+        "fitting" : [
+          46,
+          16
+        ],
+        "intrinsic" : [
+          46,
+          16
+        ]
+      },
+      "regular" : {
+        "alignment" : [
+          0,
+          0,
+          65,
+          24
+        ],
+        "baseline" : 17,
+        "fitting" : [
+          65,
+          24
+        ],
+        "intrinsic" : [
+          65,
+          24
+        ]
+      },
+      "small" : {
+        "alignment" : [
+          0,
+          0,
+          55,
+          20
+        ],
+        "baseline" : 14,
+        "fitting" : [
+          55,
+          20
+        ],
+        "intrinsic" : [
+          55,
+          20
+        ]
+      }
+    },
+    "macos_check" : {
+      "large" : {
+        "alignment" : [
+          0,
+          0,
+          63,
+          18
+        ],
+        "baseline" : 14,
+        "fitting" : [
+          63,
+          18
+        ],
+        "intrinsic" : [
+          63,
+          18
+        ]
+      },
+      "mini" : {
+        "alignment" : [
+          0,
+          0,
+          44,
+          12
+        ],
+        "baseline" : 9.5,
+        "fitting" : [
+          44,
+          12
+        ],
+        "intrinsic" : [
+          44,
+          12
+        ]
+      },
+      "regular" : {
+        "alignment" : [
+          0,
+          0,
+          61,
+          16
+        ],
+        "baseline" : 13,
+        "fitting" : [
+          61,
+          16
+        ],
+        "intrinsic" : [
+          61,
+          16
+        ]
+      },
+      "small" : {
+        "alignment" : [
+          0,
+          0,
+          52,
+          14
+        ],
+        "baseline" : 11,
+        "fitting" : [
+          52,
+          14
+        ],
+        "intrinsic" : [
+          52,
+          14
+        ]
+      }
+    },
+    "macos_popup" : {
+      "large" : {
+        "alignment" : [
+          0,
+          0,
+          93,
+          28
+        ],
+        "baseline" : 19,
+        "fitting" : [
+          93,
+          28
+        ],
+        "intrinsic" : [
+          93,
+          28
+        ]
+      },
+      "mini" : {
+        "alignment" : [
+          0,
+          0,
+          69,
+          16
+        ],
+        "baseline" : 11.5,
+        "fitting" : [
+          69,
+          16
+        ],
+        "intrinsic" : [
+          69,
+          16
+        ]
+      },
+      "regular" : {
+        "alignment" : [
+          0,
+          0,
+          85,
+          24
+        ],
+        "baseline" : 16.5,
+        "fitting" : [
+          85,
+          24
+        ],
+        "intrinsic" : [
+          85,
+          24
+        ]
+      },
+      "small" : {
+        "alignment" : [
+          0,
+          0,
+          77,
+          20
+        ],
+        "baseline" : 13.5,
+        "fitting" : [
+          77,
+          20
+        ],
+        "intrinsic" : [
+          77,
+          20
+        ]
+      }
+    },
+    "macos_progress" : {
+      "large" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          20
+        ],
+        "baseline" : 20,
+        "fitting" : [
+          0,
+          20
+        ],
+        "intrinsic" : [
+          -1,
+          20
+        ]
+      },
+      "mini" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          12
+        ],
+        "baseline" : 12,
+        "fitting" : [
+          0,
+          12
+        ],
+        "intrinsic" : [
+          -1,
+          12
+        ]
+      },
+      "regular" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          20
+        ],
+        "baseline" : 20,
+        "fitting" : [
+          0,
+          20
+        ],
+        "intrinsic" : [
+          -1,
+          20
+        ]
+      },
+      "small" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          12
+        ],
+        "baseline" : 12,
+        "fitting" : [
+          0,
+          12
+        ],
+        "intrinsic" : [
+          -1,
+          12
+        ]
+      }
+    },
+    "macos_radio" : {
+      "large" : {
+        "alignment" : [
+          0,
+          0,
+          59,
+          18
+        ],
+        "baseline" : 14,
+        "fitting" : [
+          59,
+          18
+        ],
+        "intrinsic" : [
+          59,
+          18
+        ]
+      },
+      "mini" : {
+        "alignment" : [
+          0,
+          0,
+          41,
+          12
+        ],
+        "baseline" : 9.5,
+        "fitting" : [
+          41,
+          12
+        ],
+        "intrinsic" : [
+          41,
+          12
+        ]
+      },
+      "regular" : {
+        "alignment" : [
+          0,
+          0,
+          57,
+          16
+        ],
+        "baseline" : 13,
+        "fitting" : [
+          57,
+          16
+        ],
+        "intrinsic" : [
+          57,
+          16
+        ]
+      },
+      "small" : {
+        "alignment" : [
+          0,
+          0,
+          48,
+          14
+        ],
+        "baseline" : 11,
+        "fitting" : [
+          48,
+          14
+        ],
+        "intrinsic" : [
+          48,
+          14
+        ]
+      }
+    },
+    "macos_search" : {
+      "large" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          28
+        ],
+        "baseline" : 19,
+        "fitting" : [
+          0,
+          28
+        ],
+        "intrinsic" : [
+          -1,
+          28
+        ]
+      },
+      "mini" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          16
+        ],
+        "baseline" : 11,
+        "fitting" : [
+          0,
+          16
+        ],
+        "intrinsic" : [
+          -1,
+          16
+        ]
+      },
+      "regular" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          24
+        ],
+        "baseline" : 17,
+        "fitting" : [
+          0,
+          24
+        ],
+        "intrinsic" : [
+          -1,
+          24
+        ]
+      },
+      "small" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          20
+        ],
+        "baseline" : 14,
+        "fitting" : [
+          0,
+          20
+        ],
+        "intrinsic" : [
+          -1,
+          20
+        ]
+      }
+    },
+    "macos_segmented" : {
+      "large" : {
+        "alignment" : [
+          0,
+          0,
+          160,
+          28
+        ],
+        "baseline" : 19,
+        "fitting" : [
+          160,
+          28
+        ],
+        "intrinsic" : [
+          160,
+          28
+        ]
+      },
+      "mini" : {
+        "alignment" : [
+          0,
+          0,
+          130,
+          16
+        ],
+        "baseline" : 12,
+        "fitting" : [
+          130,
+          16
+        ],
+        "intrinsic" : [
+          130,
+          16
+        ]
+      },
+      "regular" : {
+        "alignment" : [
+          0,
+          0,
+          148,
+          24
+        ],
+        "baseline" : 17,
+        "fitting" : [
+          148,
+          24
+        ],
+        "intrinsic" : [
+          148,
+          24
+        ]
+      },
+      "small" : {
+        "alignment" : [
+          0,
+          0,
+          142,
+          20
+        ],
+        "baseline" : 14,
+        "fitting" : [
+          142,
+          20
+        ],
+        "intrinsic" : [
+          142,
+          20
+        ]
+      }
+    },
+    "macos_slider" : {
+      "large" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          20
+        ],
+        "baseline" : 0,
+        "fitting" : [
+          0,
+          20
+        ],
+        "intrinsic" : [
+          -1,
+          20
+        ]
+      },
+      "mini" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          12
+        ],
+        "baseline" : 6,
+        "fitting" : [
+          0,
+          12
+        ],
+        "intrinsic" : [
+          -1,
+          12
+        ]
+      },
+      "regular" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          16
+        ],
+        "baseline" : 14,
+        "fitting" : [
+          0,
+          16
+        ],
+        "intrinsic" : [
+          -1,
+          16
+        ]
+      },
+      "small" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          14
+        ],
+        "baseline" : 9,
+        "fitting" : [
+          0,
+          14
+        ],
+        "intrinsic" : [
+          -1,
+          14
+        ]
+      }
+    },
+    "macos_stepper" : {
+      "large" : {
+        "alignment" : [
+          0,
+          0,
+          23,
+          30
+        ],
+        "baseline" : 19.5,
+        "fitting" : [
+          23,
+          30
+        ],
+        "intrinsic" : [
+          23,
+          30
+        ]
+      },
+      "mini" : {
+        "alignment" : [
+          0,
+          0,
+          13,
+          20
+        ],
+        "baseline" : 13,
+        "fitting" : [
+          13,
+          20
+        ],
+        "intrinsic" : [
+          13,
+          20
+        ]
+      },
+      "regular" : {
+        "alignment" : [
+          0,
+          0,
+          20,
+          26
+        ],
+        "baseline" : 17.5,
+        "fitting" : [
+          20,
+          26
+        ],
+        "intrinsic" : [
+          20,
+          26
+        ]
+      },
+      "small" : {
+        "alignment" : [
+          0,
+          0,
+          17,
+          22
+        ],
+        "baseline" : 15,
+        "fitting" : [
+          17,
+          22
+        ],
+        "intrinsic" : [
+          17,
+          22
+        ]
+      }
+    },
+    "macos_switch" : {
+      "large" : {
+        "alignment" : [
+          0,
+          0,
+          54,
+          24
+        ],
+        "baseline" : 16.5,
+        "fitting" : [
+          54,
+          24
+        ],
+        "intrinsic" : [
+          54,
+          24
+        ]
+      },
+      "mini" : {
+        "alignment" : [
+          0,
+          0,
+          54,
+          24
+        ],
+        "baseline" : 15,
+        "fitting" : [
+          54,
+          24
+        ],
+        "intrinsic" : [
+          54,
+          24
+        ]
+      },
+      "regular" : {
+        "alignment" : [
+          0,
+          0,
+          54,
+          24
+        ],
+        "baseline" : 16.5,
+        "fitting" : [
+          54,
+          24
+        ],
+        "intrinsic" : [
+          54,
+          24
+        ]
+      },
+      "small" : {
+        "alignment" : [
+          0,
+          0,
+          54,
+          24
+        ],
+        "baseline" : 16,
+        "fitting" : [
+          54,
+          24
+        ],
+        "intrinsic" : [
+          54,
+          24
+        ]
+      }
+    },
+    "macos_textfield" : {
+      "large" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          24
+        ],
+        "baseline" : 17,
+        "fitting" : [
+          0,
+          24
+        ],
+        "intrinsic" : [
+          -1,
+          24
+        ]
+      },
+      "mini" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          19
+        ],
+        "baseline" : 13,
+        "fitting" : [
+          0,
+          19
+        ],
+        "intrinsic" : [
+          -1,
+          19
+        ]
+      },
+      "regular" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          24
+        ],
+        "baseline" : 17,
+        "fitting" : [
+          0,
+          24
+        ],
+        "intrinsic" : [
+          -1,
+          24
+        ]
+      },
+      "small" : {
+        "alignment" : [
+          0,
+          0,
+          120,
+          22
+        ],
+        "baseline" : 15,
+        "fitting" : [
+          0,
+          22
+        ],
+        "intrinsic" : [
+          -1,
+          22
+        ]
+      }
+    }
+  }
+}

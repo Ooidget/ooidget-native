@@ -1,0 +1,35 @@
+# The core alone: checked out with no extension beside it, built and tested with no plugins - the proof that it depends on
+# none (the spec's Extensions page: a runtime passes its profile's suite with no extension modules or plugins).
+# Run by hand only (Actions > core alone > Run workflow): pushes and pull requests don't start it.
+name: core alone
+on:
+  workflow_dispatch:
+jobs:
+  core-alone:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ooidget-native
+      - uses: actions/checkout@v4
+        with:
+          repository: Ooidget/spec
+          path: spec
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: No extension named in the sources
+        run: node ooidget-native/tools/independent.mjs
+      - name: Configure, nothing beside it
+        run: cmake -S ooidget-native -B build -G "Visual Studio 17 2022" -DOOIDGET_UI_SCRIPT=ON
+      - name: Build
+        run: cmake --build build --config Release --target ooidget_core_tests ooidget_ui_tests -- -m
+      - name: The core's tests, and the spec's suite
+        env:
+          OOIDGET_CONFORMANCE: ${{ github.workspace }}/spec/conformance
+        run: |
+          build/Release/ooidget_core_tests.exe
+          build/Release/ooidget_ui_tests.exe
+      - name: The independence check's own tests
+        run: node --test ooidget-native/tools/independent.test.mjs

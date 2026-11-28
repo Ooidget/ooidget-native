@@ -1,0 +1,135 @@
+{
+ "about": "A value as a bar across a field, its label left and its value right: a drag sideways moves it (Shift: finer), the wheel and the arrows step it, a double click sets it back. bipolar: filled from zero, out either way. cmd hands each change to the app as { ...args, value }",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_control",
+  "size": [
+   192,
+   "{density.field}"
+  ],
+  "role": "slider",
+  "label": "s.label",
+  "state": {
+   "label": "",
+   "value": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "decimals": 2,
+   "unit": "",
+   "bipolar": false,
+   "reset": null,
+   "dragging": false,
+   "cmd": "",
+   "args": {},
+   "inkLabel": "{color.text.label}"
+  },
+  "behaviours": [
+   {
+    "use": "focusable"
+   }
+  ],
+  "interaction": "(() => { const to = (s, v) => { const value = +Math.min(s.max, Math.max(s.min, Math.round(v / s.step) * s.step)).toFixed(10); return s.cmd ? { value, $cmd: s.cmd, $args: Object.assign({}, s.args, { value }) } : { value } }; const home = s => s.reset != null ? s.reset : s.bipolar ? Math.min(s.max, Math.max(s.min, 0)) : s.min; return { drag(s0, dx, dy, ui) { if (!s0.disabled) return Object.assign(to(s0, s0.value + dx / ui.w * (s0.max - s0.min) * (ui.shift ? 0.1 : 1)), { dragging: true }) }, release(s) { if (s.dragging) return { dragging: false } }, dblclick(s) { if (!s.disabled) return to(s, home(s)) }, wheel(s, notches) { if (!s.disabled && notches) return to(s, s.value + Math.sign(notches) * s.step) }, key(s, k) { if (s.disabled) return; const name = k.key ?? k, d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[name]; if (d) return to(s, s.value + d * s.step * ((k.shift) ? 10 : 1)); if (name === 'Home') return to(s, s.min); if (name === 'End') return to(s, s.max) } } })()",
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.field}"
+     }
+    ],
+    "when": "true"
+   },
+   {
+    "name": "bar",
+    "shape": "rect",
+    "frame": {
+     "l": "ui.w * Math.min((s.value - s.min) / (s.max - s.min), s.bipolar ? (Math.min(s.max, Math.max(s.min, 0)) - s.min) / (s.max - s.min) : 0)",
+     "t": 0,
+     "w": "ui.w * Math.abs((s.value - s.min) / (s.max - s.min) - (s.bipolar ? (Math.min(s.max, Math.max(s.min, 0)) - s.min) / (s.max - s.min) : 0))",
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.control.fill}"
+     }
+    ],
+    "when": "!s.disabled"
+   },
+   {
+    "name": "bar_off",
+    "shape": "rect",
+    "frame": {
+     "l": "ui.w * Math.min((s.value - s.min) / (s.max - s.min), s.bipolar ? (Math.min(s.max, Math.max(s.min, 0)) - s.min) / (s.max - s.min) : 0)",
+     "t": 0,
+     "w": "ui.w * Math.abs((s.value - s.min) / (s.max - s.min) - (s.bipolar ? (Math.min(s.max, Math.max(s.min, 0)) - s.min) / (s.max - s.min) : 0))",
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.control.disabled}"
+     }
+    ],
+    "when": "s.disabled"
+   },
+   {
+    "name": "zero",
+    "shape": "rect",
+    "frame": {
+     "l": "ui.w * (Math.min(s.max, Math.max(s.min, 0)) - s.min) / (s.max - s.min) - 0.5",
+     "t": 4,
+     "w": 1,
+     "b": 4
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.control.line}"
+     }
+    ],
+    "when": "s.bipolar"
+   },
+   {
+    "name": "label",
+    "text": "s.label",
+    "frame": {
+     "l": 8,
+     "t": 0,
+     "r": 56,
+     "b": 0
+    },
+    "size": "{font.size.body}",
+    "font": "{font.family.label}",
+    "align": "left",
+    "colorExpr": "s.disabled ? s.inkOff : s.inkLabel"
+   },
+   {
+    "name": "value",
+    "text": "(s.bipolar && s.value > 0 ? '+' : '') + (+s.value).toFixed(s.decimals) + (s.unit ? ' ' + s.unit : '')",
+    "frame": {
+     "r": 8,
+     "t": 0,
+     "w": 72,
+     "b": 0
+    },
+    "size": "{font.size.body}",
+    "font": "{font.family.label}",
+    "align": "right",
+    "colorExpr": "s.disabled ? s.inkOff : s.ink"
+   }
+  ]
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "about": "a behaviour unit for an overlay: it takes the focus when it comes into being (the runtime gives it back when it goes); Escape and Tab raise cancel and does what its entry's dismiss says, as a press outside it does. Its state, open, is its parent's: the entry's when",
+ "folder": "Behaviours",
+ "provides": {
+  "focusable": true
+ },
+ "interaction": "() => ({\n  shown() { return { $focus: true } },\n  key(s, k, ui) { const name = k.key ?? k; if (name === 'Escape' || name === 'Tab') return this.cancel?.(s, ui) },\n  cancel() { return { $dismiss: true } }\n})"
+}

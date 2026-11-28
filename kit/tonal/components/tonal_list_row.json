@@ -1,0 +1,106 @@
+{
+ "about": "A row of a list: its name, a note at its end as wide as it needs, the name up to it; the one on lifted with a mark",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_action",
+  "size": [
+   240,
+   "{density.row}"
+  ],
+  "role": "option",
+  "state": {
+   "name": "",
+   "note": "",
+   "depth": 0,
+   "current": -1,
+   "inkOnRow": "{color.text.main}",
+   "inkLabel": "{color.text.label}",
+   "inkNote": "{color.text.hint}",
+   "dim": false
+  },
+  "layers": [
+   {
+    "name": "on",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.raised}"
+     }
+    ],
+    "when": "s.on && !s.disabled"
+   },
+   {
+    "name": "mark",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 4,
+     "w": 2,
+     "b": 4
+    },
+    "radius": 1,
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.base}"
+     }
+    ],
+    "when": "s.on && !s.disabled"
+   },
+   {
+    "name": "ring",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "when": "!s.disabled && (ui.focusVisible || s.look === 'focus') || (ui.item != null && ui.item === s.current)",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.focus}",
+      "width": "{stroke.focus}",
+      "position": "outside"
+     }
+    ]
+   },
+   {
+    "name": "name",
+    "text": "s.name",
+    "frame": {
+     "l": "12 + s.depth * 16",
+     "t": 0,
+     "r": "8 + (s.note ? Math.min(ui.w * .6, String(s.note).length * 7.4 + 4) : 0) + (s.note ? 12 : 0)",
+     "b": 0
+    },
+    "size": "{font.size.body}",
+    "align": "left",
+    "colorExpr": "(s.disabled || (s.dim && !s.on)) ? s.inkOff : s.on ? s.inkOnRow : s.inkLabel"
+   },
+   {
+    "name": "note",
+    "text": "s.note",
+    "frame": {
+     "r": 8,
+     "t": 0,
+     "w": "s.note ? Math.min(ui.w * .6, String(s.note).length * 7.4 + 4) : 0",
+     "b": 0
+    },
+    "size": "{font.size.body}",
+    "align": "right",
+    "colorExpr": "(s.disabled || (s.dim && !s.on)) ? s.inkOff : s.on ? s.inkLabel : s.inkNote"
+   }
+  ]
+ }
+}

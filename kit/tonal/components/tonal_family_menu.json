@@ -1,0 +1,154 @@
+{
+ "about": "A floating menu of two columns: families on the left, the items of the one taken on the right; typing searches every item (its family as its note), Backspace takes a letter back. A click or Enter takes an item and closes it; the arrows move in a column and across. groups: [{ label, items: [{ label, id }] }]; value: the id taken; opened with its lists made (family_lists' opened); top: the room above it that is its opener's",
+ "folder": "Tonal",
+ "widget": {
+  "size": [
+   240,
+   200
+  ],
+  "role": "listbox",
+  "state": {
+   "groups": [],
+   "value": null,
+   "open": true,
+   "top": 0,
+   "family": 0,
+   "current": -1,
+   "column": 1,
+   "query": "",
+   "rows": [],
+   "fams": [],
+   "colW": 112,
+   "rowH": "{density.row}",
+   "searchH": "{density.field}",
+   "placeholder": "Search",
+   "cmd": "",
+   "args": {},
+   "disabled": false,
+   "inkQuery": "{color.text.main}",
+   "inkHint": "{color.text.hint}"
+  },
+  "behaviours": [
+   {
+    "use": "popup"
+   },
+   {
+    "use": "family_lists"
+   }
+  ],
+  "interaction": "(() => { const take = (s, r) => r ? Object.assign({ value: r.id, open: false }, s.cmd ? { $cmd: s.cmd, $args: Object.assign({}, s.args, { value: r.id }) } : {}) : undefined; const top = s => s.top + s.searchH + 4; return { click(s, ui) { if (ui.py < s.top) return { open: false }; const k = Math.floor((ui.py - top(s)) / s.rowH); if (k < 0) return; if (ui.px < s.colW) { if (k < s.groups.length && !s.query) return this.lists(s, { family: k, column: 0, current: -1 }); return } return take(s, s.rows[k]) }, key(s, k) { const name = k.key ?? k; if (name === 'Backspace') return this.lists(s, { query: String(s.query).slice(0, -1), current: 0, column: 1 }); if (name.length === 1 && !k.ctrl && !k.alt && !k.meta && (name !== ' ' || s.query)) return this.lists(s, { query: s.query + name, current: 0, column: 1 }); const d = name === 'ArrowDown' ? 1 : name === 'ArrowUp' ? -1 : 0; if (d && s.column === 0 && !s.query) return this.lists(s, { family: Math.max(0, Math.min(s.groups.length - 1, s.family + d)), current: -1 }); if (d) return this.lists(s, { current: Math.max(0, Math.min(s.rows.length - 1, s.current + d)) }); if (name === 'ArrowLeft' && !s.query) return this.lists(s, { column: 0 }); if (name === 'ArrowRight' || (name === 'Enter' && s.column === 0)) return this.lists(s, { column: 1, current: Math.max(0, s.current) }); if (name === 'Enter' || name === ' ') return take(s, s.rows[s.current]) } } })()",
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": "s.top",
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     "{shadow.floating}",
+     {
+      "type": "fill",
+      "color": "{color.surface.floating}"
+     }
+    ]
+   },
+   {
+    "name": "search",
+    "shape": "rect",
+    "frame": {
+     "l": 4,
+     "t": "s.top + 4",
+     "r": 4,
+     "h": "s.searchH"
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.field}"
+     }
+    ]
+   },
+   {
+    "name": "query",
+    "text": "s.query || s.placeholder",
+    "frame": {
+     "l": 12,
+     "t": "s.top + 4",
+     "r": 12,
+     "h": "s.searchH"
+    },
+    "size": "{font.size.body}",
+    "font": "{font.family.label}",
+    "align": "left",
+    "colorExpr": "s.query ? s.inkQuery : s.inkHint"
+   },
+   {
+    "name": "split",
+    "shape": "rect",
+    "frame": {
+     "l": "s.colW",
+     "t": "s.top + s.searchH + 8",
+     "w": 1,
+     "b": 4
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.raised}"
+     }
+    ]
+   }
+  ],
+  "children": [
+   {
+    "use": "tonal_menu_row",
+    "each": "fams",
+    "frameItem": {
+     "l": 4,
+     "t": "s.top + s.searchH + 8 + s.index * s.rowH",
+     "w": "s.colW - 8",
+     "h": "s.rowH"
+    },
+    "bindItem": {
+     "label": "label",
+     "on": "on",
+     "cur": "cur",
+     "dim": "dim"
+    },
+    "bind": {
+     "top": "top",
+     "searchH": "searchH",
+     "rowH": "rowH",
+     "colW": "colW"
+    }
+   },
+   {
+    "use": "tonal_menu_row",
+    "each": "rows",
+    "frameItem": {
+     "l": "s.colW + 4",
+     "t": "s.top + s.searchH + 8 + s.index * s.rowH",
+     "r": 4,
+     "h": "s.rowH"
+    },
+    "bindItem": {
+     "label": "label",
+     "note": "note",
+     "on": "on",
+     "cur": "cur"
+    },
+    "bind": {
+     "top": "top",
+     "searchH": "searchH",
+     "rowH": "rowH",
+     "colW": "colW"
+    }
+   }
+  ]
+ }
+}

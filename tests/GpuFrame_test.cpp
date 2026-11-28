@@ -1,0 +1,311 @@
+// Linux's GPU path (compat/d2dshim_gl.cpp): a window's frame drawn on the graphics card as Cairo draws it. The same frames
+// through a window's swap chain - on the card: NanoVG on OpenGL ES 3, Mesa's surfaceless EGL, no compositor needed - and
+// offscreen (Cairo), compared pixel by pixel. Where the CPU's frame is flat (a pixel's 3 x 3 alike) within 2 levels, the
+// parity tests' tolerance; at edges (NanoVG's antialiasing is a fringe, Cairo's exact coverage) most within a few levels.
+// Skipped with no GPU: built without EGL, OOIDGET_UI_GPU=0, or a software renderer (OOIDGET_UI_GPU=1: that one too).
+// OOIDGET_GPU_OUT=<dir>: each pair kept (name.gpu.bgra, name.cpu.bgra: width, height, then the pixels) to look at.
+#include <catch2/catch_test_macros.hpp>
+#include "OffscreenWindow.h"
+#include "ConformanceCases.h"
+#include "OoidgetHost.h"
+#include <filesystem>
+#include "../compat/d2dshim_gl.h"
+#include <algorithm>
+#include <cstdlib>
+#include <fstream>
+#include <functional>
+#include <memory>
+#include <string>
+
+using namespace ooidget_ui;
+
+namespace {
+constexpr unsigned W = 960, H = 600;
+struct Frame {
+    std::vector<uint32_t> px;
+    unsigned w = 0, h = 0;
+};
+// a frame drawn twice (its caches made, then used), the second captured
+Frame drawn(Canvas& c, const std::function<void()>& draw)
+{
+    for (int pass = 0; pass < 2; ++pass) {
+        c.captureNext = pass == 1;
+        REQUIRE(c.begin());
+        draw();
+        REQUIRE(c.end());
+    }
+    return { c.captured, c.capturedW, c.capturedH };
+}
+bool onCard()   // (this machine's windows draw on the GPU)
+{
+    offscreen::OffscreenWindow probe(8, 8);
+    std::unique_ptr<d2dshim::gpu::Target> t(d2dshim::gpu::create(&probe, 8, 8));
+    return t != nullptr;
+}
+struct Compared {
+    size_t flat = 0, flatOff = 0, edge = 0, edgeOff = 0;   // (flat: within 2 levels; an edge: within 16)
+    int flatWorst = 0;
+};
+int channelDiff(uint32_t a, uint32_t b)
+{
+    int d = 0;
+    for (int s = 0; s < 24; s += 8) d = std::max(d, std::abs((int)((a >> s) & 255) - (int)((b >> s) & 255)));
+    return d;
+}
+Compared compare(const Frame& gpu, const Frame& cpu)
+{
+    Compared c;
+    for (unsigned y = 1; y + 1 < cpu.h; ++y)
+        for (unsigned x = 1; x + 1 < cpu.w; ++x) {
+            const size_t i = (size_t)y * cpu.w + x;
+            bool flat = true;
+            for (int j = -1; j <= 1 && flat; ++j)
+                for (int k = -1; k <= 1 && flat; ++k) flat = cpu.px[(size_t)((int)y + j) * cpu.w + (size_t)((int)x + k)] == cpu.px[i];
+            const int d = channelDiff(gpu.px[i], cpu.px[i]);
+            if (flat) {
+                ++c.flat;
+                c.flatOff += d > 2;
+                c.flatWorst = std::max(c.flatWorst, d);
+            } else {
+                ++c.edge;
+                c.edgeOff += d > 16;
+            }
+        }
+    return c;
+}
+void keep(const std::string& name, const Frame& f)
+{
+    const char* dir = std::getenv("OOIDGET_GPU_OUT");
+    if (!dir) return;
+    std::ofstream o(std::string(dir) + "/" + name + ".bgra", std::ios::binary);
+    o.write((const char*)&f.w, 4);
+    o.write((const char*)&f.h, 4);
+    o.write((const char*)f.px.data(), (std::streamsize)f.px.size() * 4);
+}
+// the frame drawn by both, and compared
+void check(const std::string& name, const std::function<void(Canvas&)>& draw)
+{
+    static offscreen::OffscreenWindow window(W, H);
+    static Canvas gpu, cpu;
+    static const bool ready = gpu.initialise(&window) && cpu.initialiseOffscreen(W, H, 96);
+    REQUIRE(ready);
+    const Frame g = drawn(gpu, [&] { draw(gpu); }), c = drawn(cpu, [&] { draw(cpu); });
+    REQUIRE(g.w == W);
+    REQUIRE(c.w == W);
+    keep(name + ".gpu", g);
+    keep(name + ".cpu", c);
+    const Compared k = compare(g, c);
+    INFO(name << ": " << k.flatOff << " of " << k.flat << " flat pixels off by more than 2 (worst " << k.flatWorst << "), " << k.edgeOff << " of " << k.edge << " edge pixels by more than 16");
+    CHECK(k.flat > 0);
+    CHECK(k.flatOff * 1000 <= k.flat);   // (1 in 1000 at most: a flat pixel beside a shape's edge, the fringe a pixel out)
+    CHECK(k.edgeOff * 20 <= k.edge);   // (5% at most)
+}
+// what the canvas draws, a few of each: shapes, strokes, gradients, clips, layers, text, SVG, a cached drawing (a sprite: a
+// bitmap target on the card), dashes (Cairo's, in a patch)
+void sheet(Canvas& c)
+{
+    c.fill({ 0, 0, (float)W, (float)H }, 0x202024);
+    c.fill({ 20, 20, 120, 80 }, 0x3070d0);
+    c.fill({ 160, 20, 120, 80 }, 0xd07030, .6f, 12);
+    c.ellipse(360, 60, 50, 36, 0x30a070);
+    c.outline({ 440, 20, 120, 80 }, 0xffffff, 3, 8);
+    c.line(580, 20, 700, 100, 0xffd040, 4);
+    c.arc(780, 60, 36, 30, 300, 0x40c0ff, 6, 1, true);
+    c.gradient({ 20, 120, 260, 80 }, 0xff4040, 0x4040ff, 1, 1, 10);
+    c.radial(400, 160, 90, 40, 400, 160, { { 0, 0xffffff, 1 }, { .6f, 0x40a0ff, 1 }, { 1, 0x102040, 1 } });
+    c.linearFill({ 520, 120, 260, 80 }, 520, 120, 780, 200, { { 0, 0x30c060, 1 }, { .5f, 0xc0c030, .7f }, { 1, 0xc03060, 1 } }, 6);
+    c.clipRounded({ 20, 220, 260, 120 }, 24);
+    c.fill({ 0, 200, 320, 200 }, 0x8040c0);
+    c.unclip();
+    c.fade({ 300, 220, 260, 120 }, .5f);
+    c.fill({ 300, 220, 260, 120 }, 0xffffff);
+    c.circle(430, 280, 40, 0xff0000);
+    c.unclip();
+    c.cachedDrawing(L"gpu-sheet-sprite", { 580, 220, 200, 120 }, [&](Rect r) {
+        c.fill(r, 0x304050, 1, 10);
+        c.circle(r.x + r.w / 2, r.y + r.h / 2, 40, 0xffcc00);
+    });
+    c.text({ 20, 360, 400, 30 }, L"Ooidget on the GPU - 128 BPM", 18, 0xffffff, true);
+    c.text({ 20, 400, 400, 24 }, L"lanes, clips, curves", 13, 0xb0b0b8);
+    c.svg({ 440, 360, 120, 120 }, L"gpu-sheet-svg", R"(<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#40c0a0"/><path d="M20 80 L50 20 L80 80 Z" fill="#ffffff"/></svg>)", 100, 100);
+    c.dashedOutline({ 600, 380, 180, 100 }, 0xffffff, 2, 6, 1, 6, 4, 0);
+    c.polyline({ 20, 560, 120, 460, 220, 560, 320, 460 }, 0x80ff80, 3, 1, true);
+}
+}
+
+TEST_CASE("GPU frames: drawn on the card as Cairo draws them", "[gpu]")
+{
+    if (!onCard()) SKIP("no GPU here (no EGL / GLES 3, OOIDGET_UI_GPU=0, or a software renderer)");
+    check("sheet", sheet);
+}
+
+namespace {
+using ooidget_conformance::json;
+namespace fs = std::filesystem;
+
+struct VisualDiff { double mean, over24; };
+
+VisualDiff visualDiff(const Frame& a, const Frame& b)
+{
+    REQUIRE(a.w == b.w);
+    REQUIRE(a.h == b.h);
+    REQUIRE(a.px.size() == b.px.size());
+    REQUIRE(!a.px.empty());
+    size_t over24 = 0;
+    uint64_t absolute = 0;
+    for (size_t i = 0; i < a.px.size(); ++i) {
+        int maximum = 0;
+        for (int shift = 0; shift < 32; shift += 8) {
+            const int delta = std::abs((int)((a.px[i] >> shift) & 255) - (int)((b.px[i] >> shift) & 255));
+            absolute += delta;
+            maximum = std::max(maximum, delta);
+        }
+        over24 += maximum > 24;
+    }
+    return { (double)absolute / (4 * a.px.size()), (double)over24 / a.px.size() };
+}
+
+void checkVisual(const std::string& name, const Frame& g, const Frame& c)
+{
+    const auto [mean, over24] = visualDiff(g, c);
+    if (std::getenv("OOIDGET_GPU_OUT")) {
+        keep(name + ".gpu", g);
+        keep(name + ".cpu", c);
+    }
+    std::printf("visual %s mean=%.4f over24=%.4f%%\n", name.c_str(), mean, over24 * 100);
+    INFO(name);
+    CHECK(mean <= 2);
+    CHECK(over24 <= .02);
+}
+
+struct VisualCanvases {
+    offscreen::OffscreenWindow window;
+    Canvas gpu, cpu;
+    OoidgetHost gpuHost, cpuHost;
+
+    VisualCanvases(unsigned w, unsigned h) : window(w, h)
+    {
+        REQUIRE(gpu.initialise(&window));
+        REQUIRE(cpu.initialiseOffscreen(w, h, 96));
+    }
+    bool check(const std::string& name, const ooidget::Frame& frame)
+    {
+        const auto draw = [&](Canvas& c, OoidgetHost& h) {
+            return drawn(c, [&] {
+                c.clear(0x242834);
+                h.paintFrame(c, frame);
+            });
+        };
+        const auto g = draw(gpu, gpuHost), c = draw(cpu, cpuHost);
+        const bool drawable = std::ranges::any_of(c.px, [](uint32_t p) { return p != 0xff242834; });
+        if (drawable) checkVisual(name, g, c);
+        else CHECK(g.px == c.px);
+        return drawable;
+    }
+};
+
+size_t checkSpecScene(const json& test, const std::string& name)
+{
+    using ooidget::Core;
+    const auto& components = test["components"];
+    const auto modules = test.value("modules", json::object());
+    const Core::ModuleOf from = [&](const std::string& n) { return modules.value(n, std::string()); };
+    std::vector<std::string> names;
+    for (const auto& [n, value] : modules.items()) names.push_back(n);
+    std::map<std::string, json> runtime;
+    for (const auto& [n, value] : components.items()) runtime[n] = Core::runtimeWidget(value, n, from, names);
+    const Core::Resolve resolve = [&](const std::string& n) -> const json* {
+        const auto found = runtime.find(n);
+        return found == runtime.end() ? nullptr : &found->second;
+    };
+    const auto& root = runtime.at(test["root"].get<std::string>());
+    const Rect area{ 0, 0, test["size"][0].get<float>(), test["size"][1].get<float>() };
+    Core core;
+    core.fillArea = true;
+    core.styles = test.value("styles", json::object());
+    core.tokens = ooidget_conformance::resolvedTokens(test);
+    core.behaviourOf = [&](const std::string& n) { return components.contains(n) ? Core::sharedInteraction(components[n]) : std::string(); };
+    ooidget_conformance::Scene scene{ core, root, area, resolve };
+    VisualCanvases canvases((unsigned)std::ceil(area.w), (unsigned)std::ceil(area.h));
+    size_t drawable = 0;
+    int index = 0;
+    for (const auto& step : test["steps"]) {
+        const double now = 16.0 * ++index;
+        core.frame(root, area, resolve, 1, 1, now);
+        scene.input(step, now);
+        const auto frame = core.frame(root, area, resolve, 1, 1, now);
+        drawable += canvases.check(name + "." + std::to_string(index), frame);
+    }
+    return drawable;
+}
+}
+
+TEST_CASE("scene visual: retained shadows, borders, text and an ordered path fallback", "[.scene-visual]")
+{
+    if (!onCard()) SKIP("no EGL/GLES target");
+    const auto widget = json::parse(R"({
+        "size": [268, 190],
+        "layers": [
+            { "shape": "rect", "box": [18, 15, 232, 153], "radius": [16, 10, 16, 8],
+              "effects": [
+                { "type": "dropShadow", "x": 2, "y": 4, "blur": 16, "color": "#000000", "opacity": 0.72 },
+                { "type": "fill", "color": "#4568ab" },
+                { "type": "stroke", "color": "#aad7fa", "width": 2 }
+              ] },
+            { "shape": "path", "d": "M 132 25 L 232 138 L 132 158 Z",
+              "effects": [{ "type": "fill", "color": "#762476", "opacity": 0.75 }] },
+            { "text": "'Repeated letters'", "box": [32, 68, 180, 32], "size": 18, "color": "#ffffff" }
+        ] })");
+    ooidget::Core core;
+    core.fillArea = true;
+    VisualCanvases canvases(300, 220);
+    for (const float x : { 0.f, 12.f }) {
+        const Rect area{ x, 0, 268, 190 };
+        const auto frame = core.frame(widget, area, {}, 1, 1, 0);
+        REQUIRE(canvases.check(x ? "primitives-moved" : "primitives", frame));
+    }
+}
+
+TEST_CASE("scene visual: backdrop fallback reads pending scene instances", "[.scene-visual]")
+{
+#if OOIDGET_UI_GL
+    if (!d2dshim::gpu::sceneSelected() || !onCard()) SKIP("enable the GLES scene renderer");
+    const auto widget = json::parse(R"({
+        "size": [160, 100],
+        "layers": [
+            { "shape": "rect", "effects": [{ "type": "fill", "color": "#bd5433" }] },
+            { "shape": "rect", "box": [70, 0, 90, 100],
+              "effects": [{ "type": "fill", "color": "#4883ab" }] },
+            { "shape": "rect", "box": [30, 20, 105, 55],
+              "effects": [{ "type": "backdrop", "blur": 14 }] }
+        ] })");
+    ooidget::Core core;
+    core.retain = false;
+    core.fillArea = true;
+    VisualCanvases canvases(160, 100);
+    REQUIRE(canvases.check("backdrop-order", core.frame(widget, { 0, 0, 160, 100 }, {}, 1, 1, 0)));
+#else
+    SKIP("built without GLES");
+#endif
+}
+
+TEST_CASE("scene visual: draw steps from spec conformance", "[.scene-visual]")
+{
+    if (!onCard()) SKIP("no EGL/GLES target");
+    const char* suite = std::getenv("OOIDGET_CONFORMANCE");
+    if (!suite || !fs::is_directory(fs::path(suite) / "tests")) SKIP("set OOIDGET_CONFORMANCE");
+    size_t cases = 0, drawable = 0;
+    for (const auto& entry : fs::directory_iterator(fs::path(suite) / "tests")) {
+        std::ifstream stream(entry.path());
+        const auto file = json::parse(stream);
+        size_t index = 0;
+        for (const auto& test : file["cases"]) {
+            if (test.value("kind", std::string()) != "scene") continue;
+            const auto name = entry.path().stem().string() + "." + std::to_string(++index);
+            drawable += checkSpecScene(test, name);
+            ++cases;
+        }
+    }
+    std::printf("visual conformance: %zu drawable steps across %zu scene cases\n", drawable, cases);
+    CHECK(drawable > 0);
+}

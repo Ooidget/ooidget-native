@@ -1,0 +1,26 @@
+{
+ "about": "A list, with its keys",
+ "folder": "Tonal gallery",
+ "widget": {
+  "extends": "tonal_list",
+  "state": {
+   "items": [
+    {
+     "name": "Body"
+    },
+    {
+     "name": "Cross recess",
+     "note": "cut",
+     "on": true
+    },
+    {
+     "name": "Skirt",
+     "note": "join"
+    },
+    {
+     "name": "Thread"
+    }
+   ]
+  }
+ }
+}

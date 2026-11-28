@@ -1,0 +1,1171 @@
+{
+ "winui-light": {
+  "color": {
+   "text": {
+    "$value": "#000000e4",
+    "$type": "color"
+   },
+   "text2": {
+    "$value": "#0000009e",
+    "$type": "color"
+   },
+   "text3": {
+    "$value": "#00000072",
+    "$type": "color"
+   },
+   "textOff": {
+    "$value": "#0000005c",
+    "$type": "color"
+   },
+   "onAccent": {
+    "$value": "#ffffff",
+    "$type": "color"
+   },
+   "onAccentOff": {
+    "$value": "#ffffff",
+    "$type": "color"
+   },
+   "fill": {
+    "$value": "#ffffffb3",
+    "$type": "color"
+   },
+   "fillHover": {
+    "$value": "#f9f9f980",
+    "$type": "color"
+   },
+   "fillDown": {
+    "$value": "#f9f9f94d",
+    "$type": "color"
+   },
+   "fillOff": {
+    "$value": "#f9f9f94d",
+    "$type": "color"
+   },
+   "fillInput": {
+    "$value": "#ffffff",
+    "$type": "color"
+   },
+   "stroke": {
+    "$value": "#0000000f",
+    "$type": "color"
+   },
+   "strokeBottom": {
+    "$value": "#00000029",
+    "$type": "color"
+   },
+   "strokeOnAccent": {
+    "$value": "#ffffff14",
+    "$type": "color"
+   },
+   "strokeOnAccentBottom": {
+    "$value": "#00000066",
+    "$type": "color"
+   },
+   "strong": {
+    "$value": "#00000072",
+    "$type": "color"
+   },
+   "strongOff": {
+    "$value": "#00000037",
+    "$type": "color"
+   },
+   "strongFill": {
+    "$value": "#00000072",
+    "$type": "color"
+   },
+   "strongFillOff": {
+    "$value": "#00000051",
+    "$type": "color"
+   },
+   "alt2": {
+    "$value": "#00000006",
+    "$type": "color"
+   },
+   "alt3": {
+    "$value": "#0000000f",
+    "$type": "color"
+   },
+   "alt4": {
+    "$value": "#00000018",
+    "$type": "color"
+   },
+   "subtle2": {
+    "$value": "#00000009",
+    "$type": "color"
+   },
+   "subtle3": {
+    "$value": "#00000006",
+    "$type": "color"
+   },
+   "accent": {
+    "$value": "#005fb8",
+    "$type": "color"
+   },
+   "accentOff": {
+    "$value": "#00000037",
+    "$type": "color"
+   },
+   "solid": {
+    "$value": "#ffffff",
+    "$type": "color"
+   },
+   "solidStroke": {
+    "$value": "#0000000f",
+    "$type": "color"
+   },
+   "flyout": {
+    "$value": "#f9f9f9",
+    "$type": "color"
+   },
+   "flyoutStroke": {
+    "$value": "#0000000f",
+    "$type": "color"
+   },
+   "divider": {
+    "$value": "#0000000f",
+    "$type": "color"
+   },
+   "mica": {
+    "$value": "#f3f3f3",
+    "$type": "color"
+   },
+   "card": {
+    "$value": "#ffffffb3",
+    "$type": "color"
+   },
+   "focusOuter": {
+    "$value": "#000000e4",
+    "$type": "color"
+   },
+   "focusInner": {
+    "$value": "#ffffffb3",
+    "$type": "color"
+   },
+   "shadow": {
+    "$value": "#00000024",
+    "$type": "color"
+   },
+   "close": {
+    "$value": "#c42b1c",
+    "$type": "color"
+   },
+   "closeDown": {
+    "$value": "#c42b1ce6",
+    "$type": "color"
+   },
+   "onClose": {
+    "$value": "#ffffff",
+    "$type": "color"
+   },
+   "onCloseDown": {
+    "$value": "#ffffffb3",
+    "$type": "color"
+   },
+   "cardStroke": {
+    "$value": "#0000000f",
+    "$type": "color"
+   },
+   "cardSecondary": {
+    "$value": "#f6f6f680",
+    "$type": "color"
+   },
+   "layerAlt": {
+    "$value": "#ffffff",
+    "$type": "color"
+   },
+   "surfaceStroke": {
+    "$value": "#75757566",
+    "$type": "color"
+   },
+   "base": {
+    "$value": "#f3f3f3",
+    "$type": "color"
+   },
+   "smoke": {
+    "$value": "#0000004d",
+    "$type": "color"
+   },
+   "attention": {
+    "$value": "#0078d4",
+    "$type": "color"
+   },
+   "success": {
+    "$value": "#0f7b0f",
+    "$type": "color"
+   },
+   "caution": {
+    "$value": "#9d5d00",
+    "$type": "color"
+   },
+   "critical": {
+    "$value": "#c42b1c",
+    "$type": "color"
+   },
+   "attentionBg": {
+    "$value": "#f6f6f680",
+    "$type": "color"
+   },
+   "successBg": {
+    "$value": "#dff6dd",
+    "$type": "color"
+   },
+   "cautionBg": {
+    "$value": "#fff4ce",
+    "$type": "color"
+   },
+   "criticalBg": {
+    "$value": "#fde7e9",
+    "$type": "color"
+   },
+   "onSeverity": {
+    "$value": "#ffffff",
+    "$type": "color"
+   }
+  }
+ },
+ "winui-dark": {
+  "color": {
+   "text": {
+    "$value": "#ffffff",
+    "$type": "color"
+   },
+   "text2": {
+    "$value": "#ffffffc5",
+    "$type": "color"
+   },
+   "text3": {
+    "$value": "#ffffff87",
+    "$type": "color"
+   },
+   "textOff": {
+    "$value": "#ffffff5d",
+    "$type": "color"
+   },
+   "onAccent": {
+    "$value": "#000000",
+    "$type": "color"
+   },
+   "onAccentOff": {
+    "$value": "#ffffff87",
+    "$type": "color"
+   },
+   "fill": {
+    "$value": "#ffffff0f",
+    "$type": "color"
+   },
+   "fillHover": {
+    "$value": "#ffffff15",
+    "$type": "color"
+   },
+   "fillDown": {
+    "$value": "#ffffff08",
+    "$type": "color"
+   },
+   "fillOff": {
+    "$value": "#ffffff0b",
+    "$type": "color"
+   },
+   "fillInput": {
+    "$value": "#1e1e1eb3",
+    "$type": "color"
+   },
+   "stroke": {
+    "$value": "#ffffff12",
+    "$type": "color"
+   },
+   "strokeBottom": {
+    "$value": "#ffffff12",
+    "$type": "color"
+   },
+   "strokeOnAccent": {
+    "$value": "#ffffff14",
+    "$type": "color"
+   },
+   "strokeOnAccentBottom": {
+    "$value": "#00000024",
+    "$type": "color"
+   },
+   "strong": {
+    "$value": "#ffffff8b",
+    "$type": "color"
+   },
+   "strongOff": {
+    "$value": "#ffffff28",
+    "$type": "color"
+   },
+   "strongFill": {
+    "$value": "#ffffff8b",
+    "$type": "color"
+   },
+   "strongFillOff": {
+    "$value": "#ffffff3f",
+    "$type": "color"
+   },
+   "alt2": {
+    "$value": "#00000019",
+    "$type": "color"
+   },
+   "alt3": {
+    "$value": "#ffffff0b",
+    "$type": "color"
+   },
+   "alt4": {
+    "$value": "#ffffff12",
+    "$type": "color"
+   },
+   "subtle2": {
+    "$value": "#ffffff0f",
+    "$type": "color"
+   },
+   "subtle3": {
+    "$value": "#ffffff0a",
+    "$type": "color"
+   },
+   "accent": {
+    "$value": "#60cdff",
+    "$type": "color"
+   },
+   "accentOff": {
+    "$value": "#ffffff28",
+    "$type": "color"
+   },
+   "solid": {
+    "$value": "#454545",
+    "$type": "color"
+   },
+   "solidStroke": {
+    "$value": "#ffffff12",
+    "$type": "color"
+   },
+   "flyout": {
+    "$value": "#2c2c2c",
+    "$type": "color"
+   },
+   "flyoutStroke": {
+    "$value": "#00000033",
+    "$type": "color"
+   },
+   "divider": {
+    "$value": "#ffffff15",
+    "$type": "color"
+   },
+   "mica": {
+    "$value": "#202020",
+    "$type": "color"
+   },
+   "card": {
+    "$value": "#ffffff0d",
+    "$type": "color"
+   },
+   "focusOuter": {
+    "$value": "#ffffff",
+    "$type": "color"
+   },
+   "focusInner": {
+    "$value": "#000000b3",
+    "$type": "color"
+   },
+   "shadow": {
+    "$value": "#00000042",
+    "$type": "color"
+   },
+   "close": {
+    "$value": "#c42b1c",
+    "$type": "color"
+   },
+   "closeDown": {
+    "$value": "#c42b1ce6",
+    "$type": "color"
+   },
+   "onClose": {
+    "$value": "#ffffff",
+    "$type": "color"
+   },
+   "onCloseDown": {
+    "$value": "#ffffffb3",
+    "$type": "color"
+   },
+   "cardStroke": {
+    "$value": "#00000019",
+    "$type": "color"
+   },
+   "cardSecondary": {
+    "$value": "#ffffff08",
+    "$type": "color"
+   },
+   "layerAlt": {
+    "$value": "#ffffff0d",
+    "$type": "color"
+   },
+   "surfaceStroke": {
+    "$value": "#75757566",
+    "$type": "color"
+   },
+   "base": {
+    "$value": "#202020",
+    "$type": "color"
+   },
+   "smoke": {
+    "$value": "#0000004d",
+    "$type": "color"
+   },
+   "attention": {
+    "$value": "#60cdff",
+    "$type": "color"
+   },
+   "success": {
+    "$value": "#6ccb5f",
+    "$type": "color"
+   },
+   "caution": {
+    "$value": "#fce100",
+    "$type": "color"
+   },
+   "critical": {
+    "$value": "#ff99a4",
+    "$type": "color"
+   },
+   "attentionBg": {
+    "$value": "#ffffff08",
+    "$type": "color"
+   },
+   "successBg": {
+    "$value": "#393d1b",
+    "$type": "color"
+   },
+   "cautionBg": {
+    "$value": "#433519",
+    "$type": "color"
+   },
+   "criticalBg": {
+    "$value": "#442726",
+    "$type": "color"
+   },
+   "onSeverity": {
+    "$value": "#000000e4",
+    "$type": "color"
+   }
+  }
+ },
+ "winui": {
+  "radius": {
+   "control": {
+    "$value": 4,
+    "$type": "number"
+   },
+   "overlay": {
+    "$value": 8,
+    "$type": "number"
+   },
+   "pill": {
+    "$value": 1.5,
+    "$type": "number"
+   },
+   "toggle": {
+    "$value": 10,
+    "$type": "number"
+   },
+   "listItem": {
+    "$value": 3,
+    "$type": "number"
+   }
+  },
+  "size": {
+   "control": {
+    "$value": 32,
+    "$type": "number"
+   },
+   "item": {
+    "$value": 36,
+    "$type": "number"
+   },
+   "itemCell": {
+    "$value": 40,
+    "$type": "number"
+   },
+   "box": {
+    "$value": 20,
+    "$type": "number"
+   },
+   "toggleTrack": {
+    "$value": [
+     40,
+     20
+    ],
+    "$type": "dimension"
+   },
+   "thumb": {
+    "$value": 22,
+    "$type": "number"
+   },
+   "pill": {
+    "$value": [
+     3,
+     16
+    ],
+    "$type": "dimension"
+   },
+   "card": {
+    "$value": 68,
+    "$type": "number"
+   },
+   "cardIcon": {
+    "$value": 20,
+    "$type": "number"
+   },
+   "expanderHeader": {
+    "$value": 48,
+    "$type": "number"
+   },
+   "chevronButton": {
+    "$value": 32,
+    "$type": "number"
+   },
+   "glyph": {
+    "$value": 12,
+    "$type": "number"
+   },
+   "comboItem": {
+    "$value": 37,
+    "$type": "number"
+   },
+   "selector": {
+    "$value": 40,
+    "$type": "number"
+   },
+   "selectorPill": {
+    "$value": [
+     16,
+     3
+    ],
+    "$type": "dimension"
+   },
+   "infoBar": {
+    "$value": 48,
+    "$type": "number"
+   },
+   "infoIcon": {
+    "$value": 16,
+    "$type": "number"
+   },
+   "infoClose": {
+    "$value": 38,
+    "$type": "number"
+   },
+   "progress": {
+    "$value": 3,
+    "$type": "number"
+   },
+   "ring": {
+    "$value": 32,
+    "$type": "number"
+   },
+   "ringStroke": {
+    "$value": 3,
+    "$type": "number"
+   },
+   "spin": {
+    "$value": [
+     32,
+     24
+    ],
+    "$type": "dimension"
+   }
+  },
+  "pad": {
+   "button": {
+    "$value": [
+     11,
+     5,
+     11,
+     6
+    ],
+    "$type": "dimension"
+   },
+   "textbox": {
+    "$value": [
+     10,
+     5,
+     6,
+     6
+    ],
+    "$type": "dimension"
+   },
+   "item": {
+    "$value": 16,
+    "$type": "number"
+   },
+   "itemInset": {
+    "$value": 4,
+    "$type": "number"
+   },
+   "label": {
+    "$value": 8,
+    "$type": "number"
+   },
+   "card": {
+    "$value": 16,
+    "$type": "number"
+   },
+   "cardIcon": {
+    "$value": [
+     2,
+     20
+    ],
+    "$type": "dimension"
+   },
+   "dialog": {
+    "$value": 24,
+    "$type": "number"
+   },
+   "selector": {
+    "$value": 12,
+    "$type": "number"
+   }
+  },
+  "check": {
+   "inset": {
+    "$value": 0,
+    "$type": "number"
+   },
+   "padding": {
+    "$value": [
+     8,
+     5,
+     0,
+     0
+    ],
+    "$type": "dimension"
+   },
+   "height": {
+    "$value": 32,
+    "$type": "number"
+   },
+   "stroke": {
+    "$value": 1,
+    "$type": "number"
+   },
+   "glyph": {
+    "source": {
+     "$value": "https://github.com/microsoft/microsoft-ui-xaml/blob/ef54062a8f9b5dbf4d3d37ad9356977f5e0e9346/controls/dev/AnimatedIcon/AnimatedVisuals/AnimatedAcceptVisualSource.cpp",
+     "$type": "number"
+    },
+    "license": {
+     "$value": "MIT",
+     "$type": "number"
+    },
+    "sha256": {
+     "$value": "3568eee3be6edd333f315fde77c75a87001fd24f93e819fe56f055418fb20d85",
+     "$type": "number"
+    },
+    "nativeDefinitionSha256": {
+     "$value": "fc92fb42f412ed11bce63e697d84ca15ca8ff30e23813983406302f26713bc3f",
+     "$type": "number"
+    },
+    "status": {
+     "$value": "derived-not-certified-against-cached-runtime",
+     "$type": "number"
+    },
+    "normal": {
+     "$value": [
+      [
+       -15.1719999,
+       0.0160000008
+      ],
+      [
+       -5,
+       10.1879997
+      ],
+      [
+       15.3369999,
+       -10.3369999
+      ]
+     ],
+     "$type": "dimension"
+    },
+    "pressed": {
+     "$value": [
+      [
+       -15.1719999,
+       0.0160000008
+      ],
+      [
+       -5,
+       10.1879997
+      ],
+      [
+       15.3369999,
+       -10.2810001
+      ]
+     ],
+     "$type": "dimension"
+    },
+    "mixed": {
+     "$value": [
+      [
+       -11.75,
+       -0.125
+      ],
+      [
+       11.875,
+       -0.125
+      ]
+     ],
+     "$type": "dimension"
+    },
+    "transform": {
+     "$value": [
+      0.699999988,
+      0,
+      0,
+      0.699999988,
+      24,
+      23
+     ],
+     "$type": "dimension"
+    },
+    "parentTransform": {
+     "$value": [
+      1.04999995,
+      0,
+      0,
+      0,
+      0,
+      1.04999995,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      24,
+      24,
+      0,
+      1
+     ],
+     "$type": "dimension"
+    },
+    "childTransform": {
+     "$value": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -24,
+      -24,
+      0,
+      1
+     ],
+     "$type": "dimension"
+    },
+    "margin": {
+     "$value": [
+      0,
+      1,
+      0,
+      -1
+     ],
+     "$type": "dimension"
+    },
+    "mixedMargin": {
+     "$value": [
+      0
+     ],
+     "$type": "dimension"
+    },
+    "viewport": {
+     "$value": [
+      48,
+      48
+     ],
+     "$type": "dimension"
+    },
+    "strokeWidth": {
+     "$value": 4,
+     "$type": "number"
+    },
+    "lineCap": {
+     "$value": "round",
+     "$type": "number"
+    },
+    "lineJoin": {
+     "$value": "round",
+     "$type": "number"
+    },
+    "glyphSize": {
+     "$value": 20,
+     "$type": "number"
+    }
+   }
+  },
+  "dialog": {
+   "minWidth": {
+    "$value": 320,
+    "$type": "number"
+   },
+   "maxWidth": {
+    "$value": 548,
+    "$type": "number"
+   },
+   "titleGap": {
+    "$value": 12,
+    "$type": "number"
+   },
+   "commands": {
+    "$value": 80,
+    "$type": "number"
+   },
+   "buttonGap": {
+    "$value": 8,
+    "$type": "number"
+   }
+  },
+  "menu": {
+   "inset": {
+    "$value": [
+     16,
+     8
+    ],
+    "$type": "dimension"
+   },
+   "pad": {
+    "$value": 3,
+    "$type": "number"
+   },
+   "row": {
+    "$value": 32,
+    "$type": "number"
+   },
+   "rowKey": {
+    "$value": 33,
+    "$type": "number"
+   },
+   "separator": {
+    "$value": 3,
+    "$type": "number"
+   },
+   "header": {
+    "$value": 28,
+    "$type": "number"
+   },
+   "lead": {
+    "$value": 16,
+    "$type": "number"
+   },
+   "column": {
+    "$value": 28,
+    "$type": "number"
+   },
+   "subOverlap": {
+    "$value": 4,
+    "$type": "number"
+   },
+   "shadow": {
+    "$value": 24,
+    "$type": "number"
+   }
+  },
+  "caption": {
+   "$value": [
+    46,
+    32
+   ],
+   "$type": "dimension"
+  },
+  "card": {
+   "title": {
+    "$value": 36,
+    "$type": "number"
+   },
+   "footer": {
+    "$value": 28,
+    "$type": "number"
+   }
+  },
+  "list": {
+   "pad": {
+    "$value": 12,
+    "$type": "number"
+   },
+   "indent": {
+    "$value": 16,
+    "$type": "number"
+   },
+   "header": {
+    "$value": 32,
+    "$type": "number"
+   }
+  },
+  "type": {
+   "family": {
+    "$value": [
+     "Segoe UI Variable Text",
+     "Segoe UI Variable",
+     "Segoe UI",
+     "Selawik",
+     "Noto Sans",
+     "Inter",
+     "sans-serif"
+    ],
+    "$type": "fontFamily"
+   },
+   "body": {
+    "$value": 14,
+    "$type": "number"
+   },
+   "caption": {
+    "$value": 12,
+    "$type": "number"
+   },
+   "subtitle": {
+    "$value": 20,
+    "$type": "number"
+   },
+   "strong": {
+    "$value": 600,
+    "$type": "number"
+   },
+   "opszPerPx": {
+    "$value": 0.75,
+    "$type": "number"
+   },
+   "inputOpsz": {
+    "$value": 8,
+    "$type": "number"
+   },
+   "lineHeight": {
+    "$value": 19,
+    "$type": "number"
+   }
+  },
+  "focus": {
+   "outer": {
+    "$value": 2,
+    "$type": "number"
+   },
+   "inner": {
+    "$value": 1,
+    "$type": "number"
+   },
+   "margin": {
+    "$value": 3,
+    "$type": "number"
+   }
+  },
+  "motion": {
+   "faster": {
+    "$value": 83,
+    "$type": "duration"
+   },
+   "fast": {
+    "$value": 167,
+    "$type": "duration"
+   },
+   "normal": {
+    "$value": 250,
+    "$type": "duration"
+   },
+   "reposition": {
+    "$value": 367,
+    "$type": "duration"
+   },
+   "fastOutSlowIn": {
+    "$value": "cubic-bezier(0, 0, 0, 1)",
+    "$type": "cubicBezier"
+   },
+   "reposition_easing": {
+    "$value": "cubic-bezier(0.1, 0.9, 0.2, 1)",
+    "$type": "cubicBezier"
+   }
+  }
+ },
+ "$themes": [
+  {
+   "name": "Light",
+   "selectedTokenSets": {
+    "winui": "enabled",
+    "winui-light": "enabled"
+   }
+  },
+  {
+   "name": "Dark",
+   "selectedTokenSets": {
+    "winui": "enabled",
+    "winui-dark": "enabled"
+   }
+  }
+ ],
+ "$extensions": {
+  "org.ooidget.sources": {
+   "font": {
+    "name": "Selawik",
+    "release": "1.01",
+    "tag": "1.01",
+    "commit": "b65ff9ce7c4673e75ec5c622924a6b6f61f2f876",
+    "url": "https://github.com/microsoft/Selawik",
+    "licence": "OFL-1.1"
+   },
+   "glyphs": {
+    "name": "Fluent UI System Icons",
+    "release": "1.1.347",
+    "commit": "6c2c9075cf8952ef48369b2475233b6e9761efed",
+    "url": "https://github.com/microsoft/fluentui-system-icons",
+    "licence": "MIT",
+    "file": "kit/icons/fluent.glyphs.json"
+   }
+  },
+  "org.ooidget.nativeBrushes": {
+   "sourceSha256": "fc92fb42f412ed11bce63e697d84ca15ca8ff30e23813983406302f26713bc3f",
+   "backgroundSizing": {
+    "control": "InnerBorderEdge",
+    "accent": "OuterBorderEdge"
+   },
+   "themes": {
+    "light": {
+     "control": {
+      "resource": "ControlElevationBorderBrush",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       0,
+       3
+      ],
+      "reverseY": true,
+      "stops": [
+       {
+        "offset": 0.33,
+        "color": "#00000029"
+       },
+       {
+        "offset": 1,
+        "color": "#0000000f"
+       }
+      ]
+     },
+     "accent": {
+      "resource": "AccentControlElevationBorderBrush",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       0,
+       3
+      ],
+      "reverseY": true,
+      "stops": [
+       {
+        "offset": 0.33,
+        "color": "#00000066"
+       },
+       {
+        "offset": 1,
+        "color": "#ffffff14"
+       }
+      ]
+     },
+     "input": {
+      "resource": "TextControlElevationBorderBrush",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       0,
+       2
+      ],
+      "reverseY": true,
+      "stops": [
+       {
+        "offset": 0.5,
+        "color": "#00000072"
+       },
+       {
+        "offset": 1,
+        "color": "#0000000f"
+       }
+      ]
+     }
+    },
+    "dark": {
+     "control": {
+      "resource": "ControlElevationBorderBrush",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       0,
+       3
+      ],
+      "reverseY": false,
+      "stops": [
+       {
+        "offset": 0.33,
+        "color": "#ffffff18"
+       },
+       {
+        "offset": 1,
+        "color": "#ffffff12"
+       }
+      ]
+     },
+     "accent": {
+      "resource": "AccentControlElevationBorderBrush",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       0,
+       3
+      ],
+      "reverseY": true,
+      "stops": [
+       {
+        "offset": 0.33,
+        "color": "#00000023"
+       },
+       {
+        "offset": 1,
+        "color": "#ffffff14"
+       }
+      ]
+     },
+     "input": {
+      "resource": "TextControlElevationBorderBrush",
+      "start": [
+       0,
+       0
+      ],
+      "end": [
+       0,
+       2
+      ],
+      "reverseY": true,
+      "stops": [
+       {
+        "offset": 0.5,
+        "color": "#ffffff8b"
+       },
+       {
+        "offset": 1,
+        "color": "#ffffff12"
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}

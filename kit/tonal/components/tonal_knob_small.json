@@ -1,0 +1,11 @@
+{
+ "about": "tonal_knob, small: its rim, arc and pointer in proportion",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_knob",
+  "size": [
+   36,
+   36
+  ]
+ }
+}

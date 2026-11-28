@@ -1,0 +1,162 @@
+{
+ "about": "A value round a dial: drag up and down (its value shown while dragged), arrows. Drawn in proportion to its box: 52 the medium; tonal_knob_large and tonal_knob_small its other sizes. bipolar: its arc from the start (0), from the middle to the value (1), or out from the middle both ways as far as the value is from it (2). accent: a colour of its own for the value arc and pointer (empty: onInk and thumbInk, the theme's)",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_control",
+  "size": [
+   52,
+   52
+  ],
+  "role": "slider",
+  "state": {
+   "value": 0.6,
+   "step": 0.05,
+   "bipolar": 0,
+   "accent": "",
+   "trackInk": "{color.surface.track}",
+   "onInk": "{color.on.base}",
+   "thumbInk": "{color.control.thumb}",
+   "dragging": false
+  },
+  "behaviours": [
+   {
+    "use": "focusable"
+   }
+  ],
+  "interaction": "({ drag(s0, dx, dy) { if (!s0.disabled) return { value: Math.max(0, Math.min(1, s0.value - dy * .005)), dragging: true } }, release(s) { if (s.dragging) return { dragging: false } }, key(s, k) { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[k.key ?? k]; if (d && !s.disabled) return { value: Math.max(0, Math.min(1, s.value + d * s.step)) } } })",
+  "layers": [
+   {
+    "name": "face",
+    "svgExpr": "(() => { const k = ui.w / 52, c = ui.w / 2, r = ui.w / 2 - 3, p = a => (c + r * Math.cos(a)).toFixed(2) + ' ' + (c + r * Math.sin(a)).toFixed(2), a0 = Math.PI * .75, e = a0 + Math.PI * 1.5, d = Math.abs(s.value - .5), v0 = s.bipolar == 2 ? .5 - d : s.bipolar == 1 ? Math.min(.5, s.value) : 0, v1 = s.bipolar == 2 ? .5 + d : s.bipolar == 1 ? Math.max(.5, s.value) : s.value, b0 = a0 + Math.PI * 1.5 * v0, a1 = a0 + Math.PI * 1.5 * v1, line = s.disabled ? s.inkOff : s.accent || s.onInk; return '<path d=\"M' + p(a0) + 'A' + r + ' ' + r + ' 0 1 1 ' + p(e) + '\" fill=\"none\" stroke=\"' + s.trackInk + '\" stroke-width=\"' + 3 * k + '\" stroke-linecap=\"round\"/><path d=\"M' + p(b0) + 'A' + r + ' ' + r + ' 0 ' + (a1 - b0 > Math.PI ? 1 : 0) + ' 1 ' + p(a1) + '\" fill=\"none\" stroke=\"' + line + '\" stroke-width=\"' + 3 * k + '\" stroke-linecap=\"round\"/>' })()",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    }
+   },
+   {
+    "name": "on",
+    "shape": "ellipse",
+    "frame": {
+     "l": "Math.round(ui.w * 10 / 52)",
+     "t": "Math.round(ui.h * 10 / 52)",
+     "w": "Math.round(ui.w * 32 / 52)",
+     "h": "Math.round(ui.h * 32 / 52)"
+    },
+    "effects": [
+     "{shadow.raised}",
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.knob}"
+      }
+     }
+    ],
+    "when": "!(!s.disabled && (ui.down || s.look === 'down'))"
+   },
+   {
+    "name": "light",
+    "shape": "ellipse",
+    "frame": {
+     "l": "Math.round(ui.w * 10 / 52)",
+     "t": "Math.round(ui.h * 10 / 52)",
+     "w": "Math.round(ui.w * 32 / 52)",
+     "h": "Math.round(ui.h * 32 / 52)"
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.hover}"
+      }
+     }
+    ],
+    "opacityExpr": "m.hov ?? ((!s.disabled && !(!s.disabled && (ui.down || s.look === 'down')) && (ui.hover || s.look === 'hover')) ? 1 : 0)"
+   },
+   {
+    "name": "sunk",
+    "shape": "ellipse",
+    "frame": {
+     "l": "Math.round(ui.w * 10 / 52)",
+     "t": "Math.round(ui.h * 10 / 52)",
+     "w": "Math.round(ui.w * 32 / 52)",
+     "h": "Math.round(ui.h * 32 / 52)"
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.pressed.face}"
+     }
+    ],
+    "opacityExpr": "m.prs ?? ((!s.disabled && (ui.down || s.look === 'down')) ? 1 : 0)"
+   },
+   {
+    "name": "sunk_shade",
+    "shape": "ellipse",
+    "frame": {
+     "l": "Math.round(ui.w * 10 / 52)",
+     "t": "Math.round(ui.h * 10 / 52)",
+     "w": "Math.round(ui.w * 32 / 52)",
+     "h": "Math.round(ui.h * 32 / 52)"
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.pressed}"
+      }
+     }
+    ],
+    "opacityExpr": "m.prs ?? ((!s.disabled && (ui.down || s.look === 'down')) ? 1 : 0)"
+   },
+   {
+    "name": "sunk_on",
+    "svgExpr": "(() => { const k = ui.w / 52, c = ui.w / 2, a = Math.PI * .75 + Math.PI * 1.5 * s.value, q = r => (c + r * Math.cos(a)).toFixed(2) + ' ' + (c + r * Math.sin(a)).toFixed(2); return '<path d=\"M' + q(7 * k) + 'L' + q(14 * k) + '\" stroke=\"' + (s.disabled ? s.inkOff : s.accent || s.thumbInk) + '\" stroke-width=\"' + 2 * k + '\" stroke-linecap=\"round\"/>' })()",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    }
+   },
+   {
+    "name": "ring",
+    "shape": "ellipse",
+    "frame": {
+     "l": "Math.round(ui.w * 10 / 52)",
+     "t": "Math.round(ui.h * 10 / 52)",
+     "w": "Math.round(ui.w * 32 / 52)",
+     "h": "Math.round(ui.h * 32 / 52)"
+    },
+    "when": "!s.disabled && (ui.focusVisible || s.look === 'focus')",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.focus}",
+      "width": "{stroke.focus}",
+      "position": "outside"
+     }
+    ]
+   },
+   {
+    "name": "value",
+    "text": "Math.round(s.value * 100)",
+    "frame": {
+     "l": "Math.round(ui.w * 10 / 52)",
+     "t": "Math.round(ui.h * 10 / 52)",
+     "w": "Math.round(ui.w * 32 / 52)",
+     "h": "Math.round(ui.h * 32 / 52)"
+    },
+    "size": "{font.size.small}",
+    "font": "{font.family.label}",
+    "align": "center",
+    "colorExpr": "s.ink",
+    "when": "s.dragging"
+   }
+  ]
+ }
+}

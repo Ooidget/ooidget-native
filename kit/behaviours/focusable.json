@@ -1,0 +1,6 @@
+{
+ "about": "a behaviour unit: reached by Tab and Shift+Tab, Enter and Space activate. Its state is the runtime's: ui.focused. Raises activate",
+ "folder": "Behaviours",
+ "provides": { "focusable": true },
+ "interaction": "() => ({\n  key(s, k, ui) { const name = k.key ?? k; if ((name === 'Enter' || name === ' ') && !s.disabled) return this.activate?.(s, ui) }\n})"
+}

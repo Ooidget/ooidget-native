@@ -1,0 +1,17 @@
+<Application x:Class="WinuiRef.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+      </ResourceDictionary.MergedDictionaries>
+      <!-- WinUI's default accent (Windows' blue), not this PC's: the kit's default, AccentFillColorDefault #005fb8 / #60cdff -->
+      <Color x:Key="SystemAccentColor">#FF0078D4</Color>
+      <Color x:Key="SystemAccentColorLight1">#FF0093F9</Color>
+      <Color x:Key="SystemAccentColorLight2">#FF60CDFF</Color>
+      <Color x:Key="SystemAccentColorLight3">#FF98ECFF</Color>
+      <Color x:Key="SystemAccentColorDark1">#FF005FB8</Color>
+      <Color x:Key="SystemAccentColorDark2">#FF004A83</Color>
+      <Color x:Key="SystemAccentColorDark3">#FF002F4C</Color>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

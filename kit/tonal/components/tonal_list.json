@@ -1,0 +1,46 @@
+{
+ "about": "A list of rows: one stop for Tab, arrows and typing within, Enter or a click sends the index",
+ "folder": "Tonal",
+ "widget": {
+  "size": [
+   240,
+   104
+  ],
+  "fit": true,
+  "state": {
+   "items": [],
+   "current": -1,
+   "cmd": ""
+  },
+  "layout": {
+   "dir": "column"
+  },
+  "layers": [],
+  "role": "listbox",
+  "behaviours": [
+   {
+    "use": "selectable",
+    "label": "name"
+   }
+  ],
+  "behaviour": "({ activate(s, ui, item, i) { if (s.cmd) return { $cmd: s.cmd, $args: { index: i } } } })",
+  "children": [
+   {
+    "use": "tonal_list_row",
+    "each": "items",
+    "basis": 26,
+    "bindItem": {
+     "name": "name",
+     "note": "note",
+     "on": "on",
+     "dim": "dim",
+     "cmd": "cmd",
+     "args": "args"
+    },
+    "bind": {
+     "current": "current"
+    }
+   }
+  ]
+ }
+}

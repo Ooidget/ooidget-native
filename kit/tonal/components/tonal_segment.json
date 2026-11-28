@@ -1,0 +1,234 @@
+{
+ "about": "One segment of a set: its label or icon. One of a few: the one taken lifted in its track. Several on: square, the ones on lit solid, the rest veiled. It takes no input: its set does",
+ "folder": "Tonal",
+ "widget": {
+  "size": [
+   "{density.tab}",
+   "{density.control}"
+  ],
+  "role": "radio",
+  "label": "s.label || s.tip",
+  "aria": {
+   "checked": "String(s.multi ? !!s.on : s.index === s.value)"
+  },
+  "tooltip": "s.tip",
+  "state": {
+   "label": "",
+   "icon": "",
+   "tip": "",
+   "on": false,
+   "value": -1,
+   "current": -1,
+   "multi": false,
+   "inset": 2,
+   "look": "",
+   "disabled": false,
+   "groupDisabled": false,
+   "ink": "{color.text.label}",
+   "inkTaken": "{color.text.main}",
+   "inkLit": "{color.on.text}",
+   "inkOff": "{color.text.disabled}"
+  },
+  "layers": [
+   {
+    "name": "taken",
+    "shape": "rect",
+    "frame": {
+     "l": "s.inset",
+     "t": "s.inset",
+     "r": "s.inset",
+     "b": "s.inset"
+    },
+    "radius": "{radius.inner}",
+    "effects": [
+     "{shadow.raised}",
+     {
+      "type": "fill",
+      "color": "{color.surface.raised}"
+     }
+    ],
+    "when": "!s.multi && s.index === s.value && !s.disabled && !s.groupDisabled"
+   },
+   {
+    "name": "veil",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.segment}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.veil}"
+     }
+    ],
+    "when": "s.multi && !s.on"
+   },
+   {
+    "name": "lit",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.segment}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.base}"
+     }
+    ],
+    "when": "s.multi && s.on && !s.disabled && !s.groupDisabled"
+   },
+   {
+    "name": "light",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.hover}"
+      }
+     }
+    ],
+    "when": "!s.multi && !s.disabled && !s.groupDisabled && (ui.hover || (s.look === 'hover' && s.index === 0))"
+   },
+   {
+    "name": "light_set",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.segment}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.hover}"
+      }
+     }
+    ],
+    "when": "s.multi && !s.disabled && !s.groupDisabled && (ui.hover || (s.look === 'hover' && s.index === 0))"
+   },
+   {
+    "name": "label",
+    "text": "s.icon ? '' : s.label",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "size": "{font.size.body}",
+    "font": "{font.family.label}",
+    "align": "center",
+    "colorExpr": "(s.disabled || s.groupDisabled) ? s.inkOff : s.multi ? (s.on ? s.inkLit : s.ink) : s.index === s.value ? s.inkTaken : s.ink"
+   },
+   {
+    "name": "icon",
+    "use": "$icon",
+    "frame": {
+     "w": 16,
+     "h": 16
+    },
+    "props": {
+     "ink": "{color.text.label}"
+    },
+    "when": "s.icon && !s.disabled && !s.groupDisabled && !(s.multi ? s.on : s.index === s.value)"
+   },
+   {
+    "name": "icon_taken",
+    "use": "$icon",
+    "frame": {
+     "w": 16,
+     "h": 16
+    },
+    "props": {
+     "ink": "{color.text.main}"
+    },
+    "when": "s.icon && !s.multi && s.index === s.value && !s.disabled && !s.groupDisabled"
+   },
+   {
+    "name": "icon_lit",
+    "use": "$icon",
+    "frame": {
+     "w": 16,
+     "h": 16
+    },
+    "props": {
+     "ink": "{color.on.text}"
+    },
+    "when": "s.icon && s.multi && s.on && !s.disabled && !s.groupDisabled"
+   },
+   {
+    "name": "icon_off",
+    "use": "$icon",
+    "frame": {
+     "w": 16,
+     "h": 16
+    },
+    "props": {
+     "ink": "{color.text.disabled}"
+    },
+    "when": "s.icon && (s.disabled || s.groupDisabled)"
+   },
+   {
+    "name": "ring",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "when": "!s.multi && !s.disabled && !s.groupDisabled && (s.current === s.index || (s.look === 'focus' && s.index === (s.multi ? 0 : s.value)))",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.focus}",
+      "width": "{stroke.focus}",
+      "position": "inside"
+     }
+    ]
+   },
+   {
+    "name": "ring_set",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.segment}",
+    "when": "s.multi && !s.disabled && !s.groupDisabled && (s.current === s.index || (s.look === 'focus' && s.index === (s.multi ? 0 : s.value)))",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.focus}",
+      "width": "{stroke.focus}",
+      "position": "outside"
+     }
+    ]
+   }
+  ]
+ }
+}

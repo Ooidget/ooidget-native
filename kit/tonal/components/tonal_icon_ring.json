@@ -1,0 +1,26 @@
+{
+ "about": "A plain ring, in its ink: a picture stands in a tile or a cube",
+ "folder": "Tonal",
+ "widget": {
+  "size": [
+   18,
+   18
+  ],
+  "fit": true,
+  "state": {
+   "ink": "{color.text.main}"
+  },
+  "layers": [
+   {
+    "name": "mark",
+    "svgExpr": "'<circle cx=\"' + ui.w / 2 + '\" cy=\"' + ui.h / 2 + '\" r=\"' + ui.w * .32 + '\" fill=\"none\" stroke=\"' + s.ink + '\" stroke-width=\"' + ui.w * .08 + '\"/>'",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    }
+   }
+  ]
+ }
+}

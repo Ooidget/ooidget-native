@@ -1,0 +1,20 @@
+{
+ "about": "A control that acts: focus, press; sends its command",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_control",
+  "state": {
+   "cmd": "",
+   "args": {}
+  },
+  "behaviours": [
+   {
+    "use": "focusable"
+   },
+   {
+    "use": "pressable"
+   }
+  ],
+  "behaviour": "({ activate(s) { if (s.cmd) return { $cmd: s.cmd, $args: s.args } } })"
+ }
+}

@@ -1,0 +1,130 @@
+{
+ "about": "A row of a menu's column: its label, a note at its end; the one taken lifted with a mark, the current one ringed, one that does not match dimmed. It takes no input: its menu does",
+ "folder": "Tonal",
+ "widget": {
+  "size": [
+   112,
+   "{density.row}"
+  ],
+  "role": "option",
+  "label": "s.label",
+  "state": {
+   "label": "",
+   "note": "",
+   "on": false,
+   "cur": false,
+   "dim": false,
+   "ink": "{color.text.label}",
+   "inkOnRow": "{color.text.main}",
+   "inkNote": "{color.text.hint}",
+   "inkOff": "{color.text.disabled}"
+  },
+  "layers": [
+   {
+    "name": "on",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.raised}"
+     }
+    ],
+    "when": "s.on"
+   },
+   {
+    "name": "mark",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 6,
+     "w": 2,
+     "b": 6
+    },
+    "radius": 1,
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.base}"
+     }
+    ],
+    "when": "s.on"
+   },
+   {
+    "name": "light",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.hover}"
+      }
+     }
+    ],
+    "when": "ui.hover && !s.dim"
+   },
+   {
+    "name": "label",
+    "text": "s.label",
+    "frame": {
+     "l": 10,
+     "t": 0,
+     "r": "s.note ? 8 + Math.min(ui.w * .45, String(s.note).length * 7 + 4) : 8",
+     "b": 0
+    },
+    "size": "{font.size.body}",
+    "font": "{font.family.label}",
+    "align": "left",
+    "colorExpr": "s.dim ? s.inkOff : s.on ? s.inkOnRow : s.ink"
+   },
+   {
+    "name": "note",
+    "text": "s.note",
+    "frame": {
+     "r": 8,
+     "t": 0,
+     "w": "s.note ? Math.min(ui.w * .45, String(s.note).length * 7 + 4) : 0",
+     "b": 0
+    },
+    "size": "{font.size.small}",
+    "font": "{font.family.label}",
+    "align": "right",
+    "colorExpr": "s.dim ? s.inkOff : s.inkNote"
+   },
+   {
+    "name": "ring",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "when": "s.cur",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.focus}",
+      "width": "{stroke.focus}",
+      "position": "inside"
+     }
+    ]
+   }
+  ]
+ }
+}

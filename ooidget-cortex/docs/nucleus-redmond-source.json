@@ -1,0 +1,55 @@
+{
+  "status": "source-derived-draft-not-runtime-certified",
+  "commit": "ef54062a8f9b5dbf4d3d37ad9356977f5e0e9346",
+  "license": "MIT",
+  "sources": {
+    "ButtonBase_Partial.cpp": {
+      "sha256": "1d15602d0acea2b2fe2a320ca078efa2aba65f53720c738c1fee721b4a75ab23",
+      "path": "dxaml/xcp/dxaml/lib/ButtonBase_Partial.cpp"
+    },
+    "CheckBox_Partial.cpp": {
+      "sha256": "748b230c8f601466a86a478a654411e1f1222f7e8fb42f984183f64141a54ea6",
+      "path": "dxaml/xcp/dxaml/lib/CheckBox_Partial.cpp"
+    },
+    "ToggleSwitch_Partial.cpp": {
+      "sha256": "cced609a1b0c1da75a8adb72fbb26edbbd8830511052ecaecbacd3e96bdc89b6",
+      "path": "dxaml/xcp/dxaml/lib/ToggleSwitch_Partial.cpp"
+    },
+    "MenuFlyoutItem_Partial.cpp": {
+      "sha256": "1ee6987ce8db9c0813ecb4338af742bf1615f8bb8d4e02887c0af50ecef25365",
+      "path": "dxaml/xcp/dxaml/lib/MenuFlyoutItem_Partial.cpp"
+    }
+  },
+  "parameters": {
+    "button": {
+      "defaultClickPhase": "release",
+      "keys": [
+        "Space",
+        "Enter"
+      ],
+      "source": "ButtonBase::OnKeyDownInternal / OnKeyUpInternal"
+    },
+    "checkbox": {
+      "numpadAdd": "set-checked-if-enabled-and-two-state",
+      "numpadSubtract": "clear-checked-if-enabled-and-two-state",
+      "source": "CheckBox::OnKeyDownInternal"
+    },
+    "toggle": {
+      "activationPhase": "key-up",
+      "source": "ToggleSwitch::OnKeyDown / OnKeyUp",
+      "keySet": "KeyPress helper still requires extraction"
+    },
+    "menu": {
+      "keyboardDispatch": "KeyPress::MenuFlyout::KeyDown / KeyUp",
+      "timingAndPlacement": "unmeasured"
+    },
+    "textbox": {
+      "keyboard": "existing Nucleus contract draft; conformance pending"
+    },
+    "titlebar": {
+      "keyboard": "OS nonclient system menu; no public XAML caption state controller"
+    }
+  },
+  "motion": "controls.json retains native VSM keyframes; animated check source retained separately",
+  "implementation": "Current look interactions still activate on key-down. Migration to parameterized ooidget-core Nucleus is pending."
+}

@@ -1,0 +1,31 @@
+{
+ "about": "A bar over the view: a lighter surface and the soft shadow of what overlaps",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_toolbar",
+  "size": [
+   188,
+   44
+  ],
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     "{shadow.floating}",
+     {
+      "type": "fill",
+      "color": "{color.surface.floating}"
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "about": "A floating grid of choices, the one taken lifted: a click or Enter takes one and closes it, arrows move by cell and by row, Escape closes it. items: { v, label }; top: the room above it that is its opener's, where a press closes it; cmd hands the value to the app",
+ "folder": "Tonal",
+ "widget": {
+  "size": [
+   120,
+   104
+  ],
+  "role": "listbox",
+  "state": {
+   "items": [],
+   "value": null,
+   "open": true,
+   "current": -1,
+   "columns": 4,
+   "cellW": 28,
+   "cellH": "{density.field}",
+   "top": 0,
+   "cmd": "",
+   "args": {},
+   "disabled": false
+  },
+  "behaviours": [
+   {
+    "use": "popup"
+   },
+   {
+    "use": "selectable",
+    "columns": "columns",
+    "keep": true
+   }
+  ],
+  "interaction": "(() => { const take = (s, it) => it ? Object.assign({ value: it.v, open: false }, s.cmd ? { $cmd: s.cmd, $args: Object.assign({}, s.args, { value: it.v }) } : {}) : undefined; const at = (s, ui) => { const c = Math.floor((ui.px - 4) / s.cellW), r = Math.floor((ui.py - s.top - 4) / s.cellH), i = r * s.columns + c; return c >= 0 && c < s.columns && r >= 0 && i < s.items.length ? i : -1 }; return { activate(s, ui, it) { return take(s, it) }, click(s, ui) { return ui.py < s.top ? { open: false } : take(s, s.items[at(s, ui)]) } } })()",
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": "s.top",
+     "w": "Math.min(s.columns, s.items.length) * s.cellW + 8",
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     "{shadow.floating}",
+     {
+      "type": "fill",
+      "color": "{color.surface.floating}"
+     }
+    ]
+   }
+  ],
+  "children": [
+   {
+    "use": "tonal_grid_cell",
+    "each": "items",
+    "frameItem": {
+     "l": "4 + (s.index % s.columns) * s.cellW",
+     "t": "s.top + 4 + Math.floor(s.index / s.columns) * s.cellH",
+     "w": "s.cellW",
+     "h": "s.cellH"
+    },
+    "bindItem": {
+     "v": "v",
+     "label": "label"
+    },
+    "bind": {
+     "value": "value",
+     "current": "current",
+     "columns": "columns",
+     "cellW": "cellW",
+     "cellH": "cellH",
+     "top": "top"
+    }
+   }
+  ]
+ }
+}

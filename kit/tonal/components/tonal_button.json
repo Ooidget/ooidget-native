@@ -1,0 +1,83 @@
+{
+ "about": "A button: raised, its label; primary filled",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_action",
+  "state": {
+   "label": "Button",
+   "primary": false
+  },
+  "role": "button",
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     "{shadow.raised}",
+     {
+      "type": "fill",
+      "color": "{color.surface.raised}"
+     }
+    ],
+    "when": "!s.primary && !s.disabled && !s.on"
+   },
+   {
+    "name": "face_primary",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     "{shadow.raised}",
+     {
+      "type": "fill",
+      "color": "{color.on.base}"
+     }
+    ],
+    "when": "s.primary && !s.disabled"
+   },
+   {
+    "name": "face_off",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.control.disabled}"
+     }
+    ],
+    "when": "s.disabled"
+   },
+   {
+    "name": "label",
+    "text": "s.label",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "size": "{font.size.body}",
+    "align": "center",
+    "colorExpr": "s.disabled ? s.inkOff : s.on ? s.inkOn : s.primary ? s.inkOn : (!s.disabled && (ui.down || s.look === 'down')) ? s.inkDown : s.ink"
+   }
+  ]
+ }
+}

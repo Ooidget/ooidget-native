@@ -1,0 +1,48 @@
+{
+ "about": "A section of a panel: a heading over a flat surface; resting, so no shadow",
+ "folder": "Tonal",
+ "widget": {
+  "size": [
+   348,
+   120
+  ],
+  "fit": true,
+  "state": {
+   "heading": ""
+  },
+  "role": "group",
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.panel}"
+     }
+    ]
+   },
+   {
+    "name": "heading",
+    "text": "s.heading",
+    "frame": {
+     "l": 12,
+     "t": 0,
+     "r": 12,
+     "h": 28
+    },
+    "size": "{font.size.body}",
+    "align": "left",
+    "bold": true,
+    "color": "{color.text.main}"
+   }
+  ]
+ }
+}

@@ -1,0 +1,95 @@
+{
+ "about": "One cell of a grid of choices: its label; the one taken lifted, the current one ringed. It takes no input: its grid does",
+ "folder": "Tonal",
+ "widget": {
+  "size": [
+   28,
+   "{density.field}"
+  ],
+  "role": "option",
+  "label": "s.label",
+  "state": {
+   "v": null,
+   "label": "",
+   "value": null,
+   "current": -1,
+   "ink": "{color.text.label}",
+   "inkOnCell": "{color.text.main}"
+  },
+  "layers": [
+   {
+    "name": "on",
+    "shape": "rect",
+    "frame": {
+     "l": 1,
+     "t": 1,
+     "r": 1,
+     "b": 1
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.raised}"
+     }
+    ],
+    "when": "s.v === s.value"
+   },
+   {
+    "name": "light",
+    "shape": "rect",
+    "frame": {
+     "l": 1,
+     "t": 1,
+     "r": 1,
+     "b": 1
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.hover}"
+      }
+     }
+    ],
+    "when": "ui.hover"
+   },
+   {
+    "name": "label",
+    "text": "s.label",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "size": "{font.size.body}",
+    "font": "{font.family.label}",
+    "align": "center",
+    "colorExpr": "s.v === s.value ? s.inkOnCell : s.ink"
+   },
+   {
+    "name": "ring",
+    "shape": "rect",
+    "frame": {
+     "l": 1,
+     "t": 1,
+     "r": 1,
+     "b": 1
+    },
+    "radius": "{radius.control}",
+    "when": "s.current === s.index",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.focus}",
+      "width": "{stroke.focus}",
+      "position": "inside"
+     }
+    ]
+   }
+  ]
+ }
+}

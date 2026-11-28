@@ -1,0 +1,3585 @@
+{
+  "sourceSha256": "fc92fb42f412ed11bce63e697d84ca15ca8ff30e23813983406302f26713bc3f",
+  "controls": {
+    "button": {
+      "style": "DefaultButtonStyle",
+      "setters": [
+        {
+          "Property": "Background",
+          "Value": "{ThemeResource ButtonBackground}"
+        },
+        {
+          "Property": "BackgroundSizing",
+          "Value": "InnerBorderEdge"
+        },
+        {
+          "Property": "Foreground",
+          "Value": "{ThemeResource ButtonForeground}"
+        },
+        {
+          "Property": "BorderBrush",
+          "Value": "{ThemeResource ButtonBorderBrush}"
+        },
+        {
+          "Property": "BorderThickness",
+          "Value": "{ThemeResource ButtonBorderThemeThickness}"
+        },
+        {
+          "Property": "Padding",
+          "Value": "{StaticResource ButtonPadding}"
+        },
+        {
+          "Property": "HorizontalAlignment",
+          "Value": "Left"
+        },
+        {
+          "Property": "VerticalAlignment",
+          "Value": "Center"
+        },
+        {
+          "Property": "FontFamily",
+          "Value": "{ThemeResource ContentControlThemeFontFamily}"
+        },
+        {
+          "Property": "FontWeight",
+          "Value": "Normal"
+        },
+        {
+          "Property": "FontSize",
+          "Value": "{ThemeResource ControlContentThemeFontSize}"
+        },
+        {
+          "Property": "UseSystemFocusVisuals",
+          "Value": "{StaticResource UseSystemFocusVisuals}"
+        },
+        {
+          "Property": "FocusVisualMargin",
+          "Value": "-3"
+        },
+        {
+          "Property": "CornerRadius",
+          "Value": "{ThemeResource ControlCornerRadius}"
+        },
+        {
+          "Property": "Template"
+        }
+      ],
+      "parts": {
+        "ContentPresenter": {
+          "type": "ContentPresenter",
+          "properties": {
+            "AutomationProperties.AccessibilityView": "Raw",
+            "Background": "{TemplateBinding Background}",
+            "BackgroundSizing": "{TemplateBinding BackgroundSizing}",
+            "BorderBrush": "{TemplateBinding BorderBrush}",
+            "BorderThickness": "{TemplateBinding BorderThickness}",
+            "Content": "{TemplateBinding Content}",
+            "ContentTemplate": "{TemplateBinding ContentTemplate}",
+            "ContentTransitions": "{TemplateBinding ContentTransitions}",
+            "CornerRadius": "{TemplateBinding CornerRadius}",
+            "Foreground": "{TemplateBinding Foreground}",
+            "HorizontalContentAlignment": "{TemplateBinding HorizontalContentAlignment}",
+            "Padding": "{TemplateBinding Padding}",
+            "VerticalContentAlignment": "{TemplateBinding VerticalContentAlignment}",
+            "AnimatedIcon.State": "Normal"
+          }
+        }
+      },
+      "states": {
+        "Normal": {
+          "setters": [],
+          "animations": []
+        },
+        "PointerOver": {
+          "setters": [
+            {
+              "Target": "ContentPresenter.(controls:AnimatedIcon.State)",
+              "Value": "PointerOver"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ButtonBackgroundPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ButtonBorderBrushPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ButtonForegroundPointerOver}"
+                }
+              ]
+            }
+          ]
+        },
+        "Pressed": {
+          "setters": [
+            {
+              "Target": "ContentPresenter.(controls:AnimatedIcon.State)",
+              "Value": "Pressed"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ButtonBackgroundPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ButtonBorderBrushPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ButtonForegroundPressed}"
+                }
+              ]
+            }
+          ]
+        },
+        "Disabled": {
+          "setters": [
+            {
+              "Target": "ContentPresenter.(controls:AnimatedIcon.State)",
+              "Value": "Normal"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ButtonBackgroundDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ButtonBorderBrushDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ButtonForegroundDisabled}"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "button-accent": {
+      "style": "AccentButtonStyle",
+      "setters": [
+        {
+          "Property": "Foreground",
+          "Value": "{ThemeResource AccentButtonForeground}"
+        },
+        {
+          "Property": "Background",
+          "Value": "{ThemeResource AccentButtonBackground}"
+        },
+        {
+          "Property": "BackgroundSizing",
+          "Value": "OuterBorderEdge"
+        },
+        {
+          "Property": "BorderBrush",
+          "Value": "{ThemeResource AccentButtonBorderBrush}"
+        },
+        {
+          "Property": "CornerRadius",
+          "Value": "{ThemeResource ControlCornerRadius}"
+        },
+        {
+          "Property": "Template"
+        }
+      ],
+      "parts": {
+        "ContentPresenter": {
+          "type": "ContentPresenter",
+          "properties": {
+            "AutomationProperties.AccessibilityView": "Raw",
+            "Background": "{TemplateBinding Background}",
+            "BackgroundSizing": "{TemplateBinding BackgroundSizing}",
+            "BorderBrush": "{TemplateBinding BorderBrush}",
+            "BorderThickness": "{TemplateBinding BorderThickness}",
+            "Content": "{TemplateBinding Content}",
+            "ContentTemplate": "{TemplateBinding ContentTemplate}",
+            "ContentTransitions": "{TemplateBinding ContentTransitions}",
+            "CornerRadius": "{TemplateBinding CornerRadius}",
+            "Foreground": "{TemplateBinding Foreground}",
+            "HorizontalContentAlignment": "{TemplateBinding HorizontalContentAlignment}",
+            "Padding": "{TemplateBinding Padding}",
+            "VerticalContentAlignment": "{TemplateBinding VerticalContentAlignment}"
+          }
+        }
+      },
+      "states": {
+        "Normal": {
+          "setters": [],
+          "animations": []
+        },
+        "PointerOver": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource AccentButtonBackgroundPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource AccentButtonBorderBrushPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource AccentButtonForegroundPointerOver}"
+                }
+              ]
+            }
+          ]
+        },
+        "Pressed": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource AccentButtonBackgroundPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource AccentButtonBorderBrushPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource AccentButtonForegroundPressed}"
+                }
+              ]
+            }
+          ]
+        },
+        "Disabled": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource AccentButtonBackgroundDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource AccentButtonBorderBrushDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource AccentButtonForegroundDisabled}"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "checkbox": {
+      "style": "DefaultCheckBoxStyle",
+      "setters": [
+        {
+          "Property": "Background",
+          "Value": "{ThemeResource CheckBoxBackgroundUnchecked}"
+        },
+        {
+          "Property": "Foreground",
+          "Value": "{ThemeResource CheckBoxForegroundUnchecked}"
+        },
+        {
+          "Property": "BorderBrush",
+          "Value": "{ThemeResource CheckBoxBorderBrushUnchecked}"
+        },
+        {
+          "Property": "Padding",
+          "Value": "{StaticResource CheckBoxPadding}"
+        },
+        {
+          "Property": "HorizontalAlignment",
+          "Value": "Left"
+        },
+        {
+          "Property": "VerticalAlignment",
+          "Value": "Center"
+        },
+        {
+          "Property": "HorizontalContentAlignment",
+          "Value": "Left"
+        },
+        {
+          "Property": "VerticalContentAlignment",
+          "Value": "Top"
+        },
+        {
+          "Property": "FontFamily",
+          "Value": "{ThemeResource ContentControlThemeFontFamily}"
+        },
+        {
+          "Property": "FontSize",
+          "Value": "{ThemeResource ControlContentThemeFontSize}"
+        },
+        {
+          "Property": "MinWidth",
+          "Value": "{StaticResource CheckBoxMinWidth}"
+        },
+        {
+          "Property": "MinHeight",
+          "Value": "{StaticResource CheckBoxHeight}"
+        },
+        {
+          "Property": "UseSystemFocusVisuals",
+          "Value": "{StaticResource UseSystemFocusVisuals}"
+        },
+        {
+          "Property": "FocusVisualMargin",
+          "Value": "{StaticResource CheckBoxFocusVisualMargin}"
+        },
+        {
+          "Property": "CornerRadius",
+          "Value": "{ThemeResource ControlCornerRadius}"
+        },
+        {
+          "Property": "Template"
+        }
+      ],
+      "parts": {
+        "RootGrid": {
+          "type": "Grid",
+          "properties": {
+            "Background": "{TemplateBinding Background}",
+            "BorderBrush": "{TemplateBinding BorderBrush}",
+            "BorderThickness": "{TemplateBinding BorderThickness}",
+            "CornerRadius": "{TemplateBinding CornerRadius}"
+          }
+        },
+        "NormalRectangle": {
+          "type": "Rectangle",
+          "properties": {
+            "Fill": "{ThemeResource CheckBoxCheckBackgroundFillUnchecked}",
+            "Height": "{StaticResource CheckBoxSize}",
+            "RadiusX": "{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource TopLeftCornerRadiusDoubleValueConverter}}",
+            "RadiusY": "{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource BottomRightCornerRadiusDoubleValueConverter}}",
+            "Stroke": "{ThemeResource CheckBoxCheckBackgroundStrokeUnchecked}",
+            "StrokeThickness": "{StaticResource CheckBoxBorderThickness}",
+            "UseLayoutRounding": "False",
+            "Width": "{StaticResource CheckBoxSize}"
+          }
+        },
+        "CheckGlyph": {
+          "type": "AnimatedIcon",
+          "properties": {
+            "Foreground": "{ThemeResource CheckBoxCheckGlyphForegroundUnchecked}",
+            "Margin": "0,1,0,-1",
+            "AnimatedIcon.State": "NormalOff"
+          }
+        },
+        "DownLevelCheckGlyph": {
+          "type": "FontIconSource",
+          "properties": {
+            "FontFamily": "{ThemeResource SymbolThemeFontFamily}",
+            "FontSize": "{StaticResource CheckBoxGlyphSize}",
+            "Glyph": "{StaticResource CheckBoxCheckedGlyph}"
+          }
+        },
+        "ContentPresenter": {
+          "type": "ContentPresenter",
+          "properties": {
+            "AutomationProperties.AccessibilityView": "Raw",
+            "Content": "{TemplateBinding Content}",
+            "ContentTemplate": "{TemplateBinding ContentTemplate}",
+            "ContentTransitions": "{TemplateBinding ContentTransitions}",
+            "Foreground": "{TemplateBinding Foreground}",
+            "Grid.Column": "1",
+            "HorizontalAlignment": "{TemplateBinding HorizontalContentAlignment}",
+            "Margin": "{TemplateBinding Padding}",
+            "TextWrapping": "Wrap",
+            "VerticalAlignment": "{TemplateBinding VerticalContentAlignment}"
+          }
+        }
+      },
+      "states": {
+        "UncheckedNormal": {
+          "setters": [],
+          "animations": []
+        },
+        "UncheckedPointerOver": {
+          "setters": [
+            {
+              "Target": "CheckGlyph.(controls:AnimatedIcon.State)",
+              "Value": "PointerOverOff"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxForegroundUncheckedPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBackgroundUncheckedPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBorderBrushUncheckedPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundStrokeUncheckedPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundFillUncheckedPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "CheckGlyph",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckGlyphForegroundUncheckedPointerOver}"
+                }
+              ]
+            }
+          ]
+        },
+        "UncheckedPressed": {
+          "setters": [
+            {
+              "Target": "CheckGlyph.(controls:AnimatedIcon.State)",
+              "Value": "PressedOff"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxForegroundUncheckedPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBackgroundUncheckedPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBorderBrushUncheckedPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundStrokeUncheckedPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundFillUncheckedPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "CheckGlyph",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckGlyphForegroundUncheckedPressed}"
+                }
+              ]
+            }
+          ]
+        },
+        "UncheckedDisabled": {
+          "setters": [
+            {
+              "Target": "CheckGlyph.(controls:AnimatedIcon.State)",
+              "Value": "NormalOff"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxForegroundUncheckedDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBackgroundUncheckedDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBorderBrushUncheckedDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundStrokeUncheckedDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundFillUncheckedDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "CheckGlyph",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckGlyphForegroundUncheckedDisabled}"
+                }
+              ]
+            }
+          ]
+        },
+        "CheckedNormal": {
+          "setters": [
+            {
+              "Target": "CheckGlyph.(controls:AnimatedIcon.State)",
+              "Value": "NormalOn"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxForegroundChecked}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBackgroundChecked}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBorderBrushChecked}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundStrokeChecked}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundFillChecked}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "CheckGlyph",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckGlyphForegroundChecked}"
+                }
+              ]
+            }
+          ]
+        },
+        "CheckedPointerOver": {
+          "setters": [
+            {
+              "Target": "CheckGlyph.(controls:AnimatedIcon.State)",
+              "Value": "PointerOverOn"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxForegroundCheckedPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBackgroundCheckedPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBorderBrushCheckedPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundStrokeCheckedPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundFillCheckedPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "CheckGlyph",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckGlyphForegroundCheckedPointerOver}"
+                }
+              ]
+            }
+          ]
+        },
+        "CheckedPressed": {
+          "setters": [
+            {
+              "Target": "CheckGlyph.(controls:AnimatedIcon.State)",
+              "Value": "PressedOn"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxForegroundCheckedPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBackgroundCheckedPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBorderBrushCheckedPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundStrokeCheckedPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundFillCheckedPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "CheckGlyph",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckGlyphForegroundCheckedPressed}"
+                }
+              ]
+            }
+          ]
+        },
+        "CheckedDisabled": {
+          "setters": [
+            {
+              "Target": "CheckGlyph.(controls:AnimatedIcon.State)",
+              "Value": "NormalOn"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxForegroundCheckedDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBackgroundCheckedDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBorderBrushCheckedDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundStrokeCheckedDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundFillCheckedDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "CheckGlyph",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckGlyphForegroundCheckedDisabled}"
+                }
+              ]
+            }
+          ]
+        },
+        "IndeterminateNormal": {
+          "setters": [
+            {
+              "Target": "CheckGlyph.(controls:AnimatedIcon.State)",
+              "Value": "NormalIndeterminate"
+            },
+            {
+              "Target": "CheckGlyph.Margin",
+              "Value": "0"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxForegroundIndeterminate}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBackgroundIndeterminate}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBorderBrushIndeterminate}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundStrokeIndeterminate}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundFillIndeterminate}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "DownLevelCheckGlyph",
+              "property": "Glyph",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{StaticResource CheckBoxIndeterminateGlyph}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "CheckGlyph",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckGlyphForegroundIndeterminate}"
+                }
+              ]
+            }
+          ]
+        },
+        "IndeterminatePointerOver": {
+          "setters": [
+            {
+              "Target": "CheckGlyph.(controls:AnimatedIcon.State)",
+              "Value": "PointerOverIndeterminate"
+            },
+            {
+              "Target": "CheckGlyph.Margin",
+              "Value": "0"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxForegroundIndeterminatePointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBackgroundIndeterminatePointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBorderBrushIndeterminatePointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundStrokeIndeterminatePointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundFillIndeterminatePointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "DownLevelCheckGlyph",
+              "property": "Glyph",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{StaticResource CheckBoxIndeterminateGlyph}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "CheckGlyph",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckGlyphForegroundIndeterminatePointerOver}"
+                }
+              ]
+            }
+          ]
+        },
+        "IndeterminatePressed": {
+          "setters": [
+            {
+              "Target": "CheckGlyph.(controls:AnimatedIcon.State)",
+              "Value": "PressedIndeterminate"
+            },
+            {
+              "Target": "CheckGlyph.Margin",
+              "Value": "0"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxForegroundIndeterminatePressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBackgroundIndeterminatePressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBorderBrushIndeterminatePressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundStrokeIndeterminatePressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundFillIndeterminatePressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "DownLevelCheckGlyph",
+              "property": "Glyph",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{StaticResource CheckBoxIndeterminateGlyph}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "CheckGlyph",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckGlyphForegroundIndeterminatePressed}"
+                }
+              ]
+            }
+          ]
+        },
+        "IndeterminateDisabled": {
+          "setters": [
+            {
+              "Target": "CheckGlyph.(controls:AnimatedIcon.State)",
+              "Value": "NormalIndeterminate"
+            },
+            {
+              "Target": "CheckGlyph.Margin",
+              "Value": "0"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxForegroundIndeterminateDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBackgroundIndeterminateDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "RootGrid",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxBorderBrushIndeterminateDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundStrokeIndeterminateDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "NormalRectangle",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckBackgroundFillIndeterminateDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "DownLevelCheckGlyph",
+              "property": "Glyph",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{StaticResource CheckBoxIndeterminateGlyph}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "CheckGlyph",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource CheckBoxCheckGlyphForegroundIndeterminateDisabled}"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "toggle": {
+      "style": "DefaultToggleSwitchStyle",
+      "setters": [
+        {
+          "Property": "Foreground",
+          "Value": "{ThemeResource ToggleSwitchContentForeground}"
+        },
+        {
+          "Property": "HorizontalAlignment",
+          "Value": "Left"
+        },
+        {
+          "Property": "VerticalAlignment",
+          "Value": "Center"
+        },
+        {
+          "Property": "HorizontalContentAlignment",
+          "Value": "Left"
+        },
+        {
+          "Property": "FontFamily",
+          "Value": "{ThemeResource ContentControlThemeFontFamily}"
+        },
+        {
+          "Property": "FontSize",
+          "Value": "{ThemeResource ControlContentThemeFontSize}"
+        },
+        {
+          "Property": "ManipulationMode",
+          "Value": "System,TranslateX"
+        },
+        {
+          "Property": "UseSystemFocusVisuals",
+          "Value": "{StaticResource UseSystemFocusVisuals}"
+        },
+        {
+          "Property": "MinWidth",
+          "Value": "{StaticResource ToggleSwitchThemeMinWidth}"
+        },
+        {
+          "Property": "FocusVisualMargin",
+          "Value": "-7,-3,-7,-3"
+        },
+        {
+          "Property": "CornerRadius",
+          "Value": "{StaticResource ControlCornerRadius}"
+        },
+        {
+          "Property": "Template"
+        }
+      ],
+      "parts": {
+        "DraggingToOnTransition": {
+          "type": "VisualTransition",
+          "properties": {
+            "From": "Dragging",
+            "GeneratedDuration": "0",
+            "To": "On"
+          }
+        },
+        "OnToDraggingTransition": {
+          "type": "VisualTransition",
+          "properties": {
+            "From": "On",
+            "GeneratedDuration": "0",
+            "To": "Dragging"
+          }
+        },
+        "DraggingToOffTransition": {
+          "type": "VisualTransition",
+          "properties": {
+            "From": "Dragging",
+            "GeneratedDuration": "0",
+            "To": "Off"
+          }
+        },
+        "OnToOffTransition": {
+          "type": "VisualTransition",
+          "properties": {
+            "From": "On",
+            "GeneratedDuration": "0",
+            "To": "Off"
+          }
+        },
+        "OffToOnTransition": {
+          "type": "VisualTransition",
+          "properties": {
+            "From": "Off",
+            "GeneratedDuration": "0",
+            "To": "On"
+          }
+        },
+        "HeaderContentPresenter": {
+          "type": "ContentPresenter",
+          "properties": {
+            "AutomationProperties.AccessibilityView": "Raw",
+            "Content": "{TemplateBinding Header}",
+            "ContentTemplate": "{TemplateBinding HeaderTemplate}",
+            "Foreground": "{ThemeResource ToggleSwitchHeaderForeground}",
+            "Grid.Row": "0",
+            "IsHitTestVisible": "False",
+            "Margin": "{ThemeResource ToggleSwitchTopHeaderMargin}",
+            "TextWrapping": "Wrap",
+            "VerticalAlignment": "Top",
+            "Visibility": "Collapsed",
+            "DeferLoadStrategy": "Lazy"
+          }
+        },
+        "SwitchAreaGrid": {
+          "type": "Grid",
+          "properties": {
+            "Background": "{ThemeResource ToggleSwitchContainerBackground}",
+            "Control.IsTemplateFocusTarget": "True",
+            "CornerRadius": "{TemplateBinding CornerRadius}",
+            "Grid.ColumnSpan": "3",
+            "Grid.RowSpan": "3",
+            "Margin": "0,5"
+          }
+        },
+        "OffContentPresenter": {
+          "type": "ContentPresenter",
+          "properties": {
+            "AutomationProperties.AccessibilityView": "Raw",
+            "Content": "{TemplateBinding OffContent}",
+            "ContentTemplate": "{TemplateBinding OffContentTemplate}",
+            "Foreground": "{TemplateBinding Foreground}",
+            "Grid.Column": "2",
+            "Grid.RowSpan": "3",
+            "HorizontalAlignment": "{TemplateBinding HorizontalContentAlignment}",
+            "IsHitTestVisible": "False",
+            "Opacity": "0",
+            "VerticalAlignment": "{TemplateBinding VerticalContentAlignment}"
+          }
+        },
+        "OnContentPresenter": {
+          "type": "ContentPresenter",
+          "properties": {
+            "AutomationProperties.AccessibilityView": "Raw",
+            "Content": "{TemplateBinding OnContent}",
+            "ContentTemplate": "{TemplateBinding OnContentTemplate}",
+            "Foreground": "{TemplateBinding Foreground}",
+            "Grid.Column": "2",
+            "Grid.RowSpan": "3",
+            "HorizontalAlignment": "{TemplateBinding HorizontalContentAlignment}",
+            "IsHitTestVisible": "False",
+            "Opacity": "0",
+            "VerticalAlignment": "{TemplateBinding VerticalContentAlignment}"
+          }
+        },
+        "OuterBorder": {
+          "type": "Rectangle",
+          "properties": {
+            "Fill": "{ThemeResource ToggleSwitchFillOff}",
+            "Grid.Row": "1",
+            "Height": "20",
+            "RadiusX": "10",
+            "RadiusY": "10",
+            "Stroke": "{ThemeResource ToggleSwitchStrokeOff}",
+            "StrokeThickness": "{ThemeResource ToggleSwitchOuterBorderStrokeThickness}",
+            "Width": "40"
+          }
+        },
+        "SwitchKnobBounds": {
+          "type": "Rectangle",
+          "properties": {
+            "Fill": "{ThemeResource ToggleSwitchFillOn}",
+            "Grid.Row": "1",
+            "Height": "20",
+            "Opacity": "0",
+            "RadiusX": "10",
+            "RadiusY": "10",
+            "Stroke": "{ThemeResource ToggleSwitchStrokeOn}",
+            "StrokeThickness": "{ThemeResource ToggleSwitchOnStrokeThickness}",
+            "Width": "40"
+          }
+        },
+        "SwitchKnob": {
+          "type": "Grid",
+          "properties": {
+            "Grid.Row": "1",
+            "Height": "20",
+            "HorizontalAlignment": "Left",
+            "Width": "20"
+          }
+        },
+        "SwitchKnobOn": {
+          "type": "Border",
+          "properties": {
+            "Background": "{ThemeResource ToggleSwitchKnobFillOn}",
+            "BackgroundSizing": "OuterBorderEdge",
+            "BorderBrush": "{ThemeResource ToggleSwitchKnobStrokeOn}",
+            "CornerRadius": "7",
+            "Height": "12",
+            "HorizontalAlignment": "Center",
+            "Margin": "0,0,1,0",
+            "Opacity": "0",
+            "RenderTransformOrigin": "0.5, 0.5",
+            "Width": "12"
+          }
+        },
+        "SwitchKnobOff": {
+          "type": "Rectangle",
+          "properties": {
+            "Fill": "{ThemeResource ToggleSwitchKnobFillOff}",
+            "Height": "12",
+            "HorizontalAlignment": "Center",
+            "Margin": "-1,0,0,0",
+            "RadiusX": "7",
+            "RadiusY": "7",
+            "RenderTransformOrigin": "0.5, 0.5",
+            "Width": "12"
+          }
+        },
+        "KnobTranslateTransform": {
+          "type": "TranslateTransform",
+          "properties": {}
+        },
+        "SwitchThumb": {
+          "type": "Thumb",
+          "properties": {
+            "AutomationProperties.AccessibilityView": "Raw",
+            "Grid.ColumnSpan": "3",
+            "Grid.RowSpan": "3"
+          }
+        }
+      },
+      "states": {
+        "Normal": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "OuterBorder",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchStrokeOff}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "OuterBorder",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchFillOff}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobOff",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchKnobFillOff}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobOn",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchKnobFillOn}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobBounds",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchFillOn}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobBounds",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchStrokeOn}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchAreaGrid",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchContainerBackground}"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOn",
+              "property": "Width",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "12"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOn",
+              "property": "Height",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "12"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOff",
+              "property": "Width",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "12"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOff",
+              "property": "Height",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "12"
+                }
+              ]
+            }
+          ]
+        },
+        "PointerOver": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "ColorAnimationUsingKeyFrames",
+              "target": "OuterBorder",
+              "property": "(Shape.Stroke).(SolidColorBrush.Color)",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "{ThemeResource ToggleSwitchStrokeOffPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ColorAnimationUsingKeyFrames",
+              "target": "OuterBorder",
+              "property": "(Shape.Fill).(SolidColorBrush.Color)",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "{ThemeResource ToggleSwitchFillOffPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobOff",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchKnobFillOffPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobOn",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchKnobFillOnPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobBounds",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchFillOnPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobBounds",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchStrokeOnPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ColorAnimationUsingKeyFrames",
+              "target": "SwitchAreaGrid",
+              "property": "(Panel.Background).(SolidColorBrush.Color)",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "{ThemeResource ToggleSwitchContainerBackgroundPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOn",
+              "property": "Width",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "14"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOn",
+              "property": "Height",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "14"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOff",
+              "property": "Width",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "14"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOff",
+              "property": "Height",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "14"
+                }
+              ]
+            }
+          ]
+        },
+        "Pressed": {
+          "setters": [
+            {
+              "Target": "SwitchKnobOn.HorizontalAlignment",
+              "Value": "Right"
+            },
+            {
+              "Target": "SwitchKnobOn.Margin",
+              "Value": "0,0,3,0"
+            },
+            {
+              "Target": "SwitchKnobOff.HorizontalAlignment",
+              "Value": "Left"
+            },
+            {
+              "Target": "SwitchKnobOff.Margin",
+              "Value": "3,0,0,0"
+            }
+          ],
+          "animations": [
+            {
+              "kind": "ColorAnimationUsingKeyFrames",
+              "target": "OuterBorder",
+              "property": "(Shape.Stroke).(SolidColorBrush.Color)",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "{ThemeResource ToggleSwitchStrokeOffPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ColorAnimationUsingKeyFrames",
+              "target": "OuterBorder",
+              "property": "(Shape.Fill).(SolidColorBrush.Color)",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "{ThemeResource ToggleSwitchFillOffPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobBounds",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchFillOnPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobBounds",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchStrokeOnPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobOff",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchKnobFillOffPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobOn",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchKnobFillOnPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ColorAnimationUsingKeyFrames",
+              "target": "SwitchAreaGrid",
+              "property": "(Panel.Background).(SolidColorBrush.Color)",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "{ThemeResource ToggleSwitchContainerBackgroundPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOn",
+              "property": "Width",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "17"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOn",
+              "property": "Height",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "14"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOff",
+              "property": "Width",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "17"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOff",
+              "property": "Height",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "14"
+                }
+              ]
+            }
+          ]
+        },
+        "Disabled": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "HeaderContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchHeaderForegroundDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "OffContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchContentForegroundDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "OnContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchContentForegroundDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ColorAnimationUsingKeyFrames",
+              "target": "OuterBorder",
+              "property": "(Shape.Stroke).(SolidColorBrush.Color)",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "{ThemeResource ToggleSwitchStrokeOffDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ColorAnimationUsingKeyFrames",
+              "target": "OuterBorder",
+              "property": "(Shape.Fill).(SolidColorBrush.Color)",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "{ThemeResource ToggleSwitchFillOffDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobBounds",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchFillOnDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobBounds",
+              "property": "Stroke",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchStrokeOnDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobOff",
+              "property": "Fill",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchKnobFillOffDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "SwitchKnobOn",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource ToggleSwitchKnobFillOnDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ColorAnimationUsingKeyFrames",
+              "target": "SwitchAreaGrid",
+              "property": "(Panel.Background).(SolidColorBrush.Color)",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "{ThemeResource ToggleSwitchContainerBackgroundDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOn",
+              "property": "Width",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlNormalAnimationDuration}",
+                  "Value": "12"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOn",
+              "property": "Height",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlNormalAnimationDuration}",
+                  "Value": "12"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOff",
+              "property": "Width",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlNormalAnimationDuration}",
+                  "Value": "12"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOff",
+              "property": "Height",
+              "parameters": {
+                "EnableDependentAnimation": "True"
+              },
+              "keyframes": [
+                {
+                  "KeySpline": "{StaticResource ControlFastOutSlowInKeySpline}",
+                  "KeyTime": "{StaticResource ControlNormalAnimationDuration}",
+                  "Value": "12"
+                }
+              ]
+            }
+          ]
+        },
+        "Dragging": {
+          "setters": [],
+          "animations": []
+        },
+        "Off": {
+          "setters": [],
+          "animations": []
+        },
+        "On": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "DoubleAnimation",
+              "target": "KnobTranslateTransform",
+              "property": "X",
+              "parameters": {
+                "Duration": "0",
+                "To": "20"
+              },
+              "keyframes": []
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobBounds",
+              "property": "Opacity",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "1"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "OuterBorder",
+              "property": "Opacity",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "0"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOn",
+              "property": "Opacity",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "1"
+                }
+              ]
+            },
+            {
+              "kind": "DoubleAnimationUsingKeyFrames",
+              "target": "SwitchKnobOff",
+              "property": "Opacity",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "{StaticResource ControlFasterAnimationDuration}",
+                  "Value": "0"
+                }
+              ]
+            }
+          ]
+        },
+        "OffContent": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "DoubleAnimation",
+              "target": "OffContentPresenter",
+              "property": "Opacity",
+              "parameters": {
+                "Duration": "0",
+                "To": "1"
+              },
+              "keyframes": []
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "OffContentPresenter",
+              "property": "IsHitTestVisible",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0"
+                }
+              ]
+            }
+          ]
+        },
+        "OnContent": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "DoubleAnimation",
+              "target": "OnContentPresenter",
+              "property": "Opacity",
+              "parameters": {
+                "Duration": "0",
+                "To": "1"
+              },
+              "keyframes": []
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "OnContentPresenter",
+              "property": "IsHitTestVisible",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "textbox": {
+      "style": "DefaultTextBoxStyle",
+      "setters": [
+        {
+          "Property": "Foreground",
+          "Value": "{ThemeResource TextControlForeground}"
+        },
+        {
+          "Property": "Background",
+          "Value": "{ThemeResource TextControlBackground}"
+        },
+        {
+          "Property": "BorderBrush",
+          "Value": "{ThemeResource TextControlBorderBrush}"
+        },
+        {
+          "Property": "SelectionHighlightColor",
+          "Value": "{ThemeResource TextControlSelectionHighlightColor}"
+        },
+        {
+          "Property": "BorderThickness",
+          "Value": "{ThemeResource TextControlBorderThemeThickness}"
+        },
+        {
+          "Property": "FontFamily",
+          "Value": "{ThemeResource ContentControlThemeFontFamily}"
+        },
+        {
+          "Property": "FontSize",
+          "Value": "{ThemeResource ControlContentThemeFontSize}"
+        },
+        {
+          "Property": "ScrollViewer.HorizontalScrollMode",
+          "Value": "Auto"
+        },
+        {
+          "Property": "ScrollViewer.VerticalScrollMode",
+          "Value": "Auto"
+        },
+        {
+          "Property": "ScrollViewer.HorizontalScrollBarVisibility",
+          "Value": "Hidden"
+        },
+        {
+          "Property": "ScrollViewer.VerticalScrollBarVisibility",
+          "Value": "Hidden"
+        },
+        {
+          "Property": "ScrollViewer.IsDeferredScrollingEnabled",
+          "Value": "False"
+        },
+        {
+          "Property": "MinHeight",
+          "Value": "{ThemeResource TextControlThemeMinHeight}"
+        },
+        {
+          "Property": "MinWidth",
+          "Value": "{ThemeResource TextControlThemeMinWidth}"
+        },
+        {
+          "Property": "Padding",
+          "Value": "{ThemeResource TextControlThemePadding}"
+        },
+        {
+          "Property": "UseSystemFocusVisuals",
+          "Value": "{ThemeResource IsApplicationFocusVisualKindReveal}"
+        },
+        {
+          "Property": "ContextFlyout",
+          "Value": "{StaticResource TextControlCommandBarContextFlyout}"
+        },
+        {
+          "Property": "SelectionFlyout",
+          "Value": "{StaticResource TextControlCommandBarSelectionFlyout}"
+        },
+        {
+          "Property": "CornerRadius",
+          "Value": "{ThemeResource ControlCornerRadius}"
+        },
+        {
+          "Property": "BackgroundSizing",
+          "Value": "InnerBorderEdge"
+        },
+        {
+          "Property": "Template"
+        }
+      ],
+      "parts": {
+        "DeleteButtonStyle": {
+          "type": "Style",
+          "properties": {
+            "TargetType": "Button"
+          }
+        },
+        "ButtonLayoutGrid": {
+          "type": "Grid",
+          "properties": {
+            "Background": "{ThemeResource TextControlButtonBackground}",
+            "BackgroundSizing": "{TemplateBinding BackgroundSizing}",
+            "BorderBrush": "{ThemeResource TextControlButtonBorderBrush}",
+            "BorderThickness": "{TemplateBinding BorderThickness}",
+            "CornerRadius": "{TemplateBinding CornerRadius}",
+            "Margin": "{ThemeResource TextBoxInnerButtonMargin}"
+          }
+        },
+        "GlyphElement": {
+          "type": "TextBlock",
+          "properties": {
+            "AutomationProperties.AccessibilityView": "Raw",
+            "FontFamily": "{ThemeResource SymbolThemeFontFamily}",
+            "FontSize": "{ThemeResource TextBoxIconFontSize}",
+            "FontStyle": "Normal",
+            "Foreground": "{ThemeResource TextControlButtonForeground}",
+            "HorizontalAlignment": "Center",
+            "Text": "\ue894",
+            "VerticalAlignment": "Center"
+          }
+        },
+        "HeaderContentPresenter": {
+          "type": "ContentPresenter",
+          "properties": {
+            "Content": "{TemplateBinding Header}",
+            "ContentTemplate": "{TemplateBinding HeaderTemplate}",
+            "FontWeight": "Normal",
+            "Foreground": "{ThemeResource TextControlHeaderForeground}",
+            "Grid.Column": "0",
+            "Grid.ColumnSpan": "2",
+            "Grid.Row": "0",
+            "Margin": "{ThemeResource TextBoxTopHeaderMargin}",
+            "TextWrapping": "Wrap",
+            "VerticalAlignment": "Top",
+            "Visibility": "Collapsed",
+            "DeferLoadStrategy": "Lazy"
+          }
+        },
+        "BorderElement": {
+          "type": "Border",
+          "properties": {
+            "Background": "{TemplateBinding Background}",
+            "BorderBrush": "{TemplateBinding BorderBrush}",
+            "BorderThickness": "{TemplateBinding BorderThickness}",
+            "Control.IsTemplateFocusTarget": "True",
+            "CornerRadius": "{TemplateBinding CornerRadius}",
+            "Grid.Column": "0",
+            "Grid.ColumnSpan": "2",
+            "Grid.Row": "1",
+            "Grid.RowSpan": "1",
+            "MinHeight": "{TemplateBinding MinHeight}",
+            "MinWidth": "{TemplateBinding MinWidth}"
+          }
+        },
+        "ContentElement": {
+          "type": "ScrollViewer",
+          "properties": {
+            "AutomationProperties.AccessibilityView": "Raw",
+            "Foreground": "{TemplateBinding Foreground}",
+            "Grid.Column": "0",
+            "Grid.Row": "1",
+            "HorizontalScrollBarVisibility": "{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}",
+            "HorizontalScrollMode": "{TemplateBinding ScrollViewer.HorizontalScrollMode}",
+            "IsDeferredScrollingEnabled": "{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}",
+            "IsHorizontalRailEnabled": "{TemplateBinding ScrollViewer.IsHorizontalRailEnabled}",
+            "IsTabStop": "False",
+            "IsVerticalRailEnabled": "{TemplateBinding ScrollViewer.IsVerticalRailEnabled}",
+            "Margin": "{TemplateBinding BorderThickness}",
+            "Padding": "{TemplateBinding Padding}",
+            "VerticalScrollBarVisibility": "{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}",
+            "VerticalScrollMode": "{TemplateBinding ScrollViewer.VerticalScrollMode}",
+            "ZoomMode": "Disabled"
+          }
+        },
+        "PlaceholderTextContentPresenter": {
+          "type": "TextBlock",
+          "properties": {
+            "Foreground": "{Binding PlaceholderForeground, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={ThemeResource TextControlPlaceholderForeground}}",
+            "Grid.Column": "0",
+            "Grid.ColumnSpan": "2",
+            "Grid.Row": "1",
+            "IsHitTestVisible": "False",
+            "Margin": "{TemplateBinding BorderThickness}",
+            "Padding": "{TemplateBinding Padding}",
+            "Text": "{TemplateBinding PlaceholderText}",
+            "TextAlignment": "{TemplateBinding TextAlignment}",
+            "TextWrapping": "{TemplateBinding TextWrapping}"
+          }
+        },
+        "DeleteButton": {
+          "type": "Button",
+          "properties": {
+            "AutomationProperties.AccessibilityView": "Raw",
+            "BorderThickness": "{TemplateBinding BorderThickness}",
+            "CornerRadius": "{TemplateBinding CornerRadius}",
+            "FontSize": "{TemplateBinding FontSize}",
+            "Grid.Column": "1",
+            "Grid.Row": "1",
+            "IsTabStop": "False",
+            "Padding": "{ThemeResource HelperButtonThemePadding}",
+            "Style": "{StaticResource DeleteButtonStyle}",
+            "VerticalAlignment": "Stretch",
+            "Visibility": "Collapsed",
+            "Width": "30"
+          }
+        },
+        "DescriptionPresenter": {
+          "type": "ContentPresenter",
+          "properties": {
+            "AutomationProperties.AccessibilityView": "Raw",
+            "Content": "{TemplateBinding Description}",
+            "Foreground": "{ThemeResource SystemControlDescriptionTextForegroundBrush}",
+            "Grid.Column": "0",
+            "Grid.ColumnSpan": "2",
+            "Grid.Row": "2",
+            "Load": "False"
+          }
+        }
+      },
+      "states": {
+        "Normal": {
+          "setters": [],
+          "animations": []
+        },
+        "PointerOver": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "BorderElement",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource TextControlBorderBrushPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "BorderElement",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource TextControlBackgroundPointerOver}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "PlaceholderTextContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{Binding PlaceholderForeground, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={ThemeResource TextControlPlaceholderForegroundPointerOver}}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentElement",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource TextControlForegroundPointerOver}"
+                }
+              ]
+            }
+          ]
+        },
+        "Pressed": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ButtonLayoutGrid",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource TextControlButtonBackgroundPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ButtonLayoutGrid",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource TextControlButtonBorderBrushPressed}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "GlyphElement",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource TextControlButtonForegroundPressed}"
+                }
+              ]
+            }
+          ]
+        },
+        "Disabled": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "HeaderContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource TextControlHeaderForegroundDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "BorderElement",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource TextControlBackgroundDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "BorderElement",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource TextControlBorderBrushDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentElement",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource TextControlForegroundDisabled}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "PlaceholderTextContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{Binding PlaceholderForeground, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={ThemeResource TextControlPlaceholderForegroundDisabled}}"
+                }
+              ]
+            }
+          ]
+        },
+        "Focused": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "PlaceholderTextContentPresenter",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{Binding PlaceholderForeground, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={ThemeResource TextControlPlaceholderForegroundFocused}}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "BorderElement",
+              "property": "Background",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource TextControlBackgroundFocused}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "BorderElement",
+              "property": "BorderBrush",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource TextControlBorderBrushFocused}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "BorderElement",
+              "property": "BorderThickness",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource TextControlBorderThemeThicknessFocused}"
+                }
+              ]
+            },
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "ContentElement",
+              "property": "Foreground",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{ThemeResource TextControlForegroundFocused}"
+                }
+              ]
+            }
+          ]
+        },
+        "ButtonVisible": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "DeleteButton",
+              "property": "Visibility",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0"
+                }
+              ]
+            }
+          ]
+        },
+        "ButtonCollapsed": {
+          "setters": [],
+          "animations": []
+        }
+      }
+    },
+    "menu": {
+      "style": "DefaultMenuFlyoutPresenterStyle",
+      "setters": [
+        {
+          "Property": "SystemBackdrop",
+          "Value": "{StaticResource MenuFlyoutSystemBackdrop}"
+        },
+        {
+          "Property": "Background",
+          "Value": "{ThemeResource MenuFlyoutPresenterBackground}"
+        },
+        {
+          "Property": "BorderBrush",
+          "Value": "{ThemeResource MenuFlyoutPresenterBorderBrush}"
+        },
+        {
+          "Property": "BorderThickness",
+          "Value": "{ThemeResource MenuFlyoutPresenterBorderThemeThickness}"
+        },
+        {
+          "Property": "Padding",
+          "Value": "{StaticResource MenuFlyoutPresenterThemePadding}"
+        },
+        {
+          "Property": "ScrollViewer.HorizontalScrollMode",
+          "Value": "Disabled"
+        },
+        {
+          "Property": "ScrollViewer.HorizontalScrollBarVisibility",
+          "Value": "Disabled"
+        },
+        {
+          "Property": "ScrollViewer.VerticalScrollMode",
+          "Value": "Auto"
+        },
+        {
+          "Property": "ScrollViewer.VerticalScrollBarVisibility",
+          "Value": "Auto"
+        },
+        {
+          "Property": "ScrollViewer.IsHorizontalRailEnabled",
+          "Value": "False"
+        },
+        {
+          "Property": "ScrollViewer.IsVerticalRailEnabled",
+          "Value": "False"
+        },
+        {
+          "Property": "ScrollViewer.ZoomMode",
+          "Value": "Disabled"
+        },
+        {
+          "Property": "MinWidth",
+          "Value": "{ThemeResource FlyoutThemeMinWidth}"
+        },
+        {
+          "Property": "MinHeight",
+          "Value": "{StaticResource MenuFlyoutThemeMinHeight}"
+        },
+        {
+          "Property": "CornerRadius",
+          "Value": "{ThemeResource OverlayCornerRadius}"
+        },
+        {
+          "Property": "Template"
+        }
+      ],
+      "parts": {
+        "MenuFlyoutPresenterScrollViewer": {
+          "type": "ScrollViewer",
+          "properties": {
+            "AutomationProperties.AccessibilityView": "Raw",
+            "HorizontalScrollBarVisibility": "{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}",
+            "HorizontalScrollMode": "{TemplateBinding ScrollViewer.HorizontalScrollMode}",
+            "IsHorizontalRailEnabled": "{TemplateBinding ScrollViewer.IsHorizontalRailEnabled}",
+            "IsVerticalRailEnabled": "{TemplateBinding ScrollViewer.IsVerticalRailEnabled}",
+            "Margin": "{TemplateBinding Padding}",
+            "MinWidth": "{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.FlyoutContentMinWidth}",
+            "VerticalScrollBarVisibility": "{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}",
+            "VerticalScrollMode": "{TemplateBinding ScrollViewer.VerticalScrollMode}",
+            "ZoomMode": "{TemplateBinding ScrollViewer.ZoomMode}"
+          }
+        }
+      },
+      "states": {}
+    },
+    "menu-item": {
+      "style": "DefaultMenuFlyoutItemStyle",
+      "setters": [
+        {
+          "Property": "Background",
+          "Value": "{ThemeResource MenuFlyoutItemBackground}"
+        },
+        {
+          "Property": "BorderBrush",
+          "Value": "{ThemeResource MenuFlyoutItemBackgroundBrush}"
+        },
+        {
+          "Property": "BorderThickness",
+          "Value": "{ThemeResource MenuFlyoutItemBorderThickness}"
+        },
+        {
+          "Property": "Foreground",
+          "Value": "{ThemeResource MenuFlyoutItemForeground}"
+        },
+        {
+          "Property": "Padding",
+          "Value": "{StaticResource MenuFlyoutItemThemePadding}"
+        },
+        {
+          "Property": "FontSize",
+          "Value": "{ThemeResource ControlContentThemeFontSize}"
+        },
+        {
+          "Property": "HorizontalContentAlignment",
+          "Value": "Stretch"
+        },
+        {
+          "Property": "VerticalContentAlignment",
+          "Value": "Center"
+        },
+        {
+          "Property": "UseSystemFocusVisuals",
+          "Value": "{StaticResource UseSystemFocusVisuals}"
+        },
+        {
+          "Property": "KeyboardAcceleratorPlacementMode",
+          "Value": "Hidden"
+        },
+        {
+          "Property": "CornerRadius",
+          "Value": "{ThemeResource ControlCornerRadius}"
+        },
+        {
+          "Property": "Template"
+        }
+      ],
+      "parts": {
+        "LayoutRoot": {
+          "type": "Grid",
+          "properties": {
+            "Background": "{TemplateBinding Background}",
+            "BorderBrush": "{TemplateBinding BorderBrush}",
+            "BorderThickness": "{TemplateBinding BorderThickness}",
+            "CornerRadius": "{TemplateBinding CornerRadius}",
+            "Margin": "{StaticResource MenuFlyoutItemMargin}",
+            "Padding": "{TemplateBinding Padding}"
+          }
+        },
+        "IconRoot": {
+          "type": "Viewbox",
+          "properties": {
+            "Height": "16",
+            "HorizontalAlignment": "Left",
+            "VerticalAlignment": "Center",
+            "Visibility": "Collapsed",
+            "Width": "16"
+          }
+        },
+        "IconContent": {
+          "type": "ContentPresenter",
+          "properties": {
+            "Content": "{TemplateBinding Icon}"
+          }
+        },
+        "TextBlock": {
+          "type": "TextBlock",
+          "properties": {
+            "Foreground": "{TemplateBinding Foreground}",
+            "HorizontalAlignment": "{TemplateBinding HorizontalContentAlignment}",
+            "Text": "{TemplateBinding Text}",
+            "TextTrimming": "{ThemeResource MenuFlyoutItemTextTrimming}",
+            "VerticalAlignment": "{TemplateBinding VerticalContentAlignment}"
+          }
+        },
+        "KeyboardAcceleratorTextBlock": {
+          "type": "TextBlock",
+          "properties": {
+            "AutomationProperties.AccessibilityView": "Raw",
+            "Foreground": "{ThemeResource MenuFlyoutItemKeyboardAcceleratorTextForeground}",
+            "Grid.Column": "1",
+            "HorizontalAlignment": "Right",
+            "Margin": "24,4,0,0",
+            "MinWidth": "{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.KeyboardAcceleratorTextMinWidth}",
+            "Style": "{ThemeResource CaptionTextBlockStyle}",
+            "Text": "{TemplateBinding KeyboardAcceleratorTextOverride}",
+            "TextAlignment": "Right",
+            "VerticalAlignment": "{TemplateBinding VerticalContentAlignment}",
+            "Visibility": "Collapsed"
+          }
+        }
+      },
+      "states": {
+        "Normal": {
+          "setters": [],
+          "animations": []
+        },
+        "PointerOver": {
+          "setters": [
+            {
+              "Target": "LayoutRoot.Background",
+              "Value": "{ThemeResource MenuFlyoutItemBackgroundPointerOver}"
+            },
+            {
+              "Target": "TextBlock.Foreground",
+              "Value": "{ThemeResource MenuFlyoutItemForegroundPointerOver}"
+            },
+            {
+              "Target": "IconContent.Foreground",
+              "Value": "{ThemeResource MenuFlyoutItemForegroundPointerOver}"
+            },
+            {
+              "Target": "KeyboardAcceleratorTextBlock.Foreground",
+              "Value": "{ThemeResource MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver}"
+            }
+          ],
+          "animations": []
+        },
+        "Pressed": {
+          "setters": [
+            {
+              "Target": "LayoutRoot.Background",
+              "Value": "{ThemeResource MenuFlyoutItemBackgroundPressed}"
+            },
+            {
+              "Target": "TextBlock.Foreground",
+              "Value": "{ThemeResource MenuFlyoutItemForegroundPressed}"
+            },
+            {
+              "Target": "IconContent.Foreground",
+              "Value": "{ThemeResource MenuFlyoutItemForegroundPressed}"
+            },
+            {
+              "Target": "KeyboardAcceleratorTextBlock.Foreground",
+              "Value": "{ThemeResource MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed}"
+            }
+          ],
+          "animations": []
+        },
+        "Disabled": {
+          "setters": [
+            {
+              "Target": "LayoutRoot.Background",
+              "Value": "{ThemeResource MenuFlyoutItemBackgroundDisabled}"
+            },
+            {
+              "Target": "TextBlock.Foreground",
+              "Value": "{ThemeResource MenuFlyoutItemForegroundDisabled}"
+            },
+            {
+              "Target": "IconContent.Foreground",
+              "Value": "{ThemeResource MenuFlyoutItemForegroundDisabled}"
+            },
+            {
+              "Target": "KeyboardAcceleratorTextBlock.Foreground",
+              "Value": "{ThemeResource MenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled}"
+            }
+          ],
+          "animations": []
+        },
+        "NoPlaceholder": {
+          "setters": [],
+          "animations": []
+        },
+        "CheckPlaceholder": {
+          "setters": [
+            {
+              "Target": "TextBlock.Margin",
+              "Value": "{ThemeResource MenuFlyoutItemPlaceholderThemeThickness}"
+            }
+          ],
+          "animations": []
+        },
+        "IconPlaceholder": {
+          "setters": [
+            {
+              "Target": "TextBlock.Margin",
+              "Value": "{ThemeResource MenuFlyoutItemPlaceholderThemeThickness}"
+            },
+            {
+              "Target": "IconRoot.Visibility",
+              "Value": "Visible"
+            }
+          ],
+          "animations": []
+        },
+        "CheckAndIconPlaceholder": {
+          "setters": [
+            {
+              "Target": "TextBlock.Margin",
+              "Value": "{ThemeResource MenuFlyoutItemDoublePlaceholderThemeThickness}"
+            },
+            {
+              "Target": "IconRoot.Margin",
+              "Value": "{ThemeResource MenuFlyoutItemPlaceholderThemeThickness}"
+            },
+            {
+              "Target": "IconRoot.Visibility",
+              "Value": "Visible"
+            }
+          ],
+          "animations": []
+        },
+        "DefaultPadding": {
+          "setters": [],
+          "animations": []
+        },
+        "NarrowPadding": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "LayoutRoot",
+              "property": "Padding",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{StaticResource MenuFlyoutItemThemePaddingNarrow}"
+                }
+              ]
+            }
+          ]
+        },
+        "KeyboardAcceleratorTextCollapsed": {
+          "setters": [],
+          "animations": []
+        },
+        "KeyboardAcceleratorTextVisible": {
+          "setters": [
+            {
+              "Target": "KeyboardAcceleratorTextBlock.Visibility",
+              "Value": "Visible"
+            }
+          ],
+          "animations": []
+        }
+      }
+    },
+    "menu-toggle-item": {
+      "style": "DefaultToggleMenuFlyoutItemStyle",
+      "setters": [
+        {
+          "Property": "Background",
+          "Value": "Transparent"
+        },
+        {
+          "Property": "BorderBrush",
+          "Value": "{ThemeResource MenuFlyoutItemBackgroundBrush}"
+        },
+        {
+          "Property": "BorderThickness",
+          "Value": "{ThemeResource MenuFlyoutItemBorderThickness}"
+        },
+        {
+          "Property": "Foreground",
+          "Value": "{ThemeResource MenuFlyoutItemForeground}"
+        },
+        {
+          "Property": "Padding",
+          "Value": "{StaticResource MenuFlyoutItemThemePadding}"
+        },
+        {
+          "Property": "FontSize",
+          "Value": "{ThemeResource ControlContentThemeFontSize}"
+        },
+        {
+          "Property": "HorizontalContentAlignment",
+          "Value": "Stretch"
+        },
+        {
+          "Property": "VerticalContentAlignment",
+          "Value": "Center"
+        },
+        {
+          "Property": "UseSystemFocusVisuals",
+          "Value": "True"
+        },
+        {
+          "Property": "CornerRadius",
+          "Value": "{ThemeResource ControlCornerRadius}"
+        },
+        {
+          "Property": "Template"
+        }
+      ],
+      "parts": {
+        "LayoutRoot": {
+          "type": "Grid",
+          "properties": {
+            "Background": "{TemplateBinding Background}",
+            "BorderBrush": "{TemplateBinding BorderBrush}",
+            "CornerRadius": "{TemplateBinding CornerRadius}",
+            "Margin": "{StaticResource MenuFlyoutItemMargin}",
+            "Padding": "{TemplateBinding Padding}"
+          }
+        },
+        "CheckGlyph": {
+          "type": "FontIcon",
+          "properties": {
+            "FontFamily": "{ThemeResource SymbolThemeFontFamily}",
+            "FontSize": "12",
+            "Foreground": "{ThemeResource MenuFlyoutSubItemChevron}",
+            "Glyph": "\ue73e",
+            "Margin": "0,0,16,0",
+            "Opacity": "0"
+          }
+        },
+        "IconRoot": {
+          "type": "Viewbox",
+          "properties": {
+            "Grid.Column": "1",
+            "Height": "16",
+            "HorizontalAlignment": "Left",
+            "VerticalAlignment": "Center",
+            "Visibility": "Collapsed",
+            "Width": "16"
+          }
+        },
+        "IconContent": {
+          "type": "ContentPresenter",
+          "properties": {
+            "Content": "{TemplateBinding Icon}"
+          }
+        },
+        "TextBlock": {
+          "type": "TextBlock",
+          "properties": {
+            "Foreground": "{TemplateBinding Foreground}",
+            "Grid.Column": "1",
+            "HorizontalAlignment": "{TemplateBinding HorizontalContentAlignment}",
+            "Text": "{TemplateBinding Text}",
+            "TextTrimming": "{ThemeResource MenuFlyoutItemTextTrimming}",
+            "VerticalAlignment": "{TemplateBinding VerticalContentAlignment}"
+          }
+        },
+        "KeyboardAcceleratorTextBlock": {
+          "type": "TextBlock",
+          "properties": {
+            "AutomationProperties.AccessibilityView": "Raw",
+            "Foreground": "{ThemeResource ToggleMenuFlyoutItemKeyboardAcceleratorTextForeground}",
+            "Grid.Column": "2",
+            "HorizontalAlignment": "Right",
+            "Margin": "24,0,0,0",
+            "MinWidth": "{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.KeyboardAcceleratorTextMinWidth}",
+            "Style": "{ThemeResource CaptionTextBlockStyle}",
+            "Text": "{TemplateBinding KeyboardAcceleratorTextOverride}",
+            "VerticalAlignment": "{TemplateBinding VerticalContentAlignment}",
+            "Visibility": "Collapsed"
+          }
+        }
+      },
+      "states": {
+        "Normal": {
+          "setters": [],
+          "animations": []
+        },
+        "PointerOver": {
+          "setters": [
+            {
+              "Target": "LayoutRoot.Background",
+              "Value": "{ThemeResource MenuFlyoutSubItemBackgroundPointerOver}"
+            },
+            {
+              "Target": "TextBlock.Foreground",
+              "Value": "{ThemeResource MenuFlyoutItemForegroundPointerOver}"
+            },
+            {
+              "Target": "CheckGlyph.Foreground",
+              "Value": "{ThemeResource MenuFlyoutItemForegroundPointerOver}"
+            },
+            {
+              "Target": "IconContent.Foreground",
+              "Value": "{ThemeResource MenuFlyoutItemForegroundPointerOver}"
+            },
+            {
+              "Target": "KeyboardAcceleratorTextBlock.Foreground",
+              "Value": "{ThemeResource ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver}"
+            }
+          ],
+          "animations": []
+        },
+        "Pressed": {
+          "setters": [
+            {
+              "Target": "LayoutRoot.Background",
+              "Value": "{ThemeResource MenuFlyoutSubItemBackgroundPressed}"
+            },
+            {
+              "Target": "TextBlock.Foreground",
+              "Value": "{ThemeResource MenuFlyoutSubItemForegroundPressed}"
+            },
+            {
+              "Target": "CheckGlyph.Foreground",
+              "Value": "{ThemeResource MenuFlyoutSubItemForegroundPressed}"
+            },
+            {
+              "Target": "IconContent.Foreground",
+              "Value": "{ThemeResource MenuFlyoutSubItemForegroundPressed}"
+            },
+            {
+              "Target": "KeyboardAcceleratorTextBlock.Foreground",
+              "Value": "{ThemeResource ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundPressed}"
+            }
+          ],
+          "animations": []
+        },
+        "Disabled": {
+          "setters": [
+            {
+              "Target": "TextBlock.Foreground",
+              "Value": "{ThemeResource MenuFlyoutSubItemForegroundDisabled}"
+            },
+            {
+              "Target": "CheckGlyph.Foreground",
+              "Value": "{ThemeResource MenuFlyoutSubItemForegroundDisabled}"
+            },
+            {
+              "Target": "IconContent.Foreground",
+              "Value": "{ThemeResource MenuFlyoutSubItemForegroundDisabled}"
+            },
+            {
+              "Target": "KeyboardAcceleratorTextBlock.Foreground",
+              "Value": "{ThemeResource ToggleMenuFlyoutItemKeyboardAcceleratorTextForegroundDisabled}"
+            }
+          ],
+          "animations": []
+        },
+        "Unchecked": {
+          "setters": [],
+          "animations": []
+        },
+        "Checked": {
+          "setters": [
+            {
+              "Target": "CheckGlyph.Opacity",
+              "Value": "1"
+            }
+          ],
+          "animations": []
+        },
+        "UncheckedWithIcon": {
+          "setters": [
+            {
+              "Target": "TextBlock.Margin",
+              "Value": "{ThemeResource MenuFlyoutItemPlaceholderThemeThickness}"
+            },
+            {
+              "Target": "IconRoot.Visibility",
+              "Value": "Visible"
+            }
+          ],
+          "animations": []
+        },
+        "CheckedWithIcon": {
+          "setters": [
+            {
+              "Target": "TextBlock.Margin",
+              "Value": "{ThemeResource MenuFlyoutItemPlaceholderThemeThickness}"
+            },
+            {
+              "Target": "IconRoot.Visibility",
+              "Value": "Visible"
+            },
+            {
+              "Target": "CheckGlyph.Opacity",
+              "Value": "1"
+            }
+          ],
+          "animations": []
+        },
+        "DefaultPadding": {
+          "setters": [],
+          "animations": []
+        },
+        "NarrowPadding": {
+          "setters": [],
+          "animations": [
+            {
+              "kind": "ObjectAnimationUsingKeyFrames",
+              "target": "LayoutRoot",
+              "property": "Padding",
+              "parameters": {},
+              "keyframes": [
+                {
+                  "KeyTime": "0",
+                  "Value": "{StaticResource MenuFlyoutItemThemePaddingNarrow}"
+                }
+              ]
+            }
+          ]
+        },
+        "KeyboardAcceleratorTextCollapsed": {
+          "setters": [],
+          "animations": []
+        },
+        "KeyboardAcceleratorTextVisible": {
+          "setters": [
+            {
+              "Target": "KeyboardAcceleratorTextBlock.Visibility",
+              "Value": "Visible"
+            }
+          ],
+          "animations": []
+        }
+      }
+    }
+  },
+  "titlebar": {
+    "status": "requires-owned-nonclient-reference",
+    "reason": "WinUI 1.6 has no public TitleBar control; AppWindow caption is OS chrome."
+  }
+}

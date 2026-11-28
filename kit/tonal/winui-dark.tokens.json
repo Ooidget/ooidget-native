@@ -1,0 +1,295 @@
+{
+ "$description": "The same names with WinUI dark values: the proof that a look is only tokens.",
+ "winui_dark": {
+  "color": {
+   "surface": {
+    "page": {
+     "$type": "color",
+     "$value": "#202020"
+    },
+    "bar": {
+     "$type": "color",
+     "$value": "#202020"
+    },
+    "panel": {
+     "$type": "color",
+     "$value": "#2b2b2b"
+    },
+    "raised": {
+     "$type": "color",
+     "$value": "#373737"
+    },
+    "field": {
+     "$type": "color",
+     "$value": "#373737"
+    },
+    "track": {
+     "$type": "color",
+     "$value": "#1c1c1c"
+    },
+    "floating": {
+     "$type": "color",
+     "$value": "#2c2c2c"
+    }
+   },
+   "on": {
+    "base": {
+     "$type": "color",
+     "$value": "#60cdff"
+    },
+    "text": {
+     "$type": "color",
+     "$value": "#000000"
+    },
+    "veil": {
+     "$type": "color",
+     "$value": "#ffffff14"
+    }
+   },
+   "pressed": {
+    "face": {
+     "$type": "color",
+     "$value": "#373737"
+    },
+    "on": {
+     "$type": "color",
+     "$value": "#5abce9"
+    }
+   },
+   "text": {
+    "main": {
+     "$type": "color",
+     "$value": "#ffffff"
+    },
+    "label": {
+     "$type": "color",
+     "$value": "#cccccc"
+    },
+    "hint": {
+     "$type": "color",
+     "$value": "#969696"
+    },
+    "disabled": {
+     "$type": "color",
+     "$value": "#969696"
+    }
+   },
+   "control": {
+    "disabled": {
+     "$type": "color",
+     "$value": "#1c1c1c"
+    },
+    "thumb": {
+     "$type": "color",
+     "$value": "#ffffff"
+    },
+    "line": {
+     "$type": "color",
+     "$value": "#969696"
+    },
+    "fill": {
+     "$type": "color",
+     "$value": "#ffffff1a"
+    }
+   },
+   "focus": {
+    "$type": "color",
+    "$value": "#ffffff"
+   }
+  },
+  "gradient": {
+   "hover": {
+    "$type": "gradient",
+    "$value": [
+     {
+      "color": "#ffffff12",
+      "position": 0
+     },
+     {
+      "color": "#ffffff12",
+      "position": 1
+     }
+    ]
+   },
+   "hoverSoft": {
+    "$type": "gradient",
+    "$value": [
+     {
+      "color": "#ffffff12",
+      "position": 0
+     },
+     {
+      "color": "#ffffff12",
+      "position": 1
+     }
+    ]
+   },
+   "pressed": {
+    "$type": "gradient",
+    "$value": [
+     {
+      "color": "#00000000",
+      "position": 0
+     },
+     {
+      "color": "#00000000",
+      "position": 1
+     }
+    ]
+   },
+   "knob": {
+    "$type": "gradient",
+    "$value": [
+     {
+      "color": "#373737",
+      "position": 0
+     },
+     {
+      "color": "#373737",
+      "position": 1
+     }
+    ]
+   }
+  },
+  "radius": {
+   "control": {
+    "$type": "dimension",
+    "$value": "4px"
+   },
+   "round": {
+    "$type": "dimension",
+    "$value": "999px"
+   },
+   "inner": {
+    "$type": "dimension",
+    "$value": "3px"
+   },
+   "segment": {
+    "$type": "dimension",
+    "$value": "2px"
+   }
+  },
+  "shadow": {
+   "raised": {
+    "$type": "shadow",
+    "$value": {
+     "color": "#00000026",
+     "offsetX": "0px",
+     "offsetY": "1px",
+     "blur": "4px",
+     "spread": "0px"
+    }
+   },
+   "thumb": {
+    "$type": "shadow",
+    "$value": {
+     "color": "#00000026",
+     "offsetX": "0px",
+     "offsetY": "1px",
+     "blur": "4px",
+     "spread": "0px"
+    }
+   },
+   "floating": {
+    "$type": "shadow",
+    "$value": {
+     "color": "#0000004c",
+     "offsetX": "0px",
+     "offsetY": "8px",
+     "blur": "24px",
+     "spread": "0px"
+    }
+   }
+  },
+  "stroke": {
+   "focus": {
+    "$type": "dimension",
+    "$value": "1.5px"
+   }
+  },
+  "motion": {
+   "hover": {
+    "$type": "duration",
+    "$value": "100ms"
+   },
+   "press": {
+    "$type": "duration",
+    "$value": "80ms"
+   }
+  },
+  "density": {
+   "control": {
+    "$type": "dimension",
+    "$value": "28px"
+   },
+   "tool": {
+    "$type": "dimension",
+    "$value": "32px"
+   },
+   "row": {
+    "$type": "dimension",
+    "$value": "26px"
+   },
+   "field": {
+    "$type": "dimension",
+    "$value": "24px"
+   },
+   "strip": {
+    "$type": "dimension",
+    "$value": "40px"
+   },
+   "tab": {
+    "$type": "dimension",
+    "$value": "72px"
+   },
+   "panel": {
+    "$type": "dimension",
+    "$value": "192px"
+   },
+   "numbers": {
+    "$type": "dimension",
+    "$value": "248px"
+   },
+   "view": {
+    "$type": "dimension",
+    "$value": "480px"
+   }
+  },
+  "font": {
+   "size": {
+    "body": {
+     "$type": "dimension",
+     "$value": "12px"
+    },
+    "small": {
+     "$type": "dimension",
+     "$value": "11px"
+    }
+   },
+   "family": {
+    "label": {
+     "$type": "fontFamily",
+     "$value": "Segoe UI Variable Text"
+    },
+    "title": {
+     "$type": "fontFamily",
+     "$value": "Segoe UI Variable Display"
+    }
+   }
+  },
+  "space": {
+   "small": {
+    "$type": "dimension",
+    "$value": "4px"
+   },
+   "medium": {
+    "$type": "dimension",
+    "$value": "8px"
+   },
+   "hair": {
+    "$type": "dimension",
+    "$value": "2px"
+   }
+  }
+ }
+}

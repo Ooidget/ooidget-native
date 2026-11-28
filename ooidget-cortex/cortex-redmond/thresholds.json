@@ -1,0 +1,50 @@
+{
+  "format": "org.ooidget.cortex.thresholds/0.1",
+  "geometry": {
+    "unit": "physical-px",
+    "maxAbsoluteError": 0.5,
+    "required": [
+      "bounds",
+      "cornerRadius",
+      "strokeWidth",
+      "glyphBounds",
+      "textBaseline",
+      "padding"
+    ]
+  },
+  "color": {
+    "space": "CIELAB-D65",
+    "metric": "CIE76",
+    "maxDeltaE": 1,
+    "requireResolvedTokens": true
+  },
+  "pixels": {
+    "channels": "RGB",
+    "range": 255,
+    "maxMeanAbsoluteError": 1,
+    "maxAbsoluteError": 16,
+    "minSSIM": 0.98,
+    "ssimWindow": 8
+  },
+  "coverage": {
+    "themes": [
+      "Light",
+      "Dark"
+    ],
+    "scales": [
+      1,
+      1.5,
+      2
+    ],
+    "states": [
+      "normal",
+      "hover",
+      "pressed",
+      "focused",
+      "disabled",
+      "checked"
+    ],
+    "missingIsFailure": true,
+    "unsupportedIsPass": false
+  }
+}

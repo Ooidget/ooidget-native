@@ -1,0 +1,192 @@
+{
+ "about": "An item of a menu of families between arrows: the arrows, the wheel and the keys step through every item of every family in turn; a click on it opens tonal_family_menu. cmd hands each change to the app as { ...args, value }",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_control",
+  "size": [
+   176,
+   "{density.field}"
+  ],
+  "role": "combobox",
+  "label": "s.label",
+  "state": {
+   "label": "",
+   "groups": [],
+   "value": null,
+   "placeholder": "",
+   "arrowW": 20,
+   "open": false,
+   "top": 0,
+   "menuRows": 1,
+   "colW": 112,
+   "menuW": 240,
+   "rowH": "{density.row}",
+   "searchH": "{density.field}",
+   "cmd": "",
+   "args": {},
+   "inkFamily": "{color.text.hint}",
+   "family": 0,
+   "column": 1,
+   "current": -1,
+   "query": "",
+   "rows": [],
+   "fams": []
+  },
+  "behaviours": [
+   {
+    "use": "focusable"
+   },
+   {
+    "use": "family_lists"
+   }
+  ],
+  "interaction": "(() => { const flat = s => s.groups.flatMap(g => g.items || []); const to = (s, d) => { const l = flat(s); if (!l.length) return; const at = l.findIndex(it => it.id === s.value), i = ((at < 0 ? (d > 0 ? -1 : 0) : at) + d + l.length) % l.length, value = l[i].id; return Object.assign({ value, open: false }, s.cmd ? { $cmd: s.cmd, $args: Object.assign({}, s.args, { value }) } : {}) }; const open = (s, ui, self) => Object.assign(self.opened(s), { open: true, top: ui.h + 4, menuRows: Math.max(s.groups.length, ...s.groups.map(g => (g.items || []).length), 1) }); return { activate(s, ui) { if (!s.disabled) return s.open ? { open: false } : open(s, ui, this) }, click(s, ui) { if (s.disabled) return; if (ui.px < s.arrowW) return to(s, -1); if (ui.px >= ui.w - s.arrowW) return to(s, 1); return s.open ? { open: false } : open(s, ui, this) }, wheel(s, notches) { if (!s.disabled && notches) return to(s, notches > 0 ? -1 : 1) }, key(s, k) { if (s.disabled) return; const name = k.key ?? k; if (name === 'ArrowDown' || name === 'ArrowRight') return to(s, 1); if (name === 'ArrowUp' || name === 'ArrowLeft') return to(s, -1) } } })()",
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.field}"
+     }
+    ],
+    "when": "true"
+   },
+   {
+    "name": "arrow_left",
+    "use": "tonal_step_arrow",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "w": "s.arrowW",
+     "b": 0
+    },
+    "props": {
+     "dir": -1,
+     "ink": "{color.text.label}"
+    },
+    "when": "!s.disabled"
+   },
+   {
+    "name": "arrow_left_off",
+    "use": "tonal_step_arrow",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "w": "s.arrowW",
+     "b": 0
+    },
+    "props": {
+     "dir": -1,
+     "ink": "{color.text.disabled}"
+    },
+    "when": "s.disabled"
+   },
+   {
+    "name": "arrow_right",
+    "use": "tonal_step_arrow",
+    "frame": {
+     "r": 0,
+     "t": 0,
+     "w": "s.arrowW",
+     "b": 0
+    },
+    "props": {
+     "dir": 1,
+     "ink": "{color.text.label}"
+    },
+    "when": "!s.disabled"
+   },
+   {
+    "name": "arrow_right_off",
+    "use": "tonal_step_arrow",
+    "frame": {
+     "r": 0,
+     "t": 0,
+     "w": "s.arrowW",
+     "b": 0
+    },
+    "props": {
+     "dir": 1,
+     "ink": "{color.text.disabled}"
+    },
+    "when": "s.disabled"
+   },
+   {
+    "name": "value",
+    "text": "(() => { for (const g of s.groups) for (const it of (g.items || [])) if (it.id === s.value) return it.label; return s.placeholder })()",
+    "frame": {
+     "l": "s.arrowW",
+     "t": 0,
+     "r": "s.arrowW",
+     "b": 0
+    },
+    "size": "{font.size.body}",
+    "font": "{font.family.label}",
+    "align": "center",
+    "colorExpr": "s.disabled ? s.inkOff : s.ink"
+   },
+   {
+    "name": "ring",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "when": "!s.disabled && (ui.focusVisible || s.look === 'focus')",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.focus}",
+      "width": "{stroke.focus}",
+      "position": "outside"
+     }
+    ]
+   }
+  ],
+  "children": [
+   {
+    "use": "tonal_family_menu",
+    "overlay": true,
+    "when": "s.open",
+    "dismiss": {
+     "open": false
+    },
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "w": "Math.max(ui.w, s.menuW)",
+     "h": "s.top + s.searchH + 12 + s.menuRows * s.rowH"
+    },
+    "bind": {
+     "groups": "groups",
+     "value": "value",
+     "open": "open",
+     "top": "top",
+     "colW": "colW",
+     "rowH": "rowH",
+     "searchH": "searchH",
+     "cmd": "cmd",
+     "args": "args",
+     "family": "family",
+     "column": "column",
+     "current": "current",
+     "query": "query",
+     "rows": "rows",
+     "fams": "fams"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,221 @@
+{
+ "about": "A whole number between arrows: the arrows, a drag, the wheel or the keys step it; a click on it opens a grid of every value. cmd hands each change to the app",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_control",
+  "size": [
+   88,
+   "{density.field}"
+  ],
+  "role": "spinbutton",
+  "label": "s.label",
+  "state": {
+   "label": "",
+   "value": 1,
+   "min": 1,
+   "max": 16,
+   "step": 1,
+   "decimals": 0,
+   "unit": "",
+   "wrap": false,
+   "columns": 4,
+   "dragPx": 8,
+   "arrowW": 20,
+   "cellW": 28,
+   "cellH": "{density.field}",
+   "open": false,
+   "top": 0,
+   "current": -1,
+   "dragging": false,
+   "choices": [],
+   "cmd": "",
+   "args": {}
+  },
+  "behaviours": [
+   {
+    "use": "focusable"
+   }
+  ],
+  "interaction": "(() => { const to = (s, v) => { const n = Math.round((s.max - s.min) / s.step); let k = Math.round((v - s.min) / s.step); k = s.wrap ? ((k % (n + 1)) + n + 1) % (n + 1) : Math.max(0, Math.min(n, k)); const value = +(s.min + k * s.step).toFixed(6); return s.cmd ? { value, $cmd: s.cmd, $args: Object.assign({}, s.args, { value }) } : { value } }; const open = (s, ui) => { const choices = []; for (let v = s.min; v <= s.max + 1e-9; v += s.step) choices.push({ v: +v.toFixed(6), label: (+v).toFixed(s.decimals) }); return { open: true, choices, top: ui.h + 4, current: choices.findIndex(c => c.v === s.value) } }; return { activate(s, ui) { if (!s.disabled) return s.open ? { open: false } : open(s, ui) }, click(s, ui) { if (s.disabled) return; if (ui.px < s.arrowW) return Object.assign(to(s, s.value - s.step), { open: false }); if (ui.px >= ui.w - s.arrowW) return Object.assign(to(s, s.value + s.step), { open: false }); return s.open ? { open: false } : open(s, ui) }, drag(s0, dx, dy) { if (!s0.disabled) return Object.assign(to(s0, s0.value + Math.round((dx - dy) / s0.dragPx) * s0.step), { dragging: true, open: false }) }, release(s) { if (s.dragging) return { dragging: false } }, wheel(s, notches) { if (!s.disabled && notches) return to(s, s.value + Math.sign(notches) * s.step) }, key(s, k) { if (s.disabled) return; const name = k.key ?? k, d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[name]; if (d) return to(s, s.value + d * s.step); if (name === 'Home') return to(s, s.min); if (name === 'End') return to(s, s.max); if (name === 'Escape' && s.open) return { open: false } } } })()",
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.field}"
+     }
+    ]
+   },
+   {
+    "name": "light",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.hover}"
+      }
+     }
+    ],
+    "opacityExpr": "m.hov ?? ((!s.disabled && !(!s.disabled && (ui.down || s.look === 'down')) && (ui.hover || s.look === 'hover')) ? 1 : 0)"
+   },
+   {
+    "name": "sunk",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.pressed.face}"
+     }
+    ],
+    "opacityExpr": "m.prs ?? ((!s.disabled && (ui.down || s.look === 'down')) ? 1 : 0)"
+   },
+   {
+    "name": "arrow_left",
+    "use": "tonal_step_arrow",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "w": "s.arrowW",
+     "b": 0
+    },
+    "props": {
+     "dir": -1,
+     "ink": "{color.text.label}"
+    },
+    "when": "!s.disabled"
+   },
+   {
+    "name": "arrow_left_off",
+    "use": "tonal_step_arrow",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "w": "s.arrowW",
+     "b": 0
+    },
+    "props": {
+     "dir": -1,
+     "ink": "{color.text.disabled}"
+    },
+    "when": "s.disabled"
+   },
+   {
+    "name": "arrow_right",
+    "use": "tonal_step_arrow",
+    "frame": {
+     "r": 0,
+     "t": 0,
+     "w": "s.arrowW",
+     "b": 0
+    },
+    "props": {
+     "dir": 1,
+     "ink": "{color.text.label}"
+    },
+    "when": "!s.disabled"
+   },
+   {
+    "name": "arrow_right_off",
+    "use": "tonal_step_arrow",
+    "frame": {
+     "r": 0,
+     "t": 0,
+     "w": "s.arrowW",
+     "b": 0
+    },
+    "props": {
+     "dir": 1,
+     "ink": "{color.text.disabled}"
+    },
+    "when": "s.disabled"
+   },
+   {
+    "name": "value",
+    "text": "(+s.value).toFixed(s.decimals) + (s.unit ? ' ' + s.unit : '')",
+    "frame": {
+     "l": "s.arrowW",
+     "t": 0,
+     "r": "s.arrowW",
+     "b": 0
+    },
+    "size": "{font.size.body}",
+    "font": "{font.family.label}",
+    "align": "center",
+    "colorExpr": "s.disabled ? s.inkOff : s.ink"
+   },
+   {
+    "name": "ring",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "when": "!s.disabled && (ui.focusVisible || s.look === 'focus')",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.focus}",
+      "width": "{stroke.focus}",
+      "position": "outside"
+     }
+    ]
+   }
+  ],
+  "children": [
+   {
+    "use": "tonal_grid_picker",
+    "overlay": true,
+    "when": "s.open",
+    "dismiss": {
+     "open": false
+    },
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "w": "Math.max(ui.w, Math.min(s.columns, s.choices.length) * s.cellW + 8)",
+     "h": "s.top + Math.ceil(s.choices.length / s.columns) * s.cellH + 8"
+    },
+    "bind": {
+     "items": "choices",
+     "value": "value",
+     "open": "open",
+     "columns": "columns",
+     "cellW": "cellW",
+     "cellH": "cellH",
+     "top": "top",
+     "current": "current",
+     "cmd": "cmd",
+     "args": "args"
+    }
+   }
+  ]
+ }
+}

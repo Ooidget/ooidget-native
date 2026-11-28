@@ -1,0 +1,26 @@
+{
+ "about": "A step arrow in the middle of its box: dir -1 points left (‹), 1 right (›). A field's ends draw one each",
+ "folder": "Tonal",
+ "widget": {
+  "size": [
+   20,
+   "{density.field}"
+  ],
+  "state": {
+   "dir": 1,
+   "ink": "{color.text.label}"
+  },
+  "layers": [
+   {
+    "name": "arrow",
+    "svgExpr": "(() => { const x = ui.w / 2, m = ui.h / 2, d = 2 * s.dir; return '<path d=\"M' + (x - d) + ' ' + (m - 4) + 'L' + (x + d) + ' ' + m + 'L' + (x - d) + ' ' + (m + 4) + '\" fill=\"none\" stroke=\"' + s.ink + '\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>' })()",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,192 @@
+{
+ "about": "A labelled number: drag or arrows change it, typing takes a value or =formula; cmd hands what is typed to the app",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_control",
+  "size": [
+   240,
+   "{density.field}"
+  ],
+  "role": "spinbutton",
+  "state": {
+   "label": "",
+   "value": 0,
+   "unit": "",
+   "step": 0.02,
+   "min": -1000000000,
+   "max": 1000000000,
+   "decimals": 2,
+   "cmd": "",
+   "inkLabel": "{color.text.label}",
+   "text": "",
+   "error": "",
+   "args": {},
+   "dragCmd": "",
+   "endCmd": "",
+   "labelW": 72
+  },
+  "behaviours": [
+   {
+    "use": "focusable"
+   }
+  ],
+  "interaction": "({ drag(s0, dx) { if (s0.disabled) return; const v = Math.min(s0.max, Math.max(s0.min, s0.value + dx * s0.step)); return s0.dragCmd ? { $cmd: s0.dragCmd, $args: Object.assign({}, s0.args, { value: v }) } : { value: v, text: '' } }, release(s) { if (s.endCmd) return { $cmd: s.endCmd } }, key(s, k) { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[k.key ?? k]; if (d && !s.disabled) { const s0 = s, v = Math.min(s.max, Math.max(s.min, s.value + d * s.step * 10)); return s0.dragCmd ? { $cmd: s0.dragCmd, $args: Object.assign({}, s0.args, { value: v }) } : { value: v, text: '' } } } })",
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": "s.labelW",
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.field}"
+     }
+    ]
+   },
+   {
+    "name": "light",
+    "shape": "rect",
+    "frame": {
+     "l": "s.labelW",
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.hover}"
+      }
+     }
+    ],
+    "opacityExpr": "m.hov ?? ((!s.disabled && !(!s.disabled && (ui.down || s.look === 'down')) && (ui.hover || s.look === 'hover')) ? 1 : 0)"
+   },
+   {
+    "name": "sunk",
+    "shape": "rect",
+    "frame": {
+     "l": "s.labelW",
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.pressed.face}"
+     }
+    ],
+    "opacityExpr": "m.prs ?? ((!s.disabled && (ui.down || s.look === 'down')) ? 1 : 0)"
+   },
+   {
+    "name": "sunk_shade",
+    "shape": "rect",
+    "frame": {
+     "l": "s.labelW",
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.pressed}"
+      }
+     }
+    ],
+    "opacityExpr": "m.prs ?? ((!s.disabled && (ui.down || s.look === 'down')) ? 1 : 0)"
+   },
+   {
+    "name": "on",
+    "shape": "rect",
+    "frame": {
+     "l": "s.labelW",
+     "t": 0,
+     "w": 2,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.base}"
+     }
+    ],
+    "when": "s.on && !s.disabled"
+   },
+   {
+    "name": "ring",
+    "shape": "rect",
+    "frame": {
+     "l": "s.labelW",
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "when": "!s.disabled && (ui.focusVisible || s.look === 'focus')",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.focus}",
+      "width": "{stroke.focus}",
+      "position": "outside"
+     }
+    ]
+   },
+   {
+    "name": "label",
+    "text": "s.label",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "w": "s.labelW - 8",
+     "b": 0
+    },
+    "size": "{font.size.body}",
+    "align": "right",
+    "colorExpr": "s.disabled ? s.inkOff : s.inkLabel"
+   },
+   {
+    "name": "value",
+    "frame": {
+     "l": "s.labelW",
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "size": "{font.size.body}",
+    "align": "center",
+    "runs": [
+     {
+      "text": "s.text || (s.value.toFixed(s.decimals) + (s.unit ? ' ' + s.unit : ''))"
+     }
+    ],
+    "colorExpr": "s.disabled ? s.inkOff : s.ink",
+    "input": {
+     "text": true,
+     "value": "s.text || s.value.toFixed(s.decimals)",
+     "caret": "{color.focus}",
+     "selection": "{color.on.base}",
+     "selectionText": "{color.on.text}",
+     "commit": "(() => { const t = String(v).trim(); if (!t) return undefined; if (s.cmd) return { $cmd: s.cmd, $args: Object.assign({}, s.args, { text: t }) }; const formula = t[0] === '=', e = formula ? t.slice(1) : t; let i = 0, n; const W = () => { while (e[i] === ' ') i++ }; const A = () => { W(); if (e[i] === '(') { i++; const x = S(); W(); if (e[i] !== ')') throw 0; i++; return x } if (e[i] === '-') { i++; return -A() } const m = /^[0-9.]+(e[-+]?[0-9]+)?/i.exec(e.slice(i)); if (!m) throw 0; i += m[0].length; return +m[0] }; const M = () => { let x = A(); for (;;) { W(); const o = e[i]; if (o !== '*' && o !== '/' && o !== '%') return x; i++; const b = A(); x = o === '*' ? x * b : o === '/' ? x / b : x % b } }; const S = () => { let x = M(); for (;;) { W(); const o = e[i]; if (o !== '+' && o !== '-') return x; i++; const b = M(); x = o === '+' ? x + b : x - b } }; try { n = S(); W(); if (i < e.length) n = NaN } catch (x) { n = NaN } if (!isFinite(n)) return { error: 'Not a number: ' + t }; return { value: Math.min(s.max, Math.max(s.min, n)), text: formula ? t : '', error: '' } })()",
+     "selectAll": true
+    }
+   }
+  ],
+  "tooltip": "s.error"
+ }
+}

@@ -1,0 +1,92 @@
+{
+ "about": "A tile of a shelf: a picture of its result, its name",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_action",
+  "size": [
+   88,
+   100
+  ],
+  "role": "button",
+  "state": {
+   "label": "",
+   "picture": "",
+   "inkLabel": "{color.text.label}"
+  },
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.field}"
+     }
+    ],
+    "when": "true"
+   },
+   {
+    "name": "picture",
+    "use": "$picture",
+    "frame": {
+     "l": 10,
+     "t": 6,
+     "w": 68,
+     "h": 68
+    },
+    "props": {
+     "ink": "{color.text.label}"
+    },
+    "when": "s.picture && !s.on && !s.disabled"
+   },
+   {
+    "name": "picture_on",
+    "use": "$picture",
+    "frame": {
+     "l": 10,
+     "t": 6,
+     "w": 68,
+     "h": 68
+    },
+    "props": {
+     "ink": "{color.on.text}"
+    },
+    "when": "s.picture && s.on && !s.disabled"
+   },
+   {
+    "name": "picture_off",
+    "use": "$picture",
+    "frame": {
+     "l": 10,
+     "t": 6,
+     "w": 68,
+     "h": 68
+    },
+    "props": {
+     "ink": "{color.text.disabled}"
+    },
+    "when": "s.picture && s.disabled"
+   },
+   {
+    "name": "label",
+    "text": "s.label",
+    "frame": {
+     "l": 0,
+     "t": 76,
+     "r": 0,
+     "h": 18
+    },
+    "size": "{font.size.body}",
+    "align": "center",
+    "colorExpr": "s.disabled ? s.inkOff : s.on ? s.inkOn : s.inkLabel"
+   }
+  ]
+ }
+}

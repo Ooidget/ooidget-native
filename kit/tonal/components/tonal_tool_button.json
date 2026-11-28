@@ -1,0 +1,63 @@
+{
+ "about": "A tool: its icon in a square face, flat until the pointer comes",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_action",
+  "size": [
+   "{density.tool}",
+   "{density.tool}"
+  ],
+  "state": {
+   "icon": "",
+   "tip": "",
+   "tipBeside": -1
+  },
+  "role": "button",
+  "tooltip": "s.tip",
+  "tooltipBeside": "s.tipBeside",
+  "layers": [
+   {
+    "name": "icon",
+    "use": "$icon",
+    "frame": {
+     "l": 7,
+     "t": 7,
+     "w": 18,
+     "h": 18
+    },
+    "props": {
+     "ink": "{color.text.main}"
+    },
+    "when": "s.icon && !s.on && !s.disabled"
+   },
+   {
+    "name": "icon_on",
+    "use": "$icon",
+    "frame": {
+     "l": 7,
+     "t": 7,
+     "w": 18,
+     "h": 18
+    },
+    "props": {
+     "ink": "{color.on.text}"
+    },
+    "when": "s.icon && s.on && !s.disabled"
+   },
+   {
+    "name": "icon_off",
+    "use": "$icon",
+    "frame": {
+     "l": 7,
+     "t": 7,
+     "w": 18,
+     "h": 18
+    },
+    "props": {
+     "ink": "{color.text.disabled}"
+    },
+    "when": "s.icon && s.disabled"
+   }
+  ]
+ }
+}

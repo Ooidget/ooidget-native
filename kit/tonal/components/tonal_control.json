@@ -1,0 +1,230 @@
+{
+ "about": "What every Tonal control has: its states and the parts that show them; a child replaces a part by name",
+ "folder": "Tonal",
+ "widget": {
+  "size": [
+   100,
+   "{density.control}"
+  ],
+  "fit": true,
+  "state": {
+   "look": "",
+   "on": false,
+   "disabled": false,
+   "ink": "{color.text.main}",
+   "inkDown": "{color.text.label}",
+   "inkOn": "{color.on.text}",
+   "inkOff": "{color.text.disabled}"
+  },
+  "motions": {
+   "hov": {
+    "follow": "(!s.disabled && !(!s.disabled && (ui.down || s.look === 'down')) && (ui.hover || s.look === 'hover')) ? 1 : 0",
+    "duration": "{motion.hover}",
+    "easing": "ease-out"
+   },
+   "prs": {
+    "follow": "(!s.disabled && (ui.down || s.look === 'down')) ? 1 : 0",
+    "duration": "{motion.press}",
+    "easing": "ease-out"
+   }
+  },
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.raised}"
+     }
+    ],
+    "when": "false"
+   },
+   {
+    "name": "face_primary",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.control.disabled}"
+     }
+    ],
+    "when": "false"
+   },
+   {
+    "name": "face_off",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.control.disabled}"
+     }
+    ],
+    "when": "false"
+   },
+   {
+    "name": "on",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.base}"
+     }
+    ],
+    "when": "s.on && !s.disabled"
+   },
+   {
+    "name": "light",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.hover}"
+      }
+     }
+    ],
+    "opacityExpr": "m.hov ?? ((!s.disabled && !(!s.disabled && (ui.down || s.look === 'down')) && (ui.hover || s.look === 'hover')) ? 1 : 0)",
+    "when": "!s.on && !s.primary"
+   },
+   {
+    "name": "sunk",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.pressed.face}"
+     }
+    ],
+    "opacityExpr": "m.prs ?? ((!s.disabled && (ui.down || s.look === 'down')) ? 1 : 0)",
+    "when": "!s.on && !s.primary"
+   },
+   {
+    "name": "sunk_shade",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.pressed}"
+      }
+     }
+    ],
+    "opacityExpr": "m.prs ?? ((!s.disabled && (ui.down || s.look === 'down')) ? 1 : 0)",
+    "when": "!s.on && !s.primary"
+   },
+   {
+    "name": "light_on",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.pressed}"
+      }
+     }
+    ],
+    "opacityExpr": "m.hov ?? ((!s.disabled && !(!s.disabled && (ui.down || s.look === 'down')) && (ui.hover || s.look === 'hover')) ? 1 : 0)",
+    "when": "s.on || s.primary"
+   },
+   {
+    "name": "sunk_on",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.pressed.on}"
+     }
+    ],
+    "opacityExpr": "m.prs ?? ((!s.disabled && (ui.down || s.look === 'down')) ? 1 : 0)",
+    "when": "s.on || s.primary"
+   },
+   {
+    "name": "ring",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "when": "!s.disabled && (ui.focusVisible || s.look === 'focus')",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.focus}",
+      "width": "{stroke.focus}",
+      "position": "outside"
+     }
+    ]
+   }
+  ]
+ }
+}

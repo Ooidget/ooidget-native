@@ -1,0 +1,405 @@
+{
+ "about": "On or off, its label beside it: a pill or a square (shape), the thumb sliding across; a click, Enter or Space turns it. cmd hands each turn to the app as { ...args, on }",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_action",
+  "size": [
+   120,
+   "{density.control}"
+  ],
+  "role": "switch",
+  "label": "s.label",
+  "state": {
+   "label": "",
+   "shape": "pill",
+   "trackW": 32,
+   "trackH": 18,
+   "pad": 3,
+   "inkLabel": "{color.text.label}"
+  },
+  "motions": {
+   "sw": {
+    "follow": "s.on ? 1 : 0",
+    "duration": "{motion.hover}",
+    "easing": "ease-out"
+   }
+  },
+  "behaviour": "({ activate(s) { if (!s.disabled) return Object.assign({ on: !s.on }, s.cmd ? { $cmd: s.cmd, $args: Object.assign({}, s.args, { on: !s.on }) } : {}) } })",
+  "layers": [
+   {
+    "name": "face",
+    "when": "false",
+    "shape": "rect"
+   },
+   {
+    "name": "face_primary",
+    "when": "false",
+    "shape": "rect"
+   },
+   {
+    "name": "face_off",
+    "when": "false",
+    "shape": "rect"
+   },
+   {
+    "name": "on",
+    "when": "false",
+    "shape": "rect"
+   },
+   {
+    "name": "light",
+    "when": "false",
+    "shape": "rect"
+   },
+   {
+    "name": "sunk",
+    "when": "false",
+    "shape": "rect"
+   },
+   {
+    "name": "sunk_shade",
+    "when": "false",
+    "shape": "rect"
+   },
+   {
+    "name": "light_on",
+    "when": "false",
+    "shape": "rect"
+   },
+   {
+    "name": "sunk_on",
+    "when": "false",
+    "shape": "rect"
+   },
+   {
+    "name": "ring",
+    "when": "false",
+    "shape": "rect"
+   },
+   {
+    "name": "track",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": "ui.h / 2 - s.trackH / 2",
+     "w": "s.trackW",
+     "h": "s.trackH"
+    },
+    "radius": "{radius.round}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.track}"
+     }
+    ],
+    "when": "(!s.on || s.disabled) && s.shape !== 'square'"
+   },
+   {
+    "name": "track_square",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": "ui.h / 2 - s.trackH / 2",
+     "w": "s.trackW",
+     "h": "s.trackH"
+    },
+    "radius": "{radius.segment}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.track}"
+     }
+    ],
+    "when": "(!s.on || s.disabled) && s.shape === 'square'"
+   },
+   {
+    "name": "track_on",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": "ui.h / 2 - s.trackH / 2",
+     "w": "s.trackW",
+     "h": "s.trackH"
+    },
+    "radius": "{radius.round}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.base}"
+     }
+    ],
+    "when": "(s.on && !s.disabled) && s.shape !== 'square'"
+   },
+   {
+    "name": "track_on_square",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": "ui.h / 2 - s.trackH / 2",
+     "w": "s.trackW",
+     "h": "s.trackH"
+    },
+    "radius": "{radius.segment}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.base}"
+     }
+    ],
+    "when": "(s.on && !s.disabled) && s.shape === 'square'"
+   },
+   {
+    "name": "track_light",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": "ui.h / 2 - s.trackH / 2",
+     "w": "s.trackW",
+     "h": "s.trackH"
+    },
+    "radius": "{radius.round}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.hover}"
+      }
+     }
+    ],
+    "when": "(true) && s.shape !== 'square'",
+    "opacityExpr": "m.hov ?? ((!s.disabled && !(!s.disabled && (ui.down || s.look === 'down')) && (ui.hover || s.look === 'hover')) ? 1 : 0)"
+   },
+   {
+    "name": "track_light_square",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": "ui.h / 2 - s.trackH / 2",
+     "w": "s.trackW",
+     "h": "s.trackH"
+    },
+    "radius": "{radius.segment}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.hover}"
+      }
+     }
+    ],
+    "when": "(true) && s.shape === 'square'",
+    "opacityExpr": "m.hov ?? ((!s.disabled && !(!s.disabled && (ui.down || s.look === 'down')) && (ui.hover || s.look === 'hover')) ? 1 : 0)"
+   },
+   {
+    "name": "track_sunk",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": "ui.h / 2 - s.trackH / 2",
+     "w": "s.trackW",
+     "h": "s.trackH"
+    },
+    "radius": "{radius.round}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.pressed}"
+      }
+     }
+    ],
+    "when": "(true) && s.shape !== 'square'",
+    "opacityExpr": "m.prs ?? ((!s.disabled && (ui.down || s.look === 'down')) ? 1 : 0)"
+   },
+   {
+    "name": "track_sunk_square",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": "ui.h / 2 - s.trackH / 2",
+     "w": "s.trackW",
+     "h": "s.trackH"
+    },
+    "radius": "{radius.segment}",
+    "effects": [
+     {
+      "type": "fill",
+      "linear": {
+       "angle": 180,
+       "stops": "{gradient.pressed}"
+      }
+     }
+    ],
+    "when": "(true) && s.shape === 'square'",
+    "opacityExpr": "m.prs ?? ((!s.disabled && (ui.down || s.look === 'down')) ? 1 : 0)"
+   },
+   {
+    "name": "thumb",
+    "shape": "rect",
+    "frame": {
+     "l": "s.pad + (s.trackW - s.trackH) * (m.sw ?? (s.on ? 1 : 0))",
+     "t": "ui.h / 2 - s.trackH / 2 + s.pad",
+     "w": "s.trackH - 2 * s.pad",
+     "h": "s.trackH - 2 * s.pad"
+    },
+    "radius": "{radius.round}",
+    "effects": [
+     "{shadow.thumb}",
+     {
+      "type": "fill",
+      "color": "{color.control.thumb}"
+     }
+    ],
+    "when": "(!s.on && !s.disabled) && s.shape !== 'square'"
+   },
+   {
+    "name": "thumb_square",
+    "shape": "rect",
+    "frame": {
+     "l": "s.pad + (s.trackW - s.trackH) * (m.sw ?? (s.on ? 1 : 0))",
+     "t": "ui.h / 2 - s.trackH / 2 + s.pad",
+     "w": "s.trackH - 2 * s.pad",
+     "h": "s.trackH - 2 * s.pad"
+    },
+    "radius": "{radius.segment}",
+    "effects": [
+     "{shadow.thumb}",
+     {
+      "type": "fill",
+      "color": "{color.control.thumb}"
+     }
+    ],
+    "when": "(!s.on && !s.disabled) && s.shape === 'square'"
+   },
+   {
+    "name": "thumb_on",
+    "shape": "rect",
+    "frame": {
+     "l": "s.pad + (s.trackW - s.trackH) * (m.sw ?? (s.on ? 1 : 0))",
+     "t": "ui.h / 2 - s.trackH / 2 + s.pad",
+     "w": "s.trackH - 2 * s.pad",
+     "h": "s.trackH - 2 * s.pad"
+    },
+    "radius": "{radius.round}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.text}"
+     }
+    ],
+    "when": "(s.on && !s.disabled) && s.shape !== 'square'"
+   },
+   {
+    "name": "thumb_on_square",
+    "shape": "rect",
+    "frame": {
+     "l": "s.pad + (s.trackW - s.trackH) * (m.sw ?? (s.on ? 1 : 0))",
+     "t": "ui.h / 2 - s.trackH / 2 + s.pad",
+     "w": "s.trackH - 2 * s.pad",
+     "h": "s.trackH - 2 * s.pad"
+    },
+    "radius": "{radius.segment}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.on.text}"
+     }
+    ],
+    "when": "(s.on && !s.disabled) && s.shape === 'square'"
+   },
+   {
+    "name": "thumb_off",
+    "shape": "rect",
+    "frame": {
+     "l": "s.pad + (s.trackW - s.trackH) * (m.sw ?? (s.on ? 1 : 0))",
+     "t": "ui.h / 2 - s.trackH / 2 + s.pad",
+     "w": "s.trackH - 2 * s.pad",
+     "h": "s.trackH - 2 * s.pad"
+    },
+    "radius": "{radius.round}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.text.disabled}"
+     }
+    ],
+    "when": "(s.disabled) && s.shape !== 'square'"
+   },
+   {
+    "name": "thumb_off_square",
+    "shape": "rect",
+    "frame": {
+     "l": "s.pad + (s.trackW - s.trackH) * (m.sw ?? (s.on ? 1 : 0))",
+     "t": "ui.h / 2 - s.trackH / 2 + s.pad",
+     "w": "s.trackH - 2 * s.pad",
+     "h": "s.trackH - 2 * s.pad"
+    },
+    "radius": "{radius.segment}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.text.disabled}"
+     }
+    ],
+    "when": "(s.disabled) && s.shape === 'square'"
+   },
+   {
+    "name": "track_ring",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": "ui.h / 2 - s.trackH / 2",
+     "w": "s.trackW",
+     "h": "s.trackH"
+    },
+    "radius": "{radius.round}",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.focus}",
+      "width": "{stroke.focus}",
+      "position": "outside"
+     }
+    ],
+    "when": "(!s.disabled && (ui.focusVisible || s.look === 'focus')) && s.shape !== 'square'"
+   },
+   {
+    "name": "track_ring_square",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": "ui.h / 2 - s.trackH / 2",
+     "w": "s.trackW",
+     "h": "s.trackH"
+    },
+    "radius": "{radius.segment}",
+    "effects": [
+     {
+      "type": "stroke",
+      "color": "{color.focus}",
+      "width": "{stroke.focus}",
+      "position": "outside"
+     }
+    ],
+    "when": "(!s.disabled && (ui.focusVisible || s.look === 'focus')) && s.shape === 'square'"
+   },
+   {
+    "name": "label",
+    "text": "s.label",
+    "frame": {
+     "l": "s.trackW + 8",
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "size": "{font.size.body}",
+    "font": "{font.family.label}",
+    "align": "left",
+    "colorExpr": "s.disabled ? s.inkOff : s.inkLabel"
+   }
+  ]
+ }
+}

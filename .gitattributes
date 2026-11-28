@@ -1,0 +1,2 @@
+# Text files are stored with LF in the repository, whatever the editor or core.autocrlf writes.
+* text=auto eol=lf

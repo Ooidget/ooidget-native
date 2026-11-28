@@ -1,0 +1,70 @@
+{
+ "about": "A panel section with its controls",
+ "folder": "Tonal gallery",
+ "widget": {
+  "extends": "tonal_panel_section",
+  "size": [
+   348,
+   150
+  ],
+  "state": {
+   "heading": "Crown fillet"
+  },
+  "children": [
+   {
+    "use": "tonal_number_field",
+    "frame": {
+     "l": 12,
+     "t": 32,
+     "r": 12,
+     "h": 24
+    },
+    "props": {
+     "label": "Radius",
+     "value": 1.2,
+     "unit": "mm"
+    }
+   },
+   {
+    "use": "tonal_number_field",
+    "frame": {
+     "l": 12,
+     "t": 62,
+     "r": 12,
+     "h": 24
+    },
+    "props": {
+     "label": "Depth",
+     "value": 4.5,
+     "unit": "mm",
+     "on": true
+    }
+   },
+   {
+    "use": "tonal_slider",
+    "frame": {
+     "l": 84,
+     "t": 92,
+     "r": 12,
+     "h": 24
+    },
+    "props": {
+     "value": 0.62
+    }
+   },
+   {
+    "use": "tonal_button",
+    "frame": {
+     "r": 12,
+     "b": 8,
+     "w": 100,
+     "h": 28
+    },
+    "props": {
+     "label": "Apply",
+     "primary": true
+    }
+   }
+  ]
+ }
+}

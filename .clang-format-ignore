@@ -1,0 +1,5 @@
+# Not formatted: vendored code, as its authors wrote it (NanoVG, nanosvg, stb, fontstash: zlib / MIT), and generated files
+compat/nanovg/*
+compat/nanosvg.h
+kit/*.inc
+fields/shaders/*.inc

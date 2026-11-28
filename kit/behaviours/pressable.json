@@ -1,0 +1,5 @@
+{
+ "about": "a behaviour unit: press it, activate on release inside, cancel off it. Its states are the runtime's: ui.down, ui.hover where there is a pointer. Raises activate and cancel; a press raised as press, a release after a drag as release",
+ "folder": "Behaviours",
+ "interaction": "() => {\n  let clicked = false\n  return {\n    press() { clicked = false },\n    click(s, ui) {\n      clicked = true\n      if (!s.disabled) return this.activate?.(s, ui)\n    },\n    release(s, ui) {\n      if (s.disabled || clicked) return\n      const inside = ui.px >= 0 && ui.py >= 0 && ui.px < ui.w && ui.py < ui.h\n      return inside ? this.activate?.(s, ui) : this.cancel?.(s, ui)\n    }\n  }\n}"
+}

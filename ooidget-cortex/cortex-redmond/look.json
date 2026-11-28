@@ -1,0 +1,104 @@
+{
+  "format": "org.ooidget.cortex.look-draft/0.1",
+  "id": "cortex-redmond",
+  "status": "experimental-not-certified",
+  "native": {
+    "definition": "native-definition.json.gz",
+    "runtime": "native-runtime.json.gz",
+    "toolkit": "Microsoft.WindowsAppSDK/1.6.250205002",
+    "drawCalls": [
+      "native-drawcalls-100.json.gz",
+      "native-drawcalls-200.json.gz"
+    ],
+    "probes": "native-button-probes.tar.gz"
+  },
+  "tokens": "../../kit/winui.tokens.json",
+  "implementation": "../../kit/winui.mjs",
+  "metrics": "metrics.json",
+  "thresholds": "thresholds.json",
+  "nucleusContract": "../docs/nucleus-contract.json",
+  "visualParameters": {
+    "textAntialias": "grayscale"
+  },
+  "roles": {
+    "checkbox": {
+      "component": "winui_check",
+      "status": "unverified"
+    },
+    "radio": {
+      "component": "winui_radio",
+      "status": "unverified"
+    },
+    "toggle": {
+      "component": "winui_toggle",
+      "status": "unverified"
+    },
+    "button": {
+      "component": "winui_button",
+      "status": "unverified"
+    },
+    "textbox": {
+      "component": "winui_textbox",
+      "status": "unverified"
+    },
+    "combo": {
+      "component": "winui_combo",
+      "status": "unverified"
+    },
+    "slider": {
+      "component": "winui_slider",
+      "status": "unverified"
+    },
+    "menu": {
+      "component": "winui_menu",
+      "status": "unverified"
+    },
+    "context-menu": {
+      "component": "winui_menu",
+      "status": "unverified"
+    },
+    "list-item": {
+      "component": "winui_list",
+      "status": "unverified"
+    },
+    "progress": {
+      "component": "winui_progress_bar",
+      "status": "unverified"
+    },
+    "tooltip": {
+      "component": "winui_tooltip",
+      "status": "unverified"
+    },
+    "scrollbar": {
+      "component": "winui_scroll",
+      "status": "unverified"
+    },
+    "titlebar": {
+      "component": "winui_titlebar",
+      "status": "unverified"
+    },
+    "caption-buttons": {
+      "component": "winui_titlebar",
+      "status": "unverified"
+    },
+    "tabs": {
+      "component": null,
+      "status": "missing",
+      "reason": "TabView is not equivalent to the existing SelectorBar or navigation item."
+    }
+  },
+  "fonts": {
+    "installedWindows": [
+      "Segoe UI Variable Text",
+      "Segoe UI Variable",
+      "Segoe UI"
+    ],
+    "substitutes": [
+      "Selawik",
+      "Noto Sans",
+      "Inter"
+    ],
+    "redistributeProprietaryAssets": false
+  },
+  "brushes": "brushes.json"
+}

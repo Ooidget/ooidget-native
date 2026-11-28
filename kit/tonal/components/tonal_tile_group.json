@@ -1,0 +1,60 @@
+{
+ "about": "A grid of icon tiles, one taken: a click or the arrows take one (Up and Down by a row). items: { icon, tip, disabled }; value: the index taken; cmd hands it to the app as { ...args, value }",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_segmented",
+  "size": [
+   134,
+   66
+  ],
+  "role": "radiogroup",
+  "state": {
+   "columns": 4,
+   "gap": "{space.hair}"
+  },
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "effects": [],
+    "when": "false"
+   }
+  ],
+  "children": [
+   {
+    "use": "tonal_tile",
+    "each": "items",
+    "frameItem": {
+     "l": "(s.index % Math.max(1, s.columns || s.items.length)) * (ui.w + s.gap) / Math.max(1, s.columns || s.items.length)",
+     "t": "Math.floor(s.index / Math.max(1, s.columns || s.items.length)) * (ui.h + s.gap) / Math.ceil(s.items.length / Math.max(1, s.columns || s.items.length))",
+     "w": "(ui.w + s.gap) / Math.max(1, s.columns || s.items.length) - s.gap",
+     "h": "(ui.h + s.gap) / Math.ceil(s.items.length / Math.max(1, s.columns || s.items.length)) - s.gap"
+    },
+    "bindItem": {
+     "label": "label",
+     "icon": "icon",
+     "on": "on",
+     "tip": "tip",
+     "disabled": "disabled"
+    },
+    "bind": {
+     "items": "items",
+     "value": "value",
+     "current": "current",
+     "multi": "multi",
+     "gap": "gap",
+     "inset": "inset",
+     "look": "look",
+     "groupDisabled": "disabled",
+     "columns": "columns"
+    }
+   }
+  ]
+ }
+}

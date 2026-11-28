@@ -1,0 +1,81 @@
+{
+ "about": "One of a few, side by side in a track: a click or the arrows take one at once (Home, End the ends). columns: in rows of that many (0: one row), Up and Down by a row. items: { label | icon, tip, disabled }; value: the index taken; cmd hands it to the app as { ...args, value }",
+ "folder": "Tonal",
+ "widget": {
+  "size": [
+   192,
+   "{density.control}"
+  ],
+  "role": "radiogroup",
+  "label": "s.label",
+  "state": {
+   "label": "",
+   "items": [],
+   "value": 0,
+   "current": -1,
+   "multi": false,
+   "gap": 0,
+   "inset": 2,
+   "look": "",
+   "disabled": false,
+   "cmd": "",
+   "args": {},
+   "columns": 0
+  },
+  "behaviours": [
+   {
+    "use": "focusable"
+   }
+  ],
+  "interaction": "(() => { const n = s => s.items.length; const cols = s => Math.max(1, s.columns || n(s)); const at = (s, ui) => { const c = cols(s), r = Math.ceil(n(s) / c), x = Math.max(0, Math.min(c - 1, Math.floor((ui.px + s.gap / 2) / ((ui.w + s.gap) / c)))), y = Math.max(0, Math.min(r - 1, Math.floor((ui.py + s.gap / 2) / ((ui.h + s.gap) / r)))); return Math.min(n(s) - 1, y * c + x) }; const send = (s, p, i) => s.cmd ? Object.assign(p, { $cmd: s.cmd, $args: Object.assign({}, s.args, s.multi ? { index: i, on: !!p.items[i].on } : { value: i }) }) : p; const choose = (s, i) => { if (i < 0 || i >= n(s) || s.items[i].disabled) return; if (s.multi) return send(s, { items: s.items.map((it, k) => k === i ? Object.assign({}, it, { on: !it.on }) : it) }, i); if (i === s.value) return; return send(s, { value: i, current: -1, items: s.items.map((it, k) => Object.assign({}, it, { on: k === i })) }, i) }; const from = s => s.multi ? (s.current >= 0 ? s.current : 0) : s.value; const step = (s, d) => { const l = n(s); for (let i = from(s) + d, c = 0; c < l; i += d, ++c) { const j = (i + l) % l; if (!s.items[j].disabled) return j } return from(s) }; return { click(s, ui) { if (!s.disabled && n(s)) return choose(s, at(s, ui)) }, key(s, k) { if (s.disabled || !n(s)) return; const name = k.key ?? k; const row = s.columns > 0 ? s.columns : 1, to = name === 'ArrowRight' ? step(s, 1) : name === 'ArrowLeft' ? step(s, -1) : name === 'ArrowDown' ? (row > 1 ? (from(s) + row < n(s) ? from(s) + row : from(s)) : step(s, 1)) : name === 'ArrowUp' ? (row > 1 ? (from(s) - row >= 0 ? from(s) - row : from(s)) : step(s, -1)) : name === 'Home' ? 0 : name === 'End' ? n(s) - 1 : -1; if (to >= 0) return s.multi ? { current: to } : Object.assign(choose(s, to) || {}, { current: to }); if (s.multi && (name === 'Enter' || name === ' ')) return choose(s, from(s)) }, blur(s) { if (s.current >= 0) return { current: -1 } } } })()",
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "radius": "{radius.control}",
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.surface.field}"
+     }
+    ]
+   }
+  ],
+  "children": [
+   {
+    "use": "tonal_segment",
+    "each": "items",
+    "frameItem": {
+     "l": "(s.index % Math.max(1, s.columns || s.items.length)) * (ui.w + s.gap) / Math.max(1, s.columns || s.items.length)",
+     "t": "Math.floor(s.index / Math.max(1, s.columns || s.items.length)) * (ui.h + s.gap) / Math.ceil(s.items.length / Math.max(1, s.columns || s.items.length))",
+     "w": "(ui.w + s.gap) / Math.max(1, s.columns || s.items.length) - s.gap",
+     "h": "(ui.h + s.gap) / Math.ceil(s.items.length / Math.max(1, s.columns || s.items.length)) - s.gap"
+    },
+    "bindItem": {
+     "label": "label",
+     "icon": "icon",
+     "on": "on",
+     "tip": "tip",
+     "disabled": "disabled"
+    },
+    "bind": {
+     "items": "items",
+     "value": "value",
+     "current": "current",
+     "multi": "multi",
+     "gap": "gap",
+     "inset": "inset",
+     "look": "look",
+     "groupDisabled": "disabled",
+     "columns": "columns"
+    }
+   }
+  ]
+ }
+}

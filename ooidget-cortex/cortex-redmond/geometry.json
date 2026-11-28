@@ -1,0 +1,13 @@
+{
+  "sourceSha256": "fc92fb42f412ed11bce63e697d84ca15ca8ff30e23813983406302f26713bc3f",
+  "values": {
+    "check.padding": [
+      8.0,
+      5.0,
+      0.0,
+      0.0
+    ],
+    "check.height": 32.0,
+    "check.stroke": 1.0
+  }
+}

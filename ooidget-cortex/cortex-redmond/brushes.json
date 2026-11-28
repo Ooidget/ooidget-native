@@ -1,0 +1,145 @@
+{
+  "sourceSha256": "fc92fb42f412ed11bce63e697d84ca15ca8ff30e23813983406302f26713bc3f",
+  "backgroundSizing": {
+    "control": "InnerBorderEdge",
+    "accent": "OuterBorderEdge"
+  },
+  "themes": {
+    "light": {
+      "control": {
+        "resource": "ControlElevationBorderBrush",
+        "start": [
+          0.0,
+          0.0
+        ],
+        "end": [
+          0.0,
+          3.0
+        ],
+        "reverseY": true,
+        "stops": [
+          {
+            "offset": 0.33,
+            "color": "#00000029"
+          },
+          {
+            "offset": 1.0,
+            "color": "#0000000f"
+          }
+        ]
+      },
+      "accent": {
+        "resource": "AccentControlElevationBorderBrush",
+        "start": [
+          0.0,
+          0.0
+        ],
+        "end": [
+          0.0,
+          3.0
+        ],
+        "reverseY": true,
+        "stops": [
+          {
+            "offset": 0.33,
+            "color": "#00000066"
+          },
+          {
+            "offset": 1.0,
+            "color": "#ffffff14"
+          }
+        ]
+      },
+      "input": {
+        "resource": "TextControlElevationBorderBrush",
+        "start": [
+          0.0,
+          0.0
+        ],
+        "end": [
+          0.0,
+          2.0
+        ],
+        "reverseY": true,
+        "stops": [
+          {
+            "offset": 0.5,
+            "color": "#00000072"
+          },
+          {
+            "offset": 1.0,
+            "color": "#0000000f"
+          }
+        ]
+      }
+    },
+    "dark": {
+      "control": {
+        "resource": "ControlElevationBorderBrush",
+        "start": [
+          0.0,
+          0.0
+        ],
+        "end": [
+          0.0,
+          3.0
+        ],
+        "reverseY": false,
+        "stops": [
+          {
+            "offset": 0.33,
+            "color": "#ffffff18"
+          },
+          {
+            "offset": 1.0,
+            "color": "#ffffff12"
+          }
+        ]
+      },
+      "accent": {
+        "resource": "AccentControlElevationBorderBrush",
+        "start": [
+          0.0,
+          0.0
+        ],
+        "end": [
+          0.0,
+          3.0
+        ],
+        "reverseY": true,
+        "stops": [
+          {
+            "offset": 0.33,
+            "color": "#00000023"
+          },
+          {
+            "offset": 1.0,
+            "color": "#ffffff14"
+          }
+        ]
+      },
+      "input": {
+        "resource": "TextControlElevationBorderBrush",
+        "start": [
+          0.0,
+          0.0
+        ],
+        "end": [
+          0.0,
+          2.0
+        ],
+        "reverseY": true,
+        "stops": [
+          {
+            "offset": 0.5,
+            "color": "#ffffff8b"
+          },
+          {
+            "offset": 1.0,
+            "color": "#ffffff12"
+          }
+        ]
+      }
+    }
+  }
+}

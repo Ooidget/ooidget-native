@@ -1,0 +1,60 @@
+{
+ "about": "Several on at once, side by side: square segments, the ones on lit solid, the rest veiled; a click turns one on or off, the arrows move and Enter or Space turn it. items: { label | icon, on, tip, disabled }; cmd hands each turn to the app as { ...args, index, on }",
+ "folder": "Tonal",
+ "widget": {
+  "extends": "tonal_segmented",
+  "role": "group",
+  "size": [
+   126,
+   "{density.control}"
+  ],
+  "state": {
+   "multi": true,
+   "gap": "{space.hair}"
+  },
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "effects": [],
+    "when": "false"
+   }
+  ],
+  "children": [
+   {
+    "use": "tonal_toggle_segment",
+    "each": "items",
+    "frameItem": {
+     "l": "(s.index % Math.max(1, s.columns || s.items.length)) * (ui.w + s.gap) / Math.max(1, s.columns || s.items.length)",
+     "t": "Math.floor(s.index / Math.max(1, s.columns || s.items.length)) * (ui.h + s.gap) / Math.ceil(s.items.length / Math.max(1, s.columns || s.items.length))",
+     "w": "(ui.w + s.gap) / Math.max(1, s.columns || s.items.length) - s.gap",
+     "h": "(ui.h + s.gap) / Math.ceil(s.items.length / Math.max(1, s.columns || s.items.length)) - s.gap"
+    },
+    "bindItem": {
+     "label": "label",
+     "icon": "icon",
+     "on": "on",
+     "tip": "tip",
+     "disabled": "disabled"
+    },
+    "bind": {
+     "items": "items",
+     "value": "value",
+     "current": "current",
+     "multi": "multi",
+     "gap": "gap",
+     "inset": "inset",
+     "look": "look",
+     "groupDisabled": "disabled",
+     "columns": "columns"
+    }
+   }
+  ]
+ }
+}

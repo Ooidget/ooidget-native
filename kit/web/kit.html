@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chrome kit</title>
+<style>
+  html, body { margin: 0; background: #151418; }
+  #stage { position: absolute; left: 0; top: 0; background: #151418; }
+  #stage svg { display: block; }
+</style>
+</head>
+<body>
+<!-- One kit component drawn by the web runtime, as kit/webparity.mjs screenshots it: window.show({ component, w, h,
+     state, px, py }) - its state patched, fitted to w x h, the pointer at (px, py) when given -->
+<div id="stage"></div>
+<script type="module">
+  import { mountWidget } from '/ooidget-web/src/ooidget.js'
+  const font = new FontFace('Inter', 'url(/ooidget-native/kit/fonts/InterVariable.ttf)', { weight: '100 900' }); document.fonts.add(font); await font.load()
+  const bundle = await (await fetch('/ooidget-native/kit/chrome.kit.json')).json()
+  const winui = await (await fetch('/ooidget-native/kit/winui.kit.json')).json(); Object.assign(bundle.components, winui.components)
+  let current = null
+  window.show = async ({ component, w, h, state = {}, px = -1, py = -1, page = '#151418' }) => {
+    const el = document.getElementById('stage'); current?.destroy?.(); el.innerHTML = ''; el.style.background = page
+    el.style.width = w + 'px'; el.style.height = h + 'px'
+    current = mountWidget(el, bundle, component, { scale: 1, state, fit: true })
+    await document.fonts.ready; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    if (state.selectAll) {   // (a text field: clicked, all of it selected - as the native tests do)
+      const sv = el.querySelector('svg'), b = sv.getBoundingClientRect(), at = { clientX: b.left + w / 2, clientY: b.top + h / 2, bubbles: true, pointerType: 'mouse', button: 0 }
+      sv.dispatchEvent(new PointerEvent('pointermove', at)); sv.dispatchEvent(new PointerEvent('pointerdown', at)); sv.dispatchEvent(new PointerEvent('pointerup', at))
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+      sv.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true }))
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    }
+    if (px >= 0) {
+      el.querySelector('svg').dispatchEvent(new PointerEvent('pointermove', { clientX: px, clientY: py, bubbles: true, pointerType: 'mouse' }))
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+    }
+    return true
+  }
+  window.ready = true
+</script>
+</body>
+</html>

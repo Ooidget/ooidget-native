@@ -1,0 +1,26 @@
+# ooidget_fields: procedural fields, as the Ooidget Component Format's "Procedural fields" section defines them - the field model
+# and its registry, the CPU reference, the compiler of author fields (ECMAScript's field subset to GLSL and WGSL), a description
+# as one shader, and the GPU library's GLSL (shaders/Fields.inc). No GPU here: a program registers one (fields::setGpuEvaluator -
+# The baker's Vulkan). Built once, by whichever comes first: core, or the baker (which needs it before its renderer).
+cmake_minimum_required(VERSION 3.22)
+if(NOT TARGET nlohmann_json::nlohmann_json)
+    include(FetchContent)
+    FetchContent_Declare(nlohmann_json GIT_REPOSITORY https://github.com/nlohmann/json.git GIT_TAG v3.11.3 GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(nlohmann_json)
+endif()
+if(NOT OOIDGET_LIBRARY_KIND)   # (ooidget-native's: OBJECT when shared, its code in libooidget-ui)
+    set(OOIDGET_LIBRARY_KIND STATIC)
+endif()
+add_library(ooidget_fields ${OOIDGET_LIBRARY_KIND} Fields.cpp FieldCode.cpp FieldShader.cpp)
+target_include_directories(ooidget_fields PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_features(ooidget_fields PUBLIC cxx_std_20)
+target_link_libraries(ooidget_fields PUBLIC nlohmann_json::nlohmann_json)
+# (the GPU library as a C++ string - FieldsInc.h - made again when it changes)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/Fields.inc")
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/shaders/Fields.inc" _fields_inc)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/gen/FieldsInc.h" "#pragma once\nstatic const char* const kFieldsInc = R\"FIELDS(${_fields_inc})FIELDS\";\n")
+target_include_directories(ooidget_fields PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/gen")
+if(MSVC)
+    target_compile_options(ooidget_fields PRIVATE /W4 /utf-8)
+endif()
+set(OOIDGET_FIELDS_TEST_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/tests/Fields_test.cpp" CACHE INTERNAL "")
