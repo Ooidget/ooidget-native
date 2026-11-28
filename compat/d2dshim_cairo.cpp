@@ -43,8 +43,9 @@
 #include <unordered_map>
 #include <utility>
 #include <sys/stat.h>
-// nanosvg, vendored: its functions hidden - a shared libooidget-ui exports none of them (an app may have its own). The C
-// headers it includes first, so that only its own declarations are hidden.
+// nanosvg, vendored: its functions hidden - a shared libooidget-ui exports none of them (an app may have its own).
+// Include its dependencies first so only NanoSVG's declarations are hidden.
+#include "RenderValues.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

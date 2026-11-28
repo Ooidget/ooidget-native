@@ -11,8 +11,10 @@
 #include <algorithm>
 #include <cmath>
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <functional>
+#include <utility>
 #ifdef __linux__
 #include <fontconfig/fontconfig.h>
 #endif
@@ -351,6 +353,52 @@ TEST_CASE("Canvas text: the first paint of hundreds of emoji at several sizes, t
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
     WARN("960 emoji (320 at three sizes), first paint: " << ms << " ms");
 }
+
+#ifndef _WIN32
+TEST_CASE("Canvas SVG parses CSS colours and composes paint alpha", "[canvas][svg][hex-alpha]")
+{
+    Canvas c;
+    REQUIRE(c.initialiseOffscreen(110, 10, 96));
+    const auto doc = R"SVG(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 10">
+        <defs>
+            <linearGradient id="alpha">
+                <stop offset="0" stop-color="#0008" stop-opacity="0.5"/>
+                <stop offset="1" stop-color="#0008" stop-opacity="0.5"/>
+            </linearGradient>
+            <linearGradient id="default">
+                <stop offset="0"/>
+                <stop offset="1"/>
+            </linearGradient>
+        </defs>
+        <rect width="10" height="10" fill=" #0000000a "/>
+        <rect x="10" width="10" height="10" fill="#48c8"/>
+        <rect x="20" width="10" height="10" fill-opacity="0.5" fill="#0008" opacity="0.5"/>
+        <path d="M35,0 V10" fill="none" stroke="#0008" stroke-opacity="0.5" stroke-width="6"/>
+        <rect x="40" width="10" height="10" fill="url(#alpha)"/>
+        <rect x="50" width="10" height="10" fill="transparent"/>
+        <rect x="60" width="10" height="10" fill="rgba(255, 0, 0, 0.5)"/>
+        <rect x="70" width="10" height="10" fill="#12345"/>
+        <rect x="80" width="10" height="10" fill="#1234567"/>
+        <rect x="90" width="10" height="10"/>
+        <rect x="100" width="10" height="10" fill="url(#default)"/>
+    </svg>)SVG";
+    const Shot s = shoot(c, 110, 10, [&](Canvas& c) {
+        c.fill({ 0, 0, 110, 10 }, 0xffffff, 1);
+        c.svg({ 0, 0, 110, 10 }, L"svg-colour-alpha", doc, 110, 10);
+    });
+    for (const auto [x, expected] :
+         { std::pair{ 5u, 0xf5f5f5u }, std::pair{ 15u, 0x9bc0e4u }, std::pair{ 25u, 0xddddddu }, std::pair{ 35u, 0xbbbbbbu }, std::pair{ 45u, 0xbbbbbbu }, std::pair{ 65u, 0xff7f7fu } }) {
+        const uint32_t pixel = s.at(x, 5);
+        CAPTURE(x, pixel, expected);
+        for (const int shift : { 0, 8, 16 }) CHECK(std::abs(int((pixel >> shift) & 255) - int((expected >> shift) & 255)) <= 1);
+    }
+    CHECK(s.at(55, 5) == 0xffffff);   // transparent leaves the background untouched
+    CHECK(s.at(75, 5) == 0x808080);   // malformed hex cannot be read as a valid prefix
+    CHECK(s.at(85, 5) == 0x808080);
+    CHECK(s.at(95, 5) == 0);   // the default fill and stop colours must be fully opaque
+    CHECK(s.at(105, 5) == 0);
+}
+#endif
 
 // An SVG's <image> (Linux's renderer: nanosvg and cairo): a data: URL's PNG drawn in its box under the transform it is
 // in, at its opacity - how an app's own raster icon (an .icns' or a PNG's picture: the desktop kit's ownIcon) is drawn

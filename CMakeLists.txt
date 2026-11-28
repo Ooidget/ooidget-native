@@ -169,6 +169,9 @@ if(NOT TARGET ooidget_glyphink)
     add_subdirectory("${OOIDGET_CORE_DIR}" "${CMAKE_BINARY_DIR}/ooidget-core")
 endif()
 target_link_libraries(ooidget_canvas PUBLIC ooidget_glyphink)
+if(NOT WIN32)   # (Windows does not compile NanoSVG, which uses the core's header-only colour parser)
+    target_link_libraries(ooidget_canvas PRIVATE nlohmann_json::nlohmann_json)
+endif()
 # An app's resources: ooidget_ui_resources(<target> <file.rc>) - the .rc compiled on Windows; elsewhere its ICON and RCDATA
 # files built in as data (an assembler .incbin each), found by FindResourceW as on Windows.
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/OoidgetResources.cmake")
