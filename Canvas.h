@@ -22,10 +22,12 @@
 
 #include <memory>
 
+namespace ooidget { class FontOutlines; }
 namespace ooidget::render3d { struct Rig; }
 namespace ooidget_ui::skf {
 struct Frame;
 struct Font;
+struct FileTypeface;
 }   // (CanvasSkia.h: the frame drawn by Skia, and a font it draws text in)   // (the renderer's lights: a baked part relit by them)
 
 // Small vector drawing library. No JUCE types or platform-independent GUI framework.
@@ -142,6 +144,12 @@ public:
     void fontAxes(std::vector<std::pair<std::string, float>> a) { axesOverride = std::move(a); }
     // A font file (.ttf/.otf) added to the faces text can name; true once it is there.
     bool addFontFile(const std::wstring& path);
+    // A Canvas-local family for a single-face file. The face's style and weight range come from the file;
+    // upright faces are preferred when present, then the closest weight. Replaces the same style and weight range.
+    // Explicit axes can affect Skia drawing without affecting layout or cap height. On macOS, alias drawing ignores
+    // explicit axes and stretch to match layout.
+    // May be called before initialising the Canvas. False leaves the family unchanged.
+    bool addFontFile(const std::wstring& path, const std::wstring& alias);
     // The current face's line at a size (its baseline below the line's top, the line's height) and its cap height, DIPs.
     struct LineMetrics { float baseline = 0, height = 0, cap = 0, central = 0; };   // (central: the baseline below the face's middle - (ascent - descent) / 2, SVG's dominant-baseline central)
     LineMetrics lineMetrics(float size, bool bold = false);
@@ -514,6 +522,25 @@ protected:
     int weightOverride = 0, stretchOverride = 0;
     std::vector<std::pair<std::string, float>> axesOverride;
     std::vector<std::wstring> fontFiles;   // (added by addFontFile: loaded with the built-in faces)
+    struct FontAlias {
+        Microsoft::WRL::ComPtr<IDWriteFontCollection1> collection;
+        std::wstring family, path;
+        DWRITE_FONT_STYLE style = DWRITE_FONT_STYLE_NORMAL;
+        int minWeight = 0, maxWeight = 0;
+        std::shared_ptr<ooidget::FontOutlines> outlines;
+        std::shared_ptr<skf::FileTypeface> skia;
+        bool identifyFace();
+        bool readTraits(const std::vector<unsigned char>& bytes);
+        bool sameStyle(const FontAlias&) const;
+        int nearestWeight(int weight) const;
+    };
+    std::unordered_map<std::wstring, std::vector<FontAlias>> fontAliases;
+    bool ensureTextFactory();
+    bool ensureFontLoader(IDWriteFactory5*);
+    bool loadFontAlias(FontAlias&);
+    int fontWeight(bool bold) const;
+    const FontAlias* fontAlias(const std::wstring& name, int weight) const;
+    const FontAlias* selectedAlias(int weight) const;
     std::wstring familyOverride;
     // Laid-out text reused across frames. Text that fits its box is keyed without the box's width (a name shown whole
     // is laid out once, however its region is zoomed); trimmed text by the width in 2 px steps. Entries unused for a

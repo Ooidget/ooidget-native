@@ -66,7 +66,7 @@ elseif(UNIX)
     endif()
     target_sources(ooidget_canvas PRIVATE compat/d2dshim_cairo.cpp)
     target_include_directories(ooidget_canvas PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/compat/win32")
-    target_link_libraries(ooidget_canvas PUBLIC PkgConfig::OOIDGET_UI_LINUX ooidget_harfbuzz)
+    target_link_libraries(ooidget_canvas PUBLIC PkgConfig::OOIDGET_UI_LINUX)
     # Wayland's client library, 1.23 or newer (wl_proxy_get_display: win32ui_wayland.cpp): found first, as the GPU path below
     # takes its copy too - a program links one wayland-client, never an older system one beside it. An older host (Ubuntu
     # 24.04: 1.22) points PKG_CONFIG_PATH at a newer build's pkgconfig directory.
@@ -168,7 +168,7 @@ if(NOT TARGET ooidget_glyphink)
     set(OOIDGET_CORE_TESTS ${PROJECT_IS_TOP_LEVEL} CACHE BOOL "" FORCE)   # (built on its own: the core's tests with its own)
     add_subdirectory("${OOIDGET_CORE_DIR}" "${CMAKE_BINARY_DIR}/ooidget-core")
 endif()
-target_link_libraries(ooidget_canvas PUBLIC ooidget_glyphink)
+target_link_libraries(ooidget_canvas PUBLIC ooidget_glyphink PRIVATE ooidget_harfbuzz)
 if(NOT WIN32)   # (Windows does not compile NanoSVG, which uses the core's header-only colour parser)
     target_link_libraries(ooidget_canvas PRIVATE nlohmann_json::nlohmann_json)
 endif()

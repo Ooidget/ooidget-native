@@ -4,6 +4,7 @@
 // as the parity tests run Chrome. The Canvas keeps its own state (transforms, clips, text formats) and hands each drawing
 // here; without it (CanvasSkiaNone.cpp) the Canvas draws with Direct2D as before.
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -72,6 +73,9 @@ void imagePart(Frame*, const uint32_t* px, int w, int h, float sx, float sy, flo
 // a rect filled with a tile repeated (size x size pixels, scale DIPs a pixel), anchored at (ax, ay)
 void pattern(Frame*, const uint32_t* px, int size, float x, float y, float w, float h, float ax, float ay, float scale, float alpha);
 
+// A privately loaded face for an alias, independent of the frame renderer's shared family cache.
+struct FileTypeface;
+std::shared_ptr<FileTypeface> loadFileTypeface(const void* bytes, size_t size);
 // a font (a family name, a file added, its weight, width and variation axes) and a line of text on a baseline at (x, y)
 struct Font {
     std::wstring family;
@@ -79,6 +83,7 @@ struct Font {
     int stretch = 5;
     std::vector<std::pair<std::string, float>> axes;
     float size = 12;
+    const FileTypeface* fileTypeface = nullptr;
 };
 void addFontFile(const std::wstring& path);
 void addFontData(const void* bytes, size_t size, const std::vector<std::wstring>& aliases = {});   // (aliases: other names it answers to)

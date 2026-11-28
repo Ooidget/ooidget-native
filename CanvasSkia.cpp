@@ -67,6 +67,11 @@ struct Frame {
     std::vector<Recording> recording;
 };
 
+struct FileTypeface {
+    sk_sp<SkTypeface> base;
+    mutable std::map<std::string, sk_sp<SkTypeface>> variations;
+};
+
 bool available() { return true; }
 
 namespace {
@@ -178,39 +183,27 @@ void remember(sk_sp<SkTypeface> tf, const std::vector<std::wstring>& aliases = {
     std::lock_guard<std::mutex> g(fontLock);
     added()[w] = std::move(tf);
 }
-// a CSS weight 100..900, width 1..9 (5 normal) and axes as a typeface: an added file's variable face set on its axes, else
-// the system's family matched by style
-sk_sp<SkTypeface> typefaceOf(const Font& f)
+// The system's fonts already select instances by style. Only the app's own faces are varied by the caller.
+std::pair<sk_sp<SkTypeface>, bool> baseTypeface(const Font& f)
 {
-    static std::map<std::string, sk_sp<SkTypeface>> made;
-    static std::mutex lock;
-    std::string key = utf8(f.family) + "|" + std::to_string(f.weight) + "|" + std::to_string(f.stretch);
-    for (const auto& [t, v] : f.axes) key += "|" + t + "=" + std::to_string(v);
-    {
-        std::lock_guard<std::mutex> g(lock);
-        if (auto it = made.find(key); it != made.end()) return it->second;
-    }
+    if (f.fileTypeface) return { f.fileTypeface->base, true };
     sk_sp<SkTypeface> base;
-    bool own = false;
     {
         std::lock_guard<std::mutex> g(fontLock);
-        if (auto it = added().find(f.family); it != added().end()) {
-            base = it->second;
-            own = true;
-        }
+        if (auto it = added().find(f.family); it != added().end()) return { it->second, true };
     }
     const SkFontStyle style(f.weight > 0 ? f.weight : 400, f.stretch > 0 ? f.stretch : 5, SkFontStyle::kUpright_Slant);
-    if (!base) base = fontMgr()->matchFamilyStyle(utf8(f.family).c_str(), style);
-    if (!base) {
+    if (auto match = fontMgr()->matchFamilyStyle(utf8(f.family).c_str(), style)) return { std::move(match), false };
+    {
         std::lock_guard<std::mutex> g(fontLock);
-        if (auto it = added().find(fallbackFamily()); it != added().end()) {
-            base = it->second;
-            own = true;
-        }
+        if (auto it = added().find(fallbackFamily()); it != added().end()) return { it->second, true };
     }
-    if (!base) base = fontMgr()->matchFamilyStyle("Segoe UI", style);
+    base = fontMgr()->matchFamilyStyle("Segoe UI", style);
     if (!base) base = fontMgr()->legacyMakeTypeface(nullptr, style);
-    // (a variable face: its weight, its width and the axes written, on its axes)
+    return { std::move(base), false };
+}
+std::vector<SkFontArguments::VariationPosition::Coordinate> fontCoordinates(const Font& f)
+{
     std::vector<SkFontArguments::VariationPosition::Coordinate> co;
     co.push_back({ SkSetFourByteTag('w', 'g', 'h', 't'), (float)(f.weight > 0 ? f.weight : 400) });
     static const float widths[] = { 100, 50, 62.5f, 75, 87.5f, 100, 112.5f, 125, 150, 200 };
@@ -226,26 +219,39 @@ sk_sp<SkTypeface> typefaceOf(const Font& f)
                 }
             if (!set) co.push_back({ tag, v });
         }
-    sk_sp<SkTypeface> tf = base;
-    // (set on its axes only a face of the program's own - Inter, a file added; a system face is the instance DirectWrite
-    // names, as Chrome draws it: "Segoe UI Variable Text" set to another optical size was narrower than Chrome's)
-    if (own && base && base->getVariationDesignPosition({}) > 0) {
-        // (its optical size the face's default unless written - the runtime's font-optical-sizing: none; CoreText's
-        // typefaces would follow the point size)
-        const SkFourByteTag opsz = SkSetFourByteTag('o', 'p', 's', 'z');
-        if (std::none_of(co.begin(), co.end(), [&](const auto& c) { return c.axis == opsz; })) {
-            std::vector<SkFontParameters::Variation::Axis> axes(std::max(0, base->getVariationDesignParameters({})));
-            base->getVariationDesignParameters(axes);
-            for (const auto& a : axes)
-                if (a.tag == opsz) co.push_back({ opsz, a.def });
-        }
-        SkFontArguments args;
-        args.setVariationDesignPosition({ co.data(), (int)co.size() });
-        if (auto v = base->makeClone(args)) tf = v;
+    return co;
+}
+sk_sp<SkTypeface> varyTypeface(const SkTypeface& base, const Font& f)
+{
+    auto co = fontCoordinates(f);
+    // Keep the face's optical size unless explicitly set (CSS font-optical-sizing: none).
+    const SkFourByteTag opsz = SkSetFourByteTag('o', 'p', 's', 'z');
+    if (std::none_of(co.begin(), co.end(), [&](const auto& c) { return c.axis == opsz; })) {
+        std::vector<SkFontParameters::Variation::Axis> axes(std::max(0, base.getVariationDesignParameters({})));
+        base.getVariationDesignParameters(axes);
+        for (const auto& a : axes)
+            if (a.tag == opsz) co.push_back({ opsz, a.def });
     }
+    SkFontArguments args;
+    args.setVariationDesignPosition({ co.data(), (int)co.size() });
+    return base.makeClone(args);
+}
+sk_sp<SkTypeface> typefaceOf(const Font& f)
+{
+    static std::map<std::string, sk_sp<SkTypeface>> made;
+    static std::mutex lock;
+    auto& cache = f.fileTypeface ? f.fileTypeface->variations : made;
+    std::string key = utf8(f.family) + "|" + std::to_string(f.weight) + "|" + std::to_string(f.stretch);
+    for (const auto& [t, v] : f.axes) key += "|" + t + "=" + std::to_string(v);
+    {
+        std::lock_guard<std::mutex> g(lock);
+        if (auto it = cache.find(key); it != cache.end()) return it->second;
+    }
+    auto [base, own] = baseTypeface(f);
+    if (own && base && base->getVariationDesignPosition({}) > 0)
+        if (auto varied = varyTypeface(*base, f)) base = std::move(varied);
     std::lock_guard<std::mutex> g(lock);
-    made[key] = tf;
-    return tf;
+    return cache.emplace(std::move(key), std::move(base)).first->second;
 }
 SkFont fontOf(const Font& f, bool lcd)
 {
@@ -296,9 +302,10 @@ sk_sp<SkTextBlob> shaped(const Font& f, std::wstring_view s, bool lcd, float* wi
     thread_local std::unordered_map<std::wstring, Shaped> cache;
     thread_local uint64_t tick = 0;
     std::wstring key;
-    key.reserve(f.family.size() + s.size() + 48);
-    wchar_t head[64];
-    swprintf(head, 64, L"|%d|%d|%.3f|%d|", f.weight, f.stretch, f.size, lcd ? 1 : 0);
+    key.reserve(f.family.size() + s.size() + 56);
+    wchar_t head[80];
+    const unsigned faceId = f.fileTypeface ? f.fileTypeface->base->uniqueID() : 0;
+    swprintf(head, 80, L"|%u|%d|%d|%.3f|%d|", faceId, f.weight, f.stretch, f.size, lcd ? 1 : 0);
     key += f.family;
     key += head;
     for (const auto& [t, v] : f.axes) {
@@ -669,11 +676,12 @@ void pattern(Frame* f, const uint32_t* px, int size, float x, float y, float w, 
     p.setShader(im->makeShader(SkTileMode::kRepeat, SkTileMode::kRepeat, SkSamplingOptions(SkFilterMode::kLinear), &lm));
     f->cur->drawRect(SkRect::MakeXYWH(x, y, w, h), p);
 }
-void addFontFile(const std::wstring& path)
+std::shared_ptr<FileTypeface> loadFileTypeface(const void* bytes, size_t size)
 {
-    std::string u = utf8(path);
-    remember(fontMgr()->makeFromFile(u.c_str(), 0));
+    if (auto face = fontMgr()->makeFromData(SkData::MakeWithCopy(bytes, size), 0)) return std::make_shared<FileTypeface>(FileTypeface{ std::move(face), {} });
+    return {};
 }
+void addFontFile(const std::wstring& path) { remember(fontMgr()->makeFromFile(utf8(path).c_str(), 0)); }
 void defaultFamily(const std::wstring& family)
 {
     std::lock_guard<std::mutex> g(fontLock);

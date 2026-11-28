@@ -8,6 +8,8 @@
 #include "GlyphInk.h"
 #include "TextDefaults.h"
 #include "Trace.h"
+#include <hb.h>
+#include <hb-ot.h>
 #include <chrono>
 #include <filesystem>
 #include <cstdio>
@@ -15,6 +17,7 @@
 #include <set>
 #include <deque>
 #include <thread>
+#include <tuple>
 #include <condition_variable>
 #include <mutex>
 #include <intrin.h>
@@ -83,6 +86,16 @@ std::string utf8Name(const std::wstring& family)
     const int n = WideCharToMultiByte(CP_UTF8, 0, family.c_str(), (int)family.size(), u8, sizeof u8, nullptr, nullptr);
     return n > 0 ? std::string(u8, n) : std::string();
 }
+std::vector<unsigned char> readFontBytes(const std::wstring& path)
+{
+    const std::unique_ptr<FILE, decltype(&fclose)> file(_wfopen(path.c_str(), L"rb"), fclose);
+    if (!file) return {};
+    std::vector<unsigned char> bytes;
+    unsigned char buf[65536];
+    size_t got;
+    while ((got = fread(buf, 1, sizeof buf, file.get())) > 0) bytes.insert(bytes.end(), buf, buf + got);
+    return ferror(file.get()) ? std::vector<unsigned char>() : std::move(bytes);
+}
 }
 bool Canvas::initialise(HWND hwnd)
 {
@@ -90,14 +103,16 @@ bool Canvas::initialise(HWND hwnd)
     // (OOIDGET_UI_SOFTWARE=1: drawn on the CPU from the start (WARP) - no graphics card, nothing compiled for one: a window
     //  whose pictures are baked shows at once whatever the GPU, and leaves it to others)
     if (const char* s = std::getenv("OOIDGET_UI_SOFTWARE"); s && *s && *s != '0') software = true;
-    return SUCCEEDED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, factory.GetAddressOf())) &&
-           SUCCEEDED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory), reinterpret_cast<IUnknown**>(fonts.GetAddressOf()))) && (loadFonts(), true) && createTarget();
+    return SUCCEEDED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, factory.GetAddressOf())) && initialiseText() && createTarget();
 }
-bool Canvas::initialiseText()
-{ return SUCCEEDED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory), reinterpret_cast<IUnknown**>(fonts.GetAddressOf()))) && (loadFonts(), true); }
+bool Canvas::ensureTextFactory() { return fonts || SUCCEEDED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory), reinterpret_cast<IUnknown**>(fonts.GetAddressOf()))); }
+bool Canvas::initialiseText() { return ensureTextFactory() && (loadFonts(), true); }
 Canvas::~Canvas()
 {
     if (skFrame) skf::destroy(skFrame);
+#ifdef _WIN32
+    if (fontLoader) fonts->UnregisterFontFileLoader(fontLoader.Get());
+#endif
 }
 bool Canvas::readBitmap(ID2D1Bitmap1* bitmap, std::vector<uint32_t>& px, unsigned& w, unsigned& h)
 {
@@ -165,8 +180,7 @@ bool Canvas::initialiseOffscreen(unsigned w, unsigned h, float dpi, bool alpha)
     offDpi = dpi;
     if ((skiaFrame || std::getenv("OOIDGET_SKIA_FRAME")) && skf::available() && !skFrame)
         skFrame = skf::create((int)offW, (int)offH, alpha);   // (OOIDGET_SKIA_FRAME: every offscreen canvas's, to try it)
-    return SUCCEEDED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, factory.GetAddressOf())) &&
-           SUCCEEDED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory), reinterpret_cast<IUnknown**>(fonts.GetAddressOf()))) && (loadFonts(), true) && createTarget();
+    return SUCCEEDED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, factory.GetAddressOf())) && initialiseText() && createTarget();
 }
 bool Canvas::resizeOffscreen(unsigned w, unsigned h)
 {
@@ -206,10 +220,7 @@ void Canvas::loadFonts()
     // (displayFace), the handwritten labels'. Their outlines measured too (GlyphInk.h), as on the page.
     const auto inter = assets::font();
     if (inter.empty()) return;
-    if (!fontLoader && (FAILED(f5->CreateInMemoryFontFileLoader(&fontLoader)) || FAILED(fonts->RegisterFontFileLoader(fontLoader.Get())))) {
-        fontLoader.Reset();
-        return;
-    }
+    if (!ensureFontLoader(f5.Get())) return;
     const std::wstring ui = addFaces(builder.Get(), inter);
     if (ui.empty()) return;
     Microsoft::WRL::ComPtr<IDWriteFontSet> set;
@@ -217,6 +228,13 @@ void Canvas::loadFonts()
     skf::defaultFamily(ui);   // (a family not here: the interface's face, natively as on the page - never the system's substitute)
     if (hasFace(ui)) uiFamily = ui;
     // (a name the collection does not answer to: the UI keeps Segoe UI - uiFamily unchanged - but the collection stays for the built-in faces)
+}
+bool Canvas::ensureFontLoader(IDWriteFactory5* f5)
+{
+    if (fontLoader) return true;
+    if (SUCCEEDED(f5->CreateInMemoryFontFileLoader(&fontLoader)) && SUCCEEDED(fonts->RegisterFontFileLoader(fontLoader.Get()))) return true;
+    fontLoader.Reset();
+    return false;
 }
 // loadFonts' faces added to the set being built: the interface's (inter), the labels', the display face's and the font files
 // a document named. The interface's family back, "" when it could not be added (and nothing after it is).
@@ -290,9 +308,12 @@ Canvas::LineMetrics Canvas::lineMetrics(float size, bool bold)
     faceMetrics(f, size, out);
 #endif
     // (a face whose file is here: its cap height from its outlines - GlyphInk.h - the page's number too)
-    if (const std::string fam = utf8Name(familyName(f)); !fam.empty())
-        if (const auto cap = ooidget::FontOutlines::files().capHeight(fam, size, weightOverride > 0 ? weightOverride : bold ? ooidget::render::boldWeight : ooidget::render::normalWeight))
-            out.cap = *cap;
+    const int weight = fontWeight(bold);
+    if (const FontAlias* alias = selectedAlias(weight)) {
+        if (const auto cap = alias->outlines->capHeight({}, size, weight)) out.cap = *cap;
+    } else if (const auto cap = ooidget::FontOutlines::files().capHeight(utf8Name(familyName(f)), size, weight)) {
+        out.cap = *cap;
+    }
     return out;
 }
 #ifdef _WIN32
@@ -327,15 +348,11 @@ Canvas::Ink Canvas::ink(std::wstring_view s, float size, bool bold)
 {
     Ink out;
     if (s.size() == 1 && !familyOverride.empty() && stretchOverride == 0 && axesOverride.empty()) {   // (a face from a font file: its outlines' numbers, the page's too - GlyphInk.h)
-        const std::string fam = utf8Name(familyOverride);
-        const auto& files = ooidget::FontOutlines::files();
-        if (!fam.empty() && files.has(fam))
-            if (const auto i = files.ink(fam, (char32_t)s[0], size, weightOverride > 0 ? weightOverride : bold ? ooidget::render::boldWeight : ooidget::render::normalWeight)) {
-                out.left = i->left;
-                out.right = i->right;
-                out.advance = i->advance;
-                return out;
-            }
+        const int weight = fontWeight(bold);
+        const FontAlias* alias = selectedAlias(weight);
+        const auto& files = alias ? *alias->outlines : ooidget::FontOutlines::files();
+        const auto family = alias ? std::string() : utf8Name(familyOverride);
+        if (const auto i = files.ink(family, (char32_t)s[0], size, weight)) return { i->left, i->right, i->advance };
     }
     IDWriteTextFormat* f = format(size, bold, false);
     if (!f) return out;
@@ -359,19 +376,107 @@ bool Canvas::addFontFile(const std::wstring& path)
     fontFiles.push_back(path);
     styles.clear();
     ++fontGen;
-    loadFonts();
-    if (FILE* fh = _wfopen(path.c_str(), L"rb")) {   // (its outlines read too: its glyphs measured as on the page)
-        std::vector<unsigned char> bytes;
-        unsigned char buf[65536];
-        size_t got;
-        while ((got = fread(buf, 1, sizeof buf, fh)) > 0) bytes.insert(bytes.end(), buf, buf + got);
-        fclose(fh);
-        ooidget::FontOutlines::files().add(std::move(bytes));
-    }
+    if (fonts) loadFonts();
+    ooidget::FontOutlines::files().add(readFontBytes(path));   // (its glyphs measured as on the page)
     return true;   // (the collection rebuilt; text formats made again)
 }
+bool Canvas::FontAlias::identifyFace()
+{
+#ifdef _WIN32
+    // Use the collection's own names and style; asking for normal can select a different face or simulate a style.
+    Microsoft::WRL::ComPtr<IDWriteFontFamily> group;
+    Microsoft::WRL::ComPtr<IDWriteLocalizedStrings> names;
+    Microsoft::WRL::ComPtr<IDWriteFont> face;
+    UINT32 length = 0;
+    IDWriteFontCollection* from = collection.Get();
+    if (FAILED(from->GetFontFamily(0, &group)) || FAILED(group->GetFamilyNames(&names)) || FAILED(names->GetStringLength(0, &length)) || FAILED(group->GetFont(0, &face))) return false;
+    family.resize(length + 1);
+    if (FAILED(names->GetString(0, family.data(), length + 1))) return false;
+    family.resize(length);
+    style = face->GetStyle();
+#else
+    if (collection->families.empty()) return false;
+    family = collection->families.front();
+#endif
+    return !family.empty();
+}
+bool Canvas::FontAlias::readTraits(const std::vector<unsigned char>& bytes)
+{
+    if (bytes.empty() || bytes.size() > UINT32_MAX) return false;
+    const std::unique_ptr<hb_blob_t, decltype(&hb_blob_destroy)> blob(hb_blob_create(reinterpret_cast<const char*>(bytes.data()), (unsigned)bytes.size(), HB_MEMORY_MODE_READONLY, nullptr, nullptr),
+                                                                      hb_blob_destroy);
+    if (hb_face_count(blob.get()) != 1) return false;
+    const std::unique_ptr<hb_face_t, decltype(&hb_face_destroy)> face(hb_face_create(blob.get(), 0), hb_face_destroy);
+    if (!hb_face_get_glyph_count(face.get())) return false;
+    const std::unique_ptr<hb_font_t, decltype(&hb_font_destroy)> font(hb_font_create(face.get()), hb_font_destroy);
+    hb_ot_var_axis_info_t axis;
+    if (hb_ot_var_find_axis_info(face.get(), HB_STYLE_TAG_WEIGHT, &axis)) {
+        minWeight = (int)axis.min_value;
+        maxWeight = (int)axis.max_value;
+    } else {
+        minWeight = maxWeight = (int)hb_style_get_value(font.get(), HB_STYLE_TAG_WEIGHT);
+    }
+#ifndef _WIN32
+    if (hb_style_get_value(font.get(), HB_STYLE_TAG_ITALIC) > 0) style = DWRITE_FONT_STYLE_ITALIC;
+    else if (hb_style_get_value(font.get(), HB_STYLE_TAG_SLANT_ANGLE) != 0) style = DWRITE_FONT_STYLE_OBLIQUE;
+#endif
+    return true;
+}
+bool Canvas::FontAlias::sameStyle(const FontAlias& other) const { return style == other.style && minWeight == other.minWeight && maxWeight == other.maxWeight; }
+int Canvas::FontAlias::nearestWeight(int weight) const { return std::clamp(weight, minWeight, maxWeight); }
+bool Canvas::loadFontAlias(FontAlias& entry)
+{
+    auto bytes = readFontBytes(entry.path);
+    if (!entry.readTraits(bytes) || !ensureTextFactory()) return false;
+    // Keep one face per collection so neither the platform nor another alias can substitute a same-named file.
+    Microsoft::WRL::ComPtr<IDWriteFactory5> f5;
+    Microsoft::WRL::ComPtr<IDWriteFontFile> file;
+    Microsoft::WRL::ComPtr<IDWriteFontSetBuilder1> builder;
+    Microsoft::WRL::ComPtr<IDWriteFontSet> set;
+    // A null owner makes DirectWrite copy the bytes (CreateInMemoryFontFileReference: "If this parameter is NULL, the
+    // method makes a copy of the font data"); both shims also copy them into the file.
+    if (FAILED(fonts.As(&f5)) || !ensureFontLoader(f5.Get()) || FAILED(fontLoader->CreateInMemoryFontFileReference(fonts.Get(), bytes.data(), (UINT32)bytes.size(), nullptr, &file)) ||
+        FAILED(f5->CreateFontSetBuilder(&builder)) || FAILED(builder->AddFontFile(file.Get())) || FAILED(builder->CreateFontSet(&set)) ||
+        FAILED(f5->CreateFontCollectionFromFontSet(set.Get(), &entry.collection)) || !entry.identifyFace())
+        return false;
+    if (skf::available() && !(entry.skia = skf::loadFileTypeface(bytes.data(), bytes.size()))) return false;
+    // Keep the selected file's outlines, not the embedded family's first registered face.
+    // The collection has its own copy, so moving these bytes does not affect cached layouts.
+    entry.outlines = std::make_shared<ooidget::FontOutlines>();
+    return entry.outlines->add({}, std::move(bytes));
+}
+bool Canvas::addFontFile(const std::wstring& path, const std::wstring& alias)
+{
+    if (alias.empty() || path.empty()) return false;
+    if (const auto it = fontAliases.find(alias); it != fontAliases.end())
+        if (std::any_of(it->second.begin(), it->second.end(), [&](const FontAlias& entry) { return entry.path == path; })) return true;
+    FontAlias entry;
+    entry.path = path;
+    if (!loadFontAlias(entry)) return false;
+    auto& faces = fontAliases[alias];
+    const auto previous = std::find_if(faces.begin(), faces.end(), [&](const FontAlias& face) { return entry.sameStyle(face); });
+    if (previous != faces.end()) *previous = std::move(entry);
+    else faces.push_back(std::move(entry));
+    styles.clear();
+    ++fontGen;
+    return true;
+}
+int Canvas::fontWeight(bool bold) const { return weightOverride ? weightOverride : bold ? ooidget::render::boldWeight : ooidget::render::normalWeight; }
+const Canvas::FontAlias* Canvas::fontAlias(const std::wstring& name, int weight) const
+{
+    const auto it = fontAliases.find(name);
+    if (it == fontAliases.end()) return nullptr;
+    const auto rank = [&](const FontAlias& face) {
+        // An exact static face takes precedence over a variable range covering the same weight.
+        return std::tuple(face.style != DWRITE_FONT_STYLE_NORMAL, std::abs((int64_t)weight - face.nearestWeight(weight)), face.maxWeight - face.minWeight);
+    };
+    const auto& faces = it->second;
+    return &*std::min_element(faces.begin(), faces.end(), [&](const FontAlias& a, const FontAlias& b) { return rank(a) < rank(b); });
+}
+const Canvas::FontAlias* Canvas::selectedAlias(int weight) const { return fontAliases.empty() ? nullptr : fontAlias(firstFace(familyOverride), weight); }
 bool Canvas::hasFace(const std::wstring& family) const
 {
+    if (fontAliases.contains(family)) return true;
     UINT32 at = 0;
     BOOL has = FALSE;
     return uiFonts && SUCCEEDED(uiFonts->FindFamilyName(family.c_str(), &at, &has)) && has;
@@ -1803,13 +1908,18 @@ IDWriteTextFormat* Canvas::format(float size, bool bold, bool centred)
     if (IDWriteTextFormat* made = madeFormat(size, bold, centred)) return made;
     TextStyle style{ size, bold, centred, {}, {}, weightOverride, familyOverride, stretchOverride, axesOverride };
     const std::wstring pick = firstFace(familyOverride);   // (a list - CSS font-family: its first face built in or installed)
-    const DWRITE_FONT_WEIGHT w = (DWRITE_FONT_WEIGHT)(weightOverride ? weightOverride : bold ? ooidget::render::boldWeight : ooidget::render::normalWeight);
-    std::wstring family = pick.empty() ? uiFamily : pick;
-    IDWriteFontCollection* from = formatCollection(pick, family);
+    const int requested = fontWeight(bold);
+    const FontAlias* alias = fontAlias(pick, requested);
+    // The resolver already picked a file; do not let DirectWrite synthesize a different weight for a static face.
+    const auto w = (DWRITE_FONT_WEIGHT)(alias ? alias->nearestWeight(requested) : requested);
+    std::wstring family = alias ? alias->family : pick.empty() ? uiFamily : pick;
+    IDWriteFontCollection* from = alias ? alias->collection.Get() : formatCollection(pick, family);
+    // Skia drawing can apply alias axis overrides (except on macOS); DirectWrite and Linux shim layout do not guarantee them.
 #ifdef _WIN32
-    if (axisFormat(style, pick, family, from, w)) return keepFormat(std::move(style));
+    if (!alias && axisFormat(style, pick, family, from, w)) return keepFormat(std::move(style));
 #endif
-    if (FAILED(fonts->CreateTextFormat(family.c_str(), from, w, DWRITE_FONT_STYLE_NORMAL, stretchOverride > 0 ? (DWRITE_FONT_STRETCH)stretchOverride : DWRITE_FONT_STRETCH_NORMAL, size, L"en-us",
+    const auto slant = alias ? alias->style : DWRITE_FONT_STYLE_NORMAL;
+    if (FAILED(fonts->CreateTextFormat(family.c_str(), from, w, slant, stretchOverride > 0 ? (DWRITE_FONT_STRETCH)stretchOverride : DWRITE_FONT_STRETCH_NORMAL, size, L"en-us",
                                        style.format.GetAddressOf())))
         return nullptr;
 #ifdef _WIN32
@@ -2021,6 +2131,15 @@ skf::Font Canvas::skFont(IDWriteTextFormat* format, float size, int weight) cons
     f.stretch = stretchOverride > 0 ? stretchOverride : 5;
     f.axes = axesOverride;
     f.family = familyName(format);
+    if (const FontAlias* alias = selectedAlias(f.weight)) {
+        f.fileTypeface = alias->skia.get();
+        f.weight = alias->nearestWeight(f.weight);
+#ifdef __APPLE__
+        // CoreText's layout supports weight but not explicit stretch or axes. Keep the alias on the same coordinates here.
+        f.stretch = 5;
+        f.axes.clear();
+#endif
+    }
     return f;
 }
 // (the Skia frame's text in ClearType: drawn live, onto what is under it - not grey, not into a picture)

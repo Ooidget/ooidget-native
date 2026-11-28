@@ -170,6 +170,81 @@ TEST_CASE("Canvas: the built-in faces by the names their files give - the interf
     CHECK(ooidget::FontOutlines::files().has(family));   // (its outlines there to measure by: GlyphInk.h)
 }
 
+TEST_CASE("Canvas resolves an italic file under a caller's family name", "[canvas][fonts][font-alias]")
+{
+    const auto path = std::filesystem::path(OOIDGET_CORE_SOURCE) / "tests/fonts/JetBrainsMono-Italic.ttf";
+    const std::wstring sample = L"Hamburgefonstiv";
+    const std::wstring alias = L"Canvas Test Italic";
+    const std::wstring embedded = L"JetBrains Mono";
+    const auto families = L"No such face, " + embedded + L", " + alias;
+    constexpr float size = 24;
+    Canvas c;
+    REQUIRE(c.addFontFile(path.wstring()));
+    REQUIRE(c.initialiseOffscreen(320, 60, 96));
+    const auto draw = [&] { return shoot(c, 320, 60, [&](Canvas& c) { c.text({ 0, 0, 320, 60 }, sample, size, 0xffffff); }).px; };
+    const float fallbackWidth = c.textWidth(sample, size);
+    const auto fallbackPixels = draw();
+    REQUIRE(c.hasFace(embedded));
+    REQUIRE(c.firstFace(families) == embedded);
+    c.face(embedded);
+    const float italicWidth = c.textWidth(sample, size);
+    const auto italicInk = c.ink(L"H", size);
+    const float italicCap = c.lineMetrics(size).cap;
+    const auto italicPixels = draw();
+    REQUIRE(std::abs(italicWidth - fallbackWidth) > 1);
+    REQUIRE(italicPixels != fallbackPixels);
+
+    c.face(alias);
+    CHECK(c.textWidth(sample, size) == fallbackWidth);
+    REQUIRE(c.addFontFile(path.wstring(), alias));
+    CHECK(c.hasFace(alias));
+    CHECK(c.textWidth(sample, size) == italicWidth);
+    CHECK(c.ink(L"H", size).advance == italicInk.advance);
+    CHECK(c.lineMetrics(size).cap == italicCap);
+    CHECK((draw() == italicPixels));
+    c.face(L"No such face, " + alias);
+    CHECK(c.firstFace(L"No such face, " + alias) == alias);
+    CHECK(c.textWidth(sample, size) == italicWidth);
+
+    CHECK(c.hasFace(embedded));
+    CHECK(c.firstFace(families) == embedded);
+    c.face(embedded);
+    CHECK(c.textWidth(sample, size) == italicWidth);
+}
+
+TEST_CASE("Canvas aliases keep upright, italic and bold files distinct", "[canvas][fonts][font-alias]")
+{
+    const auto fonts = std::filesystem::path(OOIDGET_CORE_SOURCE) / "tests/fonts";
+    const std::wstring family = L"Canvas Test Mono";
+    const std::wstring italic = L"Canvas Test Mono Italic";
+    const std::wstring bold = L"Canvas Test Mono Bold";
+    Canvas c;
+    REQUIRE(c.addFontFile((fonts / "JetBrainsMono-Italic.ttf").wstring(), family));
+    REQUIRE(c.initialiseOffscreen(320, 60, 96));
+    c.face(family);
+    const auto draw = [&] { return shoot(c, 320, 60, [&](Canvas& c) { c.text({ 0, 0, 320, 60 }, L"Hamburgefonstiv", 24, 0xffffff); }).px; };
+    const auto slanted = draw();
+    c.weight(700);
+    CHECK((draw() == slanted));   // Only the static italic face is registered, so don't synthesize bold.
+    c.weight(0);
+    REQUIRE(c.addFontFile((fonts / "JetBrainsMono-Regular.ttf").wstring(), family));
+    REQUIRE(c.addFontFile((fonts / "JetBrainsMono-Bold.ttf").wstring(), family));
+    REQUIRE(c.addFontFile((fonts / "JetBrainsMono-Italic.ttf").wstring(), italic));
+    REQUIRE(c.addFontFile((fonts / "JetBrainsMono-Bold.ttf").wstring(), bold));
+    const auto upright = draw();
+    CHECK((upright != slanted));
+    c.weight(700);
+    const auto heavy = draw();
+    CHECK((heavy != upright));
+    c.face(bold);
+    CHECK((draw() == heavy));
+    c.weight(0);
+    c.face(italic);
+    CHECK((draw() == slanted));
+    c.face(family);
+    CHECK((draw() == upright));
+}
+
 namespace {
 // where a band's ink sits: the centre of its coverage, rows weighted by how far each pixel is from the ground (device px)
 double inkCentre(const Shot& s, Rect band, uint32_t ground)

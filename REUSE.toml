@@ -68,6 +68,13 @@ precedence = "override"
 SPDX-FileCopyrightText = "2023 The Tektur Project Authors"
 SPDX-License-Identifier = "OFL-1.1"
 
+# JetBrains Mono, subset to the glyphs used by the Canvas font-alias tests.
+[[annotations]]
+path = ["tests/fonts/JetBrainsMono-Italic.ttf", "tests/fonts/JetBrainsMono-Regular.ttf", "tests/fonts/JetBrainsMono-Bold.ttf", "tests/fonts/JetBrainsMono-OFL.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)"
+SPDX-License-Identifier = "OFL-1.1"
+
 # Fluent UI System Icons' glyph paths (Microsoft): MIT.
 [[annotations]]
 path = ["kit/icons/fluent.glyphs.json", "kit/icons/FluentSystemIcons-LICENSE.txt"]

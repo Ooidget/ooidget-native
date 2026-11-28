@@ -38,6 +38,7 @@ void devicePixels(Frame*, int, int, int, int, const uint32_t*) {}
 void image(Frame*, const uint32_t*, int, int, float, float, float, float, float, bool) {}
 void imagePart(Frame*, const uint32_t*, int, int, float, float, float, float, float, float, float, float, float, bool) {}
 void pattern(Frame*, const uint32_t*, int, float, float, float, float, float, float, float, float) {}
+std::shared_ptr<FileTypeface> loadFileTypeface(const void*, size_t) { return {}; }
 void addFontFile(const std::wstring&) {}
 void addFontData(const void*, size_t, const std::vector<std::wstring>&) {}
 void defaultFamily(const std::wstring&) {}
