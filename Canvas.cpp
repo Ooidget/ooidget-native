@@ -1588,6 +1588,23 @@ bool Canvas::drawScene(std::span<const prim::Primitive> primitives)
     return false;
 #endif
 }
+bool Canvas::sceneSelected()
+{
+#if OOIDGET_UI_GL
+    return d2dshim::gpu::sceneSelected();
+#else
+    return false;
+#endif
+}
+Canvas::SceneTextCounts Canvas::sceneTextCounts()
+{
+#if OOIDGET_UI_GL
+    const auto counts = d2dshim::gpu::sceneTextCounts();
+    return { counts.drawn, counts.fallback };
+#else
+    return {};
+#endif
+}
 
 void Canvas::fill(Rect r, uint32_t c, float a, float radius)
 {

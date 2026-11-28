@@ -335,6 +335,9 @@ public:
     void discardTexture(const std::wstring& key) { textures.erase(key); }   // (one replaced every frame - a progressive render's - dropped as the next comes)
     void clip(Rect);
     bool drawScene(std::span<const prim::Primitive>);   // Linux primitive renderer, when active.
+    static bool sceneSelected();   // (whether that renderer is the one drawing: none, false)
+    struct SceneTextCounts { size_t drawn = 0, fallback = 0; };
+    static SceneTextCounts sceneTextCounts();   // (its texts so far: drawn by it, left to the fallback - a host's coverage log)
     void clipRounded(Rect, float radius);   // anti-aliased rounded clip (layer)
     void clipPath(const std::vector<float>& xy);   // anti-aliased clip to a closed polygon - a mask for a texture (layer)
     void fade(Rect, float opacity);   // what is drawn until unclip() shows at this opacity, clipped to the rect (layer)

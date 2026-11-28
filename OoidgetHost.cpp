@@ -2,11 +2,12 @@
 #include "BlackMultiply.h"
 #include "OoidgetHost.h"
 #if OOIDGET_UI_GL
-#include "compat/d2dshim_gl.h"
 #include "Corners.h"
 #endif
 #include "Clipboard.h"
-#include "CoreDetail.h"
+#include "Outline.h"
+#include "RenderValues.h"
+#include "SvgTexts.h"
 #include "SlotPlaceholder.h"
 #include "Dither.h"
 #include "Snap.h"
@@ -42,7 +43,7 @@ using ooidget::svgEffectTurned;
 using ooidget::svgNum;
 using ooidget::svgShapeEffects;
 using ooidget::svgShapeGroup;
-using namespace ooidget::detail;
+using namespace ooidget::render;
 
 namespace {
 #ifdef _WIN32
@@ -1008,7 +1009,7 @@ struct SceneCoverage {
     size_t total = 0, shapes = 0, texts = 0;
     bool enabled;
 
-    SceneCoverage() : enabled(d2dshim::gpu::sceneSelected() && std::getenv("OOIDGET_UI_SCENE_LOG"))
+    SceneCoverage() : enabled(Canvas::sceneSelected() && std::getenv("OOIDGET_UI_SCENE_LOG"))
     {
         if (enabled) activeCoverage = this;
     }
@@ -1022,12 +1023,12 @@ struct SceneCoverage {
 
 struct SceneTextCoverage {
     SceneCoverage* coverage;
-    d2dshim::gpu::SceneTextCounts before;
-    explicit SceneTextCoverage(bool track) : coverage(track ? activeCoverage : nullptr), before(coverage ? d2dshim::gpu::sceneTextCounts() : d2dshim::gpu::SceneTextCounts{}) {}
+    Canvas::SceneTextCounts before;
+    explicit SceneTextCoverage(bool track) : coverage(track ? activeCoverage : nullptr), before(coverage ? Canvas::sceneTextCounts() : Canvas::SceneTextCounts{}) {}
     ~SceneTextCoverage()
     {
         if (!coverage) return;
-        const auto after = d2dshim::gpu::sceneTextCounts();
+        const auto after = Canvas::sceneTextCounts();
         if (after.drawn > before.drawn && after.fallback == before.fallback) ++coverage->texts;
     }
 };
@@ -1267,7 +1268,7 @@ size_t classifyShape(const ooidget::DrawOp& op, const ooidget::ShapeOp& shape, s
 
 bool paintSceneShape(Canvas& canvas, const ooidget::DrawOp& op, const ooidget::ShapeOp& shape)
 {
-    if (!d2dshim::gpu::sceneSelected()) return false;
+    if (!Canvas::sceneSelected()) return false;
     std::array<prim::Primitive, 8> data;
     const size_t count = classifyShape(op, shape, data);
     if (!count) return false;
@@ -1497,7 +1498,7 @@ const OoidgetHost::SceneSegment* OoidgetHost::sceneSegmentFor(const ooidget::Dra
 bool OoidgetHost::paintSceneSegment(Canvas& canvas, const ooidget::DrawNode& node, const ooidget::DrawSegment& segment, bool& hit)
 {
 #if OOIDGET_UI_GL
-    if (!d2dshim::gpu::sceneSelected() || !segment.keep || !segment.ops || segment.ops->empty() || segment.ops->size() > 32 || node.opacity != 1 || node.blend || node.isolated) return false;
+    if (!Canvas::sceneSelected() || !segment.keep || !segment.ops || segment.ops->empty() || segment.ops->size() > 32 || node.opacity != 1 || node.blend || node.isolated) return false;
     const auto* cached = sceneSegmentFor(node, segment, hit);
     if (!cached || cached->data.empty() || !sceneFitsPicture(canvas, node, cached->data)) return false;
     if (!canvas.drawScene(cached->data)) return false;
