@@ -1,0 +1,48 @@
+# ooidget_app: the host library the app's Swift calls (include/ooidget_app.h) - a shared library with ooidget-native and
+# ooidget-core built into it, only its C API exported. The same sources on Windows, macOS and Linux.
+#   cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build native/build
+cmake_minimum_required(VERSION 3.22)
+project(ooidget_app LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+set(OOIDGET_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty")
+set(OOIDGET_CORE_DIR "${OOIDGET_ROOT}/ooidget-core" CACHE PATH "ooidget-core's checkout")
+set(OOIDGET_NATIVE_DIR "${OOIDGET_ROOT}/ooidget-native" CACHE PATH "ooidget-native's checkout")
+set(OOIDGET_UI_SCRIPT ON CACHE BOOL "" FORCE)   # (components' interactions run: QuickJS)
+set(OOIDGET_UI_WAVEFORM OFF CACHE BOOL "" FORCE)
+add_subdirectory("${OOIDGET_NATIVE_DIR}" ooidget-native EXCLUDE_FROM_ALL)
+
+add_library(ooidget_app SHARED src/App.cpp src/CApi.cpp src/Document.cpp src/Png.cpp src/Assets.cpp src/Platform.cpp)
+if(UNIX AND NOT APPLE)   # (the desktop's settings portal: where it puts a window's buttons)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(OOIDGET_APP_DBUS REQUIRED IMPORTED_TARGET dbus-1)
+    target_link_libraries(ooidget_app PRIVATE PkgConfig::OOIDGET_APP_DBUS)
+endif()
+target_include_directories(ooidget_app PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(ooidget_app PRIVATE ooidget_ui_kit ooidget_toolkit ooidget_harfbuzz)
+set_target_properties(ooidget_app PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+if(UNIX AND NOT APPLE)
+    target_link_options(ooidget_app PRIVATE "LINKER:--exclude-libs,ALL")   # (the libraries inside it keep their symbols to themselves)
+endif()
+if(MSVC)
+    target_compile_options(ooidget_app PRIVATE /utf-8 /W4)
+endif()
+
+option(OOIDGET_APP_TESTS "Build ooidget_app's tests" ON)
+if(OOIDGET_APP_TESTS)
+    enable_testing()
+    add_executable(ooidget_app_tests tests/AppTest.c)
+    target_link_libraries(ooidget_app_tests PRIVATE ooidget_app)
+    target_compile_definitions(ooidget_app_tests PRIVATE OOIDGET_APP_FONT="${OOIDGET_NATIVE_DIR}/kit/fonts/InterVariable.ttf"
+                                                         OOIDGET_APP_BOOK_FONTS="${CMAKE_CURRENT_SOURCE_DIR}/../UI/assets/fonts"
+                                                         OOIDGET_APP_OUT="${CMAKE_CURRENT_BINARY_DIR}")
+    add_test(NAME ooidget_app_tests COMMAND ooidget_app_tests)
+    add_executable(ooidget_app_platform_tests tests/PlatformTest.cpp src/Platform.cpp)
+    target_include_directories(ooidget_app_platform_tests PRIVATE src)
+    target_link_libraries(ooidget_app_platform_tests PRIVATE nlohmann_json::nlohmann_json $<$<TARGET_EXISTS:PkgConfig::OOIDGET_APP_DBUS>:PkgConfig::OOIDGET_APP_DBUS>)
+    add_test(NAME ooidget_app_platform_tests COMMAND ooidget_app_platform_tests)
+    add_executable(ooidget_app_post_queue_tests tests/PostQueueTest.cpp)
+    target_include_directories(ooidget_app_post_queue_tests PRIVATE src)
+    add_test(NAME ooidget_app_post_queue_tests COMMAND ooidget_app_post_queue_tests)
+endif()

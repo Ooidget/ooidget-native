@@ -1,0 +1,89 @@
+/* ooidget_app: an application's windows of Ooidget components, from any language that calls C (the app's Swift).
+ *
+ * A window shows one root component of a bundle (an Ooidget document: components, tokens, themes, styles, modules) in a
+ * frameless window with the kit's chrome conventions: regions named "drag" move it, window.minimise / window.maximise /
+ * window.close do so. The app pushes state to the root and hears its commands and the state the UI wrote. The same code
+ * runs on Windows, macOS and Linux: ooidget-native draws it, its compat layer stands in for Win32 off Windows.
+ *
+ * Threads: every call but oo_app_post is the UI thread's (the one that called oo_app_new).
+ * Errors: no call throws; one that fails returns 0 / NULL and leaves the reason in oo_app_last_error().
+ * Strings returned are the library's, valid until the next call on the same thread; copy what you keep.
+ */
+#ifndef OOIDGET_APP_H
+#define OOIDGET_APP_H
+
+#ifdef _WIN32
+#ifdef OOIDGET_APP_BUILD
+#define OO_APP_API __declspec(dllexport)
+#else
+#define OO_APP_API __declspec(dllimport)
+#endif
+#else
+#define OO_APP_API __attribute__((visibility("default")))
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct OoApp OoApp;
+typedef struct OoWindow OoWindow;
+
+OO_APP_API const char* oo_app_last_error(void);
+
+/* The app: one a process. ui_font: the interface's main face (a TTF/OTF file; NULL: the platform's). */
+OO_APP_API OoApp* oo_app_new(const char* name, const char* ui_font);
+OO_APP_API void oo_app_free(OoApp* app);
+OO_APP_API int oo_app_add_font_file(OoApp* app, const char* path); /* another face windows may name (a book's serif) */
+/* A single TTF/OTF face registered by family, which need not be its embedded name. Register before opening windows. */
+OO_APP_API int oo_app_add_font_face(OoApp* app, const char* family, const char* path);
+/* members over the system's environment for every window and snapshot after: { "platform": "windows" } previews another
+ * system's conventions (env.platform, env.desktop, env.windowButtons - the spec's environment) */
+OO_APP_API int oo_app_set_environment(OoApp* app, const char* env_json);
+OO_APP_API int oo_app_run(OoApp* app);                             /* until the last window closes, or quit */
+OO_APP_API void oo_app_quit(OoApp* app);
+/* fn(ctx) on the UI thread, soon: callable from any thread (a server's). Returns 0 (and fn is never called) when the app
+ * has no window, or its wake-up could not be sent. Every fn accepted runs exactly once: by the run loop, or - if the last
+ * window closed before it ran - in oo_app_free, on the thread that frees the app. */
+OO_APP_API int oo_app_post(OoApp* app, void (*fn)(void* ctx), void* ctx);
+
+/* A window of root, from a bundle's JSON; shown. Its size in design units (DIPs). */
+OO_APP_API OoWindow* oo_window_new(OoApp* app, const char* title, int width, int height, const char* bundle_json, const char* root);
+/* A window that is never shown (a message-only window): its state, commands, text measures and lifetime without a
+ * screen - for tests and headless hosts. */
+OO_APP_API OoWindow* oo_window_new_headless(OoApp* app, int width, int height, const char* bundle_json, const char* root);
+/* Closes (destroys) the window: on_close's fn is called, then the app frees the window - its handle must not be used
+ * once on_close's fn ran, whoever closed it (this call, or the window's own close button). */
+OO_APP_API void oo_window_close(OoWindow* window);
+/* fn(ctx) once, as the window goes away; after it, no callback the window was given is called again. */
+OO_APP_API void oo_window_on_close(OoWindow* window, void (*fn)(void* ctx), void* ctx);
+OO_APP_API void oo_window_set_title(OoWindow* window, const char* title);
+OO_APP_API int oo_window_set_state(OoWindow* window, const char* patch_json); /* merged into the root's state; redrawn */
+OO_APP_API const char* oo_window_state(OoWindow* window);                     /* the root's state, JSON */
+OO_APP_API int oo_window_set_themes(OoWindow* window, const char* themes_json); /* ["dark"]: the bundle's themes on */
+/* commands the root sends: fn(ctx, method, params as JSON) - a window.* command is done to the window first */
+OO_APP_API void oo_window_on_command(OoWindow* window, void (*fn)(void* ctx, const char* method, const char* params_json), void* ctx);
+/* state the UI wrote (typing, a toggle): fn(ctx, the changed root members as a JSON object) after each input */
+OO_APP_API void oo_window_on_change(OoWindow* window, void (*fn)(void* ctx, const char* patch_json), void* ctx);
+/* the window's new size in DIPs, each time it changes (a reader paginates again) */
+OO_APP_API void oo_window_on_resize(OoWindow* window, void (*fn)(void* ctx, float width, float height), void* ctx);
+OO_APP_API int oo_window_size(OoWindow* window, float* width, float* height); /* its size now, in DIPs */
+/* the height a paragraph takes at width, in the window's face named font (NULL: the UI face) at size */
+OO_APP_API float oo_window_text_height(OoWindow* window, const char* font, float size, float width, const char* text);
+/* text's width as a component's script measures it - measure(text, size, family), the spec's: each character's advance in
+ * family (a CSS font list; NULL or "": the UI face) at size and weight 400, summed - on the window's canvas, so a page laid
+ * out with it breaks its lines where the component's script does */
+OO_APP_API float oo_window_text_width(OoWindow* window, const char* family, float size, const char* text);
+/* the same measure without a window (pagination before one opens, snapshots): a text-only canvas with the app's faces */
+OO_APP_API float oo_app_text_width(OoApp* app, const char* family, float size, const char* text);
+/* the environment windows get (env: platform, desktop, windowButtons, dark when the system tells it), JSON */
+OO_APP_API const char* oo_app_environment(OoApp* app);
+
+/* Headless: root of the bundle at width x height (DIPs) x scale, with state and themes, written as a PNG. No window. */
+OO_APP_API int oo_snapshot_png(OoApp* app, const char* bundle_json, const char* root, const char* state_json, const char* themes_json,
+                               int width, int height, float scale, const char* path);
+
+#ifdef __cplusplus
+}
+#endif
+#endif
