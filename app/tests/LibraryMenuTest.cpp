@@ -1,7 +1,8 @@
 // The library's book menu, as the window system's input reaches it: a secondary click on a card of the grid and on a row
 // of the list opens the menu the core draws (Open, Rename…, Export as EPUB…, Move to Trash; a trashed book's Restore and
 // Delete Permanently…), its keys pick an item and its pick is the book's command; Rename and F2 edit the title in place,
-// the menu key opens the selected book's menu; the confirmation takes Escape. A headless window: nothing shown.
+// the menu key opens the selected book's menu, a trashed book's title is not renamed; the confirmation is modal. A menu
+// opened after the canvas last drawn on is gone measures without it. A headless window: nothing shown.
 #include "App.h"
 #include "ooidget_app.h"
 #include <cmath>
@@ -31,7 +32,6 @@ std::string readText(const char* path)
 void heard(void* ctx, const char* method, const char* params) { static_cast<std::vector<std::string>*>(ctx)->push_back(std::string(method) + " " + params); }
 
 // a frame of the window's root, offscreen: laid out, so a press finds what is under it (twice, as a window's first frames).
-// The canvas outlives the inputs after it, as a window's does: the host measures the menu's labels on the last one drawn on
 void layOut(ooidget_ui::Canvas& canvas, OoWindow* window)
 {
     const Rect a = window->area();
@@ -90,6 +90,15 @@ int main()
     check(oo_window_set_state(window, sample.c_str()), "the library's sample state");
     std::vector<std::string> commands;
     oo_window_on_command(window, heard, &commands);
+    {   // (laid out on a canvas that is gone before the click: the host measures the menu's labels without it)
+        ooidget_ui::Canvas gone;
+        app->prepare(gone);
+        check(gone.initialiseOffscreen(1180, 780, 96), "an offscreen canvas");
+        layOut(gone, window);
+    }
+    secondaryClick(window, kCardX, kCardY);
+    check(menuLabels(window) == kBookMenu, "a menu opened after the canvas drawn on went");
+    key(window, kEscape);
     ooidget_ui::Canvas canvas;
     app->prepare(canvas);
     check(canvas.initialiseOffscreen(1180, 780, 96), "an offscreen canvas");
@@ -144,6 +153,9 @@ int main()
     key(window, kUp);
     key(window, kEnter);
     check(commands.back() == R"(delete {"id":"t1"})", "Delete Permanently…: delete, which the app confirms");
+    click(window, 700, 766);
+    key(window, kF2);
+    check(!window->host.editing(), "F2 on a trashed book: no rename");
 
     // the confirmation: over the window, it takes the keys
     check(oo_window_set_state(window, R"({"confirmTitle":"Delete “Gone” permanently?","confirmMessage":"This can’t be undone.","confirmAction":"Delete"})"), "a confirmation");
@@ -152,6 +164,11 @@ int main()
     check(commands.back() == "cancel {}", "Escape: cancel");
     key(window, kEnter);
     check(commands.back() == "confirm {}", "Return: confirm");
+    const size_t heard = commands.size();
+    key(window, 0x08);   // (Backspace: the library's Move to Trash, were the keys not the confirmation's)
+    key(window, kF2);
+    secondaryClick(window, kCardX, kCardY);
+    check(commands.size() == heard && menuLabels(window).empty() && !window->host.editing(), "the confirmation is modal: keys and clicks stop at it");
 
     oo_window_close(window);
     oo_app_free(app);
