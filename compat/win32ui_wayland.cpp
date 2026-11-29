@@ -866,7 +866,9 @@ void button(Window* w, uint32_t b, bool down)
         gWl.buttons &= ~bit;   // (the compositor's move or resize has it now: no release comes)
         return;
     }
-    if (bit == MK_RBUTTON && w->toplevel && send(w, WM_NCHITTEST, 0, screenAt(w)) == HTCAPTION) {   // (the caption's: the compositor's window menu)
+    // (a right click on the app's own caption: the compositor's window menu - only where the app draws the window's frame;
+    // where the compositor draws it, its title bar has the menu and the app's header keeps its right click)
+    if (bit == MK_RBUTTON && w->toplevel && !w->compositorFrame && send(w, WM_NCHITTEST, 0, screenAt(w)) == HTCAPTION) {
         gWl.buttons &= ~bit;
         xdg_toplevel_show_window_menu(w->toplevel, gWl.seat, gWl.serial, (int32_t)gWl.px, (int32_t)gWl.py);
         return;
