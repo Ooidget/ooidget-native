@@ -754,6 +754,7 @@ inline int _wfopen_s(FILE** f, const char* path, const wchar_t* mode)
 // text encodings: UTF-8 and UTF-32 wchar_t (CP_UTF8 only; CP_ACP taken as UTF-8)
 #define CP_ACP 0
 #define CP_UTF8 65001
+#define MB_ERR_INVALID_CHARS 0x8   // (accepted; the stand-ins decode leniently)
 int MultiByteToWideChar(UINT cp, DWORD flags, const char* s, int n, LPWSTR out, int max);
 int WideCharToMultiByte(UINT cp, DWORD flags, LPCWSTR s, int n, char* out, int max, const char*, WINBOOL*);
 // window details the shells ask about

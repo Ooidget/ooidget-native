@@ -1,15 +1,17 @@
 #pragma once
-#include <string>
-#ifdef _WIN32
+// The platform's text clipboard as UTF-8, owned by a window: Windows' own, or win32ui's stand-in for it off Windows -
+// Wayland's wl_data_device selection (compat/win32ui_wayland.cpp), macOS's general pasteboard (compat/win32ui_mac.mm).
+// Off Windows a program calling these links ooidget_ui_win32ui (an app with windows does; an embedded view need not).
 #include <windows.h>
 #include <algorithm>
 #include <limits>
+#include <string>
 
 namespace ooidget_ui::clipboard {
-inline std::string text()
+inline std::string text(HWND owner)
 {
     std::string result;
-    if (!OpenClipboard(GetActiveWindow())) return result;
+    if (!OpenClipboard(owner)) return result;
     if (HANDLE memory = GetClipboardData(CF_UNICODETEXT)) {
         if (const auto* data = static_cast<const wchar_t*>(GlobalLock(memory))) {
             const size_t count = GlobalSize(memory) / sizeof(wchar_t);
@@ -29,9 +31,9 @@ inline std::string text()
     return result;
 }
 
-inline void setText(const std::string& text)
+// (Windows takes the clipboard only for a window - one opened for none loses what is set -, so no owner sets nothing)
+inline void setText(HWND owner, const std::string& text)
 {
-    const HWND owner = GetActiveWindow();
     if (!owner || text.size() > static_cast<size_t>(std::numeric_limits<int>::max())) return;
     const int length = static_cast<int>(text.size());
     const int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), length, nullptr, 0);
@@ -54,4 +56,3 @@ inline void setText(const std::string& text)
     CloseClipboard();
 }
 }
-#endif
