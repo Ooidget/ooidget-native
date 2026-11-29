@@ -6,6 +6,7 @@
 #include "Platform.h"
 #include "Png.h"
 #include "RenderValues.h"
+#include <cmath>
 #include <fstream>
 #include <memory>
 
@@ -48,19 +49,39 @@ template <class R, class F> R guarded(R failed, F&& f) noexcept
     return failed;
 }
 
+namespace {
+constexpr DWORD kShownStyle = WS_OVERLAPPEDWINDOW;   // (the system's frame: its title bar, buttons and edges)
+
+// a window's size in the system's pixels for a client area w x h design units: made at the system's DPI, the scale a
+// new window has (one moved to a display of another scale is told WM_DPICHANGED). Windows sizes a window with its frame;
+// the stand-ins (macOS, Wayland) size its client area.
+ClientPixels windowSize(int w, int h)
+{
+    const UINT dpi = GetDpiForSystem();
+    const ClientPixels client = clientPixels(w, h, dpi);
+#if defined(_WIN32)
+    RECT r{ 0, 0, client.w, client.h };
+    AdjustWindowRectExForDpi(&r, kShownStyle, FALSE, 0, dpi);
+    return { (int)(r.right - r.left), (int)(r.bottom - r.top) };
+#else
+    return client;
+#endif
+}
+}
+
 // A window of root; shown, or headless (a message-only window: its state, commands, text measures and lifetime, nothing
 // on screen). Once its system window exists, the window system owns it: WM_NCDESTROY hands it to the app to free.
 OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bundleJson, const char* root, bool headless)
 {
     auto window = std::make_unique<OoWindow>(app, Document(bundleJson, root, app->imageRoot));
     window->host.fillArea = true;
-    window->host.hostEnv = app->environment;
     window->document.adopt(window->host);
     app->prepare(window->canvas);
     window->host.onCommand = [raw = window.get()](const json& cmd) { raw->command(cmd); };
     const std::wstring wide = ooidget::render::wide(title ? title : app->name);
+    const ClientPixels size = windowSize(w, h);
     const HWND hwnd =
-        CreateWindowExW(0, kWindowClass, wide.c_str(), headless ? 0 : WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, w, h, headless ? HWND_MESSAGE : nullptr, nullptr, nullptr, window.get());
+        CreateWindowExW(0, kWindowClass, wide.c_str(), headless ? 0 : kShownStyle, CW_USEDEFAULT, CW_USEDEFAULT, size.w, size.h, headless ? HWND_MESSAGE : nullptr, nullptr, nullptr, window.get());
     if (!hwnd) throw std::runtime_error("the window could not be made");
     OoWindow* const raw = window.release();   // (the window system's now)
     raw->ready = !headless && raw->canvas.initialise(hwnd);
@@ -70,10 +91,8 @@ OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bu
         throw std::runtime_error("the window's canvas could not be made");
     }
     raw->seen = raw->host.state;
-    if (!headless) {
-        SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER);
-        ShowWindow(hwnd, SW_SHOW);
-    }
+    if (!headless) ShowWindow(hwnd, SW_SHOW);
+    raw->refreshEnvironment();   // (shown: whether its frame is the system's is known)
     return raw;
 }
 
@@ -170,7 +189,7 @@ OO_APP_API int oo_app_set_environment(OoApp* app, const char* envJson)
         if (!app) throw std::invalid_argument("no app");
         const json patch = parsed(envJson);
         if (!patch.is_object()) throw std::invalid_argument("an environment is a JSON object");
-        app->environment.merge_patch(patch);
+        app->addOverrides(patch);
         return 1;
     });
 }
@@ -220,15 +239,14 @@ OO_APP_API int oo_window_set_state(OoWindow* window, const char* patchJson)
         if (!window) throw std::invalid_argument("no window");
         const json patch = parsed(patchJson);
         if (!patch.is_object()) throw std::invalid_argument("a state patch is a JSON object");
-        for (const auto& [key, value] : patch.items()) window->host.state[key] = value;
-        for (const auto& [key, value] : patch.items()) window->seen[key] = value;   // (the app's own: not told back to it)
+        window->merge(patch);
         if (window->hwnd) InvalidateRect(window->hwnd, nullptr, FALSE);
         return 1;
     });
 }
 OO_APP_API const char* oo_window_state(OoWindow* window)
 {
-    return guarded("{}", [&] { return give(window ? window->host.state.dump(-1, ' ', false, json::error_handler_t::replace) : "{}"); });
+    return guarded("{}", [&] { return give(window ? window->state().dump(-1, ' ', false, json::error_handler_t::replace) : "{}"); });
 }
 OO_APP_API int oo_window_set_themes(OoWindow* window, const char* themesJson)
 {
@@ -238,6 +256,16 @@ OO_APP_API int oo_window_set_themes(OoWindow* window, const char* themesJson)
         window->document.adopt(window->host);
         window->host.forget();
         if (window->hwnd) InvalidateRect(window->hwnd, nullptr, FALSE);
+        return 1;
+    });
+}
+OO_APP_API int oo_window_set_root(OoWindow* window, const char* root, const char* stateJson)
+{
+    return guarded(0, [&] {
+        if (!window || !root || !*root) throw std::invalid_argument("a root needs a window and a name");
+        const json state = parsed(stateJson);
+        if (!state.is_null() && !state.is_object()) throw std::invalid_argument("a root's state is a JSON object");
+        window->show(root, state);
         return 1;
     });
 }
@@ -294,6 +322,12 @@ OO_APP_API float oo_app_text_width(OoApp* app, const char* family, float size, c
 OO_APP_API const char* oo_app_environment(OoApp* app)
 {
     return guarded("{}", [&] { return give(app ? app->environment.dump(-1, ' ', false, json::error_handler_t::replace) : "{}"); });
+}
+OO_APP_API void oo_app_on_environment(OoApp* app, void (*fn)(void*, const char*), void* ctx)
+{
+    if (!app) return;
+    app->onEnvironment = fn;
+    app->onEnvironmentContext = ctx;
 }
 OO_APP_API int oo_snapshot_png(OoApp* app, const char* bundleJson, const char* root, const char* stateJson, const char* themesJson, int w, int h, float scale, const char* path)
 {

@@ -1,8 +1,11 @@
 /* ooidget_app: an application's windows of Ooidget components, from any language that calls C (the app's Swift).
  *
  * A window shows one root component of a bundle (an Ooidget document: components, tokens, themes, styles, modules) in a
- * frameless window with the kit's chrome conventions: regions named "drag" move it, window.minimise / window.maximise /
- * window.close do so. The app pushes state to the root and hears its commands and the state the UI wrote. The same code
+ * window whose frame the system draws - its title bar, buttons, edges and shadow, as the user set them (env.windowFrame
+ * "system") - with the kit's chrome conventions: regions named "drag" move it too, window.minimise / window.maximise /
+ * window.close do so. Where the system leaves a window bare (a Wayland compositor without xdg-decoration, GNOME's) its
+ * env.windowFrame is "app": the root draws the buttons, and the window's edges resize it.
+ * The app pushes state to the root and hears its commands and the state the UI wrote. The same code
  * runs on Windows, macOS and Linux: ooidget-native draws it, its compat layer stands in for Win32 off Windows.
  *
  * Threads: every call but oo_app_post is the UI thread's (the one that called oo_app_new).
@@ -66,6 +69,13 @@ OO_APP_API void oo_window_set_title(OoWindow* window, const char* title);
 OO_APP_API int oo_window_set_state(OoWindow* window, const char* patch_json); /* merged into the root's state; redrawn */
 OO_APP_API const char* oo_window_state(OoWindow* window);                     /* the root's state, JSON */
 OO_APP_API int oo_window_set_themes(OoWindow* window, const char* themes_json); /* ["dark"]: the bundle's themes on */
+/* Another root of the window's bundle in the same window (a screen replacing another), with its whole state (state_json:
+ * a JSON object - what oo_window_state gave when it was last shown, to come back to it as it was - or NULL: its
+ * defaults). What the last root had laid out, focused or pressed is let go of; nothing is told back to on_change. Called
+ * from a command's handler (while the window's input or frame is under way), the root is replaced once that returns;
+ * oo_window_state and oo_window_set_state meanwhile read and write the waiting root's state. State the old root wrote
+ * in that same input, not yet told through on_change, is not told: the switch replaces it. */
+OO_APP_API int oo_window_set_root(OoWindow* window, const char* root, const char* state_json);
 /* commands the root sends: fn(ctx, method, params as JSON) - a window.* command is done to the window first */
 OO_APP_API void oo_window_on_command(OoWindow* window, void (*fn)(void* ctx, const char* method, const char* params_json), void* ctx);
 /* state the UI wrote (typing, a toggle): fn(ctx, the changed root members as a JSON object) after each input */
@@ -81,8 +91,13 @@ OO_APP_API float oo_window_text_height(OoWindow* window, const char* font, float
 OO_APP_API float oo_window_text_width(OoWindow* window, const char* family, float size, const char* text);
 /* the same measure without a window (pagination before one opens, snapshots): a text-only canvas with the app's faces */
 OO_APP_API float oo_app_text_width(OoApp* app, const char* family, float size, const char* text);
-/* the environment windows get (env: platform, desktop, windowButtons, dark when the system tells it), JSON */
+/* the environment windows get (env: platform, desktop, windowFrame, windowButtons, dark when the system tells it), JSON.
+ * One member is a window's own: windowFrame is "system" here, and a shown window whose compositor draws it no frame
+ * (Wayland without xdg-decoration: known only once the window is shown) gets "app" in its env instead. */
 OO_APP_API const char* oo_app_environment(OoApp* app);
+/* fn(ctx, the environment as JSON) on the UI thread each time it changes: the desktop's settings changed (Linux: the
+ * settings portal's - dark, the window buttons), while the app runs. Every window has it already, and is redrawn. */
+OO_APP_API void oo_app_on_environment(OoApp* app, void (*fn)(void* ctx, const char* env_json), void* ctx);
 
 /* Headless: root of the bundle at width x height (DIPs) x scale, with state and themes, written as a PNG. No window. */
 OO_APP_API int oo_snapshot_png(OoApp* app, const char* bundle_json, const char* root, const char* state_json, const char* themes_json,

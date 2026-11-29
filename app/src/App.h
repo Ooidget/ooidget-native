@@ -5,12 +5,14 @@
 #include "Canvas.h"
 #include "Document.h"
 #include "OoidgetHost.h"
+#include "Platform.h"
 #include "PostQueue.h"
 #include "RenderValues.h"
 #include <deque>
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -49,16 +51,37 @@ struct OoWindow {
     Rect area() const;   // (the client, in DIPs)
     void command(const json& cmd);
     void afterInput(bool changed);
+    // another root of the same bundle in this window, with its state (null: its own defaults) - what the last one had
+    // laid out, focused or pressed let go of. Asked from inside the host (a command's handler, during an input or a
+    // frame), it waits until the host returns: the host is never left holding a tree it was let go of mid-call.
+    void show(const std::string& root, const json& state);
+    void merge(const json& patch);   // (members into the root's state - the waiting root's, while one waits)
+    const json& state() const;   // (the root's state - the waiting root's, while one waits)
+    void environmentChanged();   // (the app's environment changed: its host's env with it, a paint)
+    void refreshEnvironment();   // (its host's env: the app's, with windowFrame "app" while its frame is bare)
 
 private:
+    // its frame bare: on a Wayland compositor that draws none (no xdg-decoration: GNOME's) - its own buttons, its edges
+    // its own to resize; everywhere else the system draws the window's frame, title bar and buttons
+    bool bareFrame() const;
     LRESULT message(UINT m, WPARAM wp, LPARAM lp);
     void destroyed();   // (WM_DESTROY: the app told, then no callback reaches it again)
     LRESULT frameMessage(UINT m, WPARAM wp, LPARAM lp);
     void paint();
+    void keepFrames();   // (frames on a timer while something moves, slower while a caret blinks, none otherwise)
     void reportChanges();
     bool pointer(UINT m, LPARAM lp);
     bool keyboard(UINT m, WPARAM wp);
     bool input(UINT m, WPARAM wp, LPARAM lp);   // (a pointer, wheel, key or focus message handled; false: not one)
+    struct Pending {
+        std::string root;
+        json state;
+    };
+    std::optional<Pending> pending;   // (a root shown from inside the host: shown once it returns)
+    int inHost = 0;   // (calls into the host under way: an input's, a frame's)
+    bool intoHost(const std::function<bool()>& call);   // (call, into the host: a root shown meanwhile waits)
+    bool showPending();   // (the waiting root shown: true when there was one)
+    void replaceRoot(const std::string& root, const json& state);
     bool wheel(WPARAM wp, LPARAM lp);
 };
 
@@ -69,8 +92,14 @@ struct OoApp {
     std::filesystem::path imageRoot;
     nlohmann::json environment;   // (the system's, with the app's overrides: each host's env)
     std::vector<OoWindow*> windows;   // (shown, the UI thread's; postsLock guards it against post)
+    void (*onEnvironment)(void*, const char*) = nullptr;   // (the environment changed: told it, as JSON)
+    void* onEnvironmentContext = nullptr;
 
     OoApp(std::string appName, std::string font);
+    void addOverrides(const nlohmann::json& patch);   // (oo_app_set_environment's members, over the system's from now on)
+    // the system's settings changed (SettingsWatch's patch, on the UI thread): the environment again, and when that
+    // changed it, every window's with it and redrawn, and the app told
+    void systemChanged(const nlohmann::json& patch);
     void prepare(ooidget_ui::Canvas& canvas) const;   // (the app's faces on a new canvas)
     void addFontFile(std::wstring path);
     void addFontFace(const std::string& family, const std::string& path);
@@ -90,6 +119,9 @@ private:
     std::vector<std::pair<std::wstring, std::string>> fontAliases;
     std::vector<std::unique_ptr<OoWindow>> graveyard;
     std::unique_ptr<ooidget_ui::Canvas> measuring;
+    nlohmann::json system, overrides = nlohmann::json::object();
+    // (the last member: stopped first as the app goes, before the queue and windows its changes are posted to)
+    std::unique_ptr<ooidget_app::SettingsWatch> watch;
 };
 
 namespace ooidget_app {

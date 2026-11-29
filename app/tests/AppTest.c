@@ -32,6 +32,31 @@ static int pngSize(const char* path, unsigned* w, unsigned* h)
     return 1;
 }
 
+/* two roots of one bundle: a window shows one, then the other in its place */
+static const char* kTwoRoots = "{\"components\":{\"card\":{\"widget\":{\"size\":[120,60],\"state\":{\"label\":\"Hi\"},\"layers\":[]}},"
+                               "\"page\":{\"widget\":{\"size\":[120,60],\"state\":{\"page\":1},\"layers\":[]}}}}";
+
+/* one window, its root replaced and then put back as it was: the state given is the state shown */
+static void rootReplaced(OoApp* app)
+{
+    OoWindow* window = oo_window_new_headless(app, 300, 200, kTwoRoots, "card");
+    CHECK(window != NULL, "a window of two roots' bundle");
+    if (!window) return;
+    CHECK(oo_window_set_state(window, "{\"label\":\"Kept\",\"scroll\":240}"), "the first root's state");
+    char kept[256];
+    snprintf(kept, sizeof kept, "%s", oo_window_state(window));
+    CHECK(oo_window_set_root(window, "page", "{\"page\":7}"), "the other root in the same window");
+    CHECK(strstr(oo_window_state(window), "\"page\":7") != NULL && strstr(oo_window_state(window), "Kept") == NULL, "its own state, none of the first's");
+    CHECK(!oo_window_set_root(window, "nothing", NULL) && strstr(oo_app_last_error(), "nothing") != NULL, "an unknown root refused");
+    CHECK(strstr(oo_window_state(window), "\"page\":7") != NULL, "and the root shown kept");
+    CHECK(!oo_window_set_root(window, "card", "[1]"), "a state that is not an object refused");
+    CHECK(oo_window_set_root(window, "card", kept), "the first root back");
+    CHECK(strstr(oo_window_state(window), "\"Kept\"") != NULL && strstr(oo_window_state(window), "\"scroll\":240") != NULL, "as it was left");
+    CHECK(oo_window_set_root(window, "page", NULL) && strstr(oo_window_state(window), "\"Kept\"") == NULL, "no state: the root's own");
+    CHECK(!oo_window_set_root(NULL, "page", NULL), "no window refused");
+    oo_window_close(window);
+}
+
 static int posted = 0;
 static void ran(void* ctx) { ++*(int*)ctx; }
 
@@ -145,6 +170,7 @@ int main(void)
     CHECK(oo_app_text_width(app, NULL, 20, "") == 0, "nothing is no width");
     CHECK(oo_app_text_width(NULL, "Inter", 20, "a") == 0 && strstr(oo_app_last_error(), "no app") != NULL, "no app refused");
     CHECK(strstr(oo_app_environment(app), "\"platform\"") != NULL, "the environment names the platform");
+    CHECK(strstr(oo_app_environment(app), "\"windowFrame\":\"system\"") != NULL, "the system draws the window's frame and buttons");
 
     /* a snapshot without a bundle, root or path is refused, not crashed into */
     CHECK(!oo_snapshot_png(app, NULL, "card", NULL, NULL, 10, 10, 1, path), "no bundle refused");
@@ -153,6 +179,7 @@ int main(void)
     CHECK(strstr(oo_app_last_error(), "needs a bundle") != NULL, "a missing argument's reason");
 
     italicAlias(app);
+    rootReplaced(app);
     headlessWindow(app);
     oo_app_free(app);   /* (frees the closed window: run under a leak checker to see it) */
     CHECK(posted == 1, "the work no window ran is run once by oo_app_free");
