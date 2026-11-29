@@ -45,6 +45,7 @@ struct OoWindow {
     void (*onClose)(void*) = nullptr;
     void* onCloseContext = nullptr;
     bool measures = false;   // (its canvas measures text: a shown window's, or a headless one's text-only canvas)
+    bool sizeUntold = false;   // (resized since the app was last told: told at the next paint, once)
 
     OoWindow(OoApp* owner, ooidget_app::Document doc) : app(owner), document(std::move(doc)) {}
     static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp);
@@ -67,6 +68,7 @@ private:
     LRESULT message(UINT m, WPARAM wp, LPARAM lp);
     void destroyed();   // (WM_DESTROY: the app told, then no callback reaches it again)
     LRESULT frameMessage(UINT m, WPARAM wp, LPARAM lp);
+    void tellSize();   // (the app told the window's size, when it changed since: once a frame)
     void paint();
     void keepFrames();   // (frames on a timer while something moves, slower while a caret blinks, none otherwise)
     void reportChanges();

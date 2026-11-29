@@ -50,33 +50,33 @@ if(OOIDGET_APP_TESTS)
     if(UNIX AND NOT APPLE AND OOIDGET_APP_DBUS_RUN_SESSION)
         add_test(NAME ooidget_app_settings_watch_tests COMMAND "${OOIDGET_APP_DBUS_RUN_SESSION}" -- $<TARGET_FILE:ooidget_app_platform_tests> --watch)
     endif()
-    # (a root switched from a command's handler, mid-press: the library's own sources, its internals reachable)
-    add_executable(ooidget_app_reentry_tests tests/ReentryTest.cpp ${OOIDGET_APP_SOURCES})
-    target_include_directories(ooidget_app_reentry_tests PRIVATE src include)
-    target_link_libraries(ooidget_app_reentry_tests PRIVATE ooidget_ui_kit ooidget_toolkit ooidget_harfbuzz Threads::Threads
-                                                            $<$<TARGET_EXISTS:PkgConfig::OOIDGET_APP_DBUS>:PkgConfig::OOIDGET_APP_DBUS>)
-    target_compile_definitions(ooidget_app_reentry_tests PRIVATE OOIDGET_APP_FONT="${OOIDGET_NATIVE_DIR}/kit/fonts/InterVariable.ttf"
-                                                                 OOIDGET_APP_BUNDLE="${CMAKE_CURRENT_SOURCE_DIR}/../UI/book.bundle.json"
-                                                                 OOIDGET_APP_SAMPLE="${CMAKE_CURRENT_SOURCE_DIR}/../UI/samples/library.json")
+    # A program over the library's own sources, its internals reachable (App.h): the app's bundle and the kit's face given.
+    function(ooidget_app_internal name source)
+        add_executable(${name} ${source} ${OOIDGET_APP_SOURCES})
+        target_include_directories(${name} PRIVATE src include)
+        target_link_libraries(${name} PRIVATE ooidget_ui_kit ooidget_toolkit ooidget_harfbuzz Threads::Threads
+                                               $<$<TARGET_EXISTS:PkgConfig::OOIDGET_APP_DBUS>:PkgConfig::OOIDGET_APP_DBUS>)
+        target_compile_definitions(${name} PRIVATE OOIDGET_APP_FONT="${OOIDGET_NATIVE_DIR}/kit/fonts/InterVariable.ttf"
+                                                    OOIDGET_APP_BUNDLE="${CMAKE_CURRENT_SOURCE_DIR}/../UI/book.bundle.json"
+                                                    OOIDGET_APP_SAMPLE="${CMAKE_CURRENT_SOURCE_DIR}/../UI/samples/library.json")
+    endfunction()
+    # (a root switched from a command's handler, mid-press)
+    ooidget_app_internal(ooidget_app_reentry_tests tests/ReentryTest.cpp)
     add_test(NAME ooidget_app_reentry_tests COMMAND ooidget_app_reentry_tests)
     # (the chapter text drawn as a window draws it: edited in place, and a long chapter on the graphics card - Linux's
     #  GPU path through ooidget-native's offscreen window, skipped without a GPU)
-    add_executable(ooidget_app_editor_tests tests/EditorTest.cpp ${OOIDGET_APP_SOURCES})
-    target_include_directories(ooidget_app_editor_tests PRIVATE src include "${OOIDGET_NATIVE_DIR}/tests")
-    target_link_libraries(ooidget_app_editor_tests PRIVATE ooidget_ui_kit ooidget_toolkit ooidget_harfbuzz Threads::Threads
-                                                           $<$<TARGET_EXISTS:PkgConfig::OOIDGET_APP_DBUS>:PkgConfig::OOIDGET_APP_DBUS>)
-    target_compile_definitions(ooidget_app_editor_tests PRIVATE OOIDGET_APP_FONT="${OOIDGET_NATIVE_DIR}/kit/fonts/InterVariable.ttf"
-                                                               OOIDGET_APP_BOOK_FONTS="${CMAKE_CURRENT_SOURCE_DIR}/../UI/assets/fonts"
-                                                               OOIDGET_APP_BUNDLE="${CMAKE_CURRENT_SOURCE_DIR}/../UI/book.bundle.json")
+    ooidget_app_internal(ooidget_app_editor_tests tests/EditorTest.cpp)
+    target_include_directories(ooidget_app_editor_tests PRIVATE "${OOIDGET_NATIVE_DIR}/tests")
+    target_compile_definitions(ooidget_app_editor_tests PRIVATE OOIDGET_APP_BOOK_FONTS="${CMAKE_CURRENT_SOURCE_DIR}/../UI/assets/fonts")
     add_test(NAME ooidget_app_editor_tests COMMAND ooidget_app_editor_tests)
-    add_executable(ooidget_app_library_menu_tests tests/LibraryMenuTest.cpp ${OOIDGET_APP_SOURCES})
-    target_include_directories(ooidget_app_library_menu_tests PRIVATE src include)
-    target_link_libraries(ooidget_app_library_menu_tests PRIVATE ooidget_ui_kit ooidget_toolkit ooidget_harfbuzz Threads::Threads
-                                                                 $<$<TARGET_EXISTS:PkgConfig::OOIDGET_APP_DBUS>:PkgConfig::OOIDGET_APP_DBUS>)
-    target_compile_definitions(ooidget_app_library_menu_tests PRIVATE OOIDGET_APP_FONT="${OOIDGET_NATIVE_DIR}/kit/fonts/InterVariable.ttf"
-                                                                      OOIDGET_APP_BUNDLE="${CMAKE_CURRENT_SOURCE_DIR}/../UI/book.bundle.json"
-                                                                      OOIDGET_APP_SAMPLE="${CMAKE_CURRENT_SOURCE_DIR}/../UI/samples/library.json")
+    ooidget_app_internal(ooidget_app_library_menu_tests tests/LibraryMenuTest.cpp)
     add_test(NAME ooidget_app_library_menu_tests COMMAND ooidget_app_library_menu_tests)
+    # (a drag's sizes told to the app once a frame)
+    ooidget_app_internal(ooidget_app_resize_tests tests/ResizeTest.cpp)
+    add_test(NAME ooidget_app_resize_tests COMMAND ooidget_app_resize_tests)
+    if(UNIX AND NOT APPLE)   # (not a test: the reader's frames through a drag's sizes, timed - tools/bench_resize.sh)
+        ooidget_app_internal(ooidget_app_resize_bench tests/ResizeBench.cpp)
+    endif()
     add_executable(ooidget_app_post_queue_tests tests/PostQueueTest.cpp)
     target_include_directories(ooidget_app_post_queue_tests PRIVATE src)
     add_test(NAME ooidget_app_post_queue_tests COMMAND ooidget_app_post_queue_tests)

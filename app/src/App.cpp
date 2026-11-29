@@ -125,8 +125,23 @@ bool OoWindow::intoHost(const std::function<bool()>& call)
     return call();
 }
 
+// A drag resizes the window many times a frame (a Wayland compositor's configures, Windows' sizing loop): the app hears
+// the size once a frame, the latest, just before the frame that shows it - so a reader paginates once for it, not once
+// a size passing by, and the frame never shows a state laid out for another size. (Before BeginPaint: the state the
+// app pushes back invalidates the window, and that is this paint's, not another frame's.)
+void OoWindow::tellSize()
+{
+    if (!sizeUntold) return;
+    sizeUntold = false;
+    if (!onResize) return;
+    const Rect a = area();
+    onResize(onResizeContext, a.w, a.h);
+}
+
 void OoWindow::paint()
 {
+    tellSize();
+    if (!hwnd) return;   // (the app closed the window as it heard the size)
     PAINTSTRUCT ps;
     BeginPaint(hwnd, &ps);
     refreshEnvironment();   // (the compositor may settle on its frame, or none, after the window was made)
@@ -245,12 +260,9 @@ LRESULT OoWindow::frameMessage(UINT m, WPARAM wp, LPARAM lp)
         return 0;
     }
 #endif
-    case WM_SIZE:
+    case WM_SIZE:   // (the app told at the next paint, the drawing or not: see tellSize)
         if (ready) canvas.resize(LOWORD(lp), HIWORD(lp));
-        if (ready && onResize) {
-            const Rect a = area();
-            onResize(onResizeContext, a.w, a.h);
-        }
+        sizeUntold = true;
         InvalidateRect(hwnd, nullptr, FALSE);
         return 0;
     case WM_SETCURSOR:

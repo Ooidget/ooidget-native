@@ -80,7 +80,8 @@ OO_APP_API int oo_window_set_root(OoWindow* window, const char* root, const char
 OO_APP_API void oo_window_on_command(OoWindow* window, void (*fn)(void* ctx, const char* method, const char* params_json), void* ctx);
 /* state the UI wrote (typing, a toggle): fn(ctx, the changed root members as a JSON object) after each input */
 OO_APP_API void oo_window_on_change(OoWindow* window, void (*fn)(void* ctx, const char* patch_json), void* ctx);
-/* the window's new size in DIPs, each time it changes (a reader paginates again) */
+/* the window's new size in DIPs once a frame while it changes - the latest, just before the frame that shows it, so a
+ * drag's sizes between two frames are told once (a reader paginates again) */
 OO_APP_API void oo_window_on_resize(OoWindow* window, void (*fn)(void* ctx, float width, float height), void* ctx);
 OO_APP_API int oo_window_size(OoWindow* window, float* width, float* height); /* its size now, in DIPs */
 /* the height a paragraph takes at width, in the window's face named font (NULL: the UI face) at size */
