@@ -131,9 +131,8 @@ struct Key {
 Key keyNamed(std::string_view name)
 {
     constexpr int kMenuKey = 0x5D;   // (VK_APPS, the context menu key: Win32's value, which the compat layer does not name)
-    static constexpr std::pair<std::string_view, int> kKeys[] = { { "Tab", VK_TAB },   { "Enter", VK_RETURN }, { "Escape", VK_ESCAPE }, { "Home", VK_HOME }, { "End", VK_END },
-                                                                  { "Left", VK_LEFT }, { "Right", VK_RIGHT },  { "Up", VK_UP },         { "Down", VK_DOWN },
-                                                                  { "F2", VK_F2 },     { "Menu", kMenuKey } };
+    static constexpr std::pair<std::string_view, int> kKeys[] = { { "Tab", VK_TAB },     { "Enter", VK_RETURN }, { "Escape", VK_ESCAPE }, { "Home", VK_HOME }, { "End", VK_END },   { "Left", VK_LEFT },
+                                                                  { "Right", VK_RIGHT }, { "Up", VK_UP },        { "Down", VK_DOWN },     { "F2", VK_F2 },     { "Menu", kMenuKey } };
     Key k{ 0, false, false };
     const std::string whole(name);
     for (;;) {
@@ -430,10 +429,7 @@ OO_APP_API float oo_window_text_height(OoWindow* window, const char* font, float
         return window->canvas.paragraphHeight(ooidget::render::wide(text ? text : ""), width, size);
     });
 }
-OO_APP_API float oo_window_text_width(OoWindow* window, const char* family, float size, const char* text)
-{
-    return oo_window_text_width_weight(window, family, size, 0, text);
-}
+OO_APP_API float oo_window_text_width(OoWindow* window, const char* family, float size, const char* text) { return oo_window_text_width_weight(window, family, size, 0, text); }
 OO_APP_API float oo_window_text_width_weight(OoWindow* window, const char* family, float size, int weight, const char* text)
 {
     return guarded(0.f, [&] {
@@ -441,10 +437,7 @@ OO_APP_API float oo_window_text_width_weight(OoWindow* window, const char* famil
         return scriptMeasure(window->canvas, family, size, text, weight);
     });
 }
-OO_APP_API float oo_app_text_width(OoApp* app, const char* family, float size, const char* text)
-{
-    return oo_app_text_width_weight(app, family, size, 0, text);
-}
+OO_APP_API float oo_app_text_width(OoApp* app, const char* family, float size, const char* text) { return oo_app_text_width_weight(app, family, size, 0, text); }
 OO_APP_API float oo_app_text_width_weight(OoApp* app, const char* family, float size, int weight, const char* text)
 {
     return guarded(0.f, [&] {

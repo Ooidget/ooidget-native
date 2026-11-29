@@ -10,7 +10,7 @@
 
 namespace ooidget_app {
 
-// Why 64 MiB: the platform decoders take at most an int's worth, and a chapter figure is far smaller; one huge
+// Why 64 MiB: the platform decoders take at most an int's worth, and a document's figure is far smaller; one huge
 // file must not fill the memory a window may hold.
 constexpr size_t kMaxImageBytes = size_t(64) << 20;
 // Why 256 MiB: some dozens of large figures stay decoded-ready; the least recently used go first.
@@ -32,7 +32,7 @@ public:
 
     // The canonical path of `requested` when this root may serve it: absolute, resolving (symlinks too) to a regular
     // file under `root`. Else an empty path, with `why` saying which test failed. The one answer for find() and for
-    // callers that must not open a file the host would not serve (a FIFO, a device, a link out of the library).
+    // callers that must not open a file the host would not serve (a FIFO, a device, a link out of the root).
     static std::filesystem::path servable(const std::filesystem::path& root, const std::filesystem::path& requested, std::string& why);
 
 private:

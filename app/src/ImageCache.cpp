@@ -66,7 +66,7 @@ ImageCache::Bytes ImageCache::read(const std::filesystem::path& file, std::uintm
     // swapped for a symlink. Resolving again after the open must give the same file, still under the root.
     // Known residual: a hard link inside the root to a file outside it is the same file, and passes. The window between
     // this check and the read is not closed either (an ifstream hides the descriptor to compare); both need an
-    // attacker with write access to the library, who could replace the image itself.
+    // attacker with write access to the root, who could replace the image itself.
     std::ifstream input(file, std::ios::binary);
     std::error_code error;
     const auto again = std::filesystem::canonical(file, error);

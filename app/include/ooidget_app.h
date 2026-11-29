@@ -1,4 +1,5 @@
-/* ooidget_app: an application's windows of Ooidget components, from any language that calls C (the app's Swift).
+/* ooidget_app: an application's windows of Ooidget components, from any language that calls C: the application host
+ * interface (ooidget.org/spec/app-host).
  *
  * A window shows one root component of a bundle (an Ooidget document: components, tokens, themes, styles, modules) in a
  * window whose frame the system draws - its title bar, buttons, edges and shadow, as the user set them (env.windowFrame
@@ -37,7 +38,7 @@ OO_APP_API const char* oo_app_last_error(void);
 /* The app: one a process. ui_font: the interface's main face (a TTF/OTF file; NULL: the platform's). */
 OO_APP_API OoApp* oo_app_new(const char* name, const char* ui_font);
 OO_APP_API void oo_app_free(OoApp* app);
-OO_APP_API int oo_app_add_font_file(OoApp* app, const char* path); /* another face windows may name (a book's serif) */
+OO_APP_API int oo_app_add_font_file(OoApp* app, const char* path); /* another face windows may name (a text's serif) */
 /* A single TTF/OTF face registered by family, which need not be its embedded name. Register before opening windows. */
 OO_APP_API int oo_app_add_font_face(OoApp* app, const char* family, const char* path);
 /* Enable absolute image paths under a local UTF-8 directory for future windows and snapshots. */
@@ -57,7 +58,7 @@ OO_APP_API int oo_app_add_modules(OoApp* app, const char* bundle_json);
  * NULL when there is no such module or function, the argument is not JSON, or the call failed: the reason in
  * oo_app_last_error. */
 OO_APP_API const char* oo_app_call(OoApp* app, const char* module, const char* fn, const char* argument_json);
-OO_APP_API int oo_app_run(OoApp* app);                             /* until the last window closes, or quit */
+OO_APP_API int oo_app_run(OoApp* app); /* until the last window closes, or quit */
 OO_APP_API void oo_app_quit(OoApp* app);
 /* fn(ctx) on the UI thread, soon: callable from any thread (a server's). Returns 0 (and fn is never called) when the app
  * has no window, or its wake-up could not be sent. Every fn accepted runs exactly once: by the run loop, or - if the last
@@ -76,7 +77,7 @@ OO_APP_API void oo_window_close(OoWindow* window);
 OO_APP_API void oo_window_on_close(OoWindow* window, void (*fn)(void* ctx), void* ctx);
 OO_APP_API void oo_window_set_title(OoWindow* window, const char* title);
 OO_APP_API int oo_window_set_state(OoWindow* window, const char* patch_json); /* merged into the root's state; redrawn */
-OO_APP_API const char* oo_window_state(OoWindow* window);                     /* the root's state, JSON */
+OO_APP_API const char* oo_window_state(OoWindow* window); /* the root's state, JSON */
 OO_APP_API int oo_window_set_themes(OoWindow* window, const char* themes_json); /* ["dark"]: the bundle's themes on */
 /* Another root of the window's bundle in the same window (a screen replacing another), with its whole state (state_json:
  * a JSON object - what oo_window_state gave when it was last shown, to come back to it as it was - or NULL: its
@@ -90,7 +91,7 @@ OO_APP_API void oo_window_on_command(OoWindow* window, void (*fn)(void* ctx, con
 /* state the UI wrote (typing, a toggle): fn(ctx, the changed root members as a JSON object) after each input */
 OO_APP_API void oo_window_on_change(OoWindow* window, void (*fn)(void* ctx, const char* patch_json), void* ctx);
 /* the window's new size in DIPs once a frame while it changes - the latest, just before the frame that shows it, so a
- * drag's sizes between two frames are told once (a reader paginates again) */
+ * drag's sizes between two frames are told once (an app that paginates does so again) */
 OO_APP_API void oo_window_on_resize(OoWindow* window, void (*fn)(void* ctx, float width, float height), void* ctx);
 OO_APP_API int oo_window_size(OoWindow* window, float* width, float* height); /* its size now, in DIPs */
 /* the height a paragraph takes at width, in the window's face named font (NULL: the UI face) at size */
@@ -127,8 +128,7 @@ OO_APP_API int oo_window_select(OoWindow* window, const char* selection_json);
 OO_APP_API int oo_window_copy_text(OoWindow* window, const char* text);
 
 /* Headless: root of the bundle at width x height (DIPs) x scale, with state and themes, written as a PNG. No window. */
-OO_APP_API int oo_snapshot_png(OoApp* app, const char* bundle_json, const char* root, const char* state_json, const char* themes_json,
-                               int width, int height, float scale, const char* path);
+OO_APP_API int oo_snapshot_png(OoApp* app, const char* bundle_json, const char* root, const char* state_json, const char* themes_json, int width, int height, float scale, const char* path);
 /* The same, after input given once the root is laid out, each step followed by a frame: input_json an array of
  *   - key names: "Tab", "Enter", "Escape", "Home", "End", "Left", "Right", "Up", "Down", "F2", "Menu" (the context menu
  *     key), each with "Shift+" or "Ctrl+" before it or not, as ["Tab", "Enter", "Ctrl+Home"];
@@ -141,8 +141,8 @@ OO_APP_API int oo_snapshot_png(OoApp* app, const char* bundle_json, const char* 
  * the core shows it for one blink period (the host's, else the core's 530 ms) from its edit's start or its last move,
  * and the snapshot's frames follow the input at once - well within that, unless a frame takes longer. NULL or "[]": no
  * input, as oo_snapshot_png. An unknown name or step: 0, the reason in oo_app_last_error. */
-OO_APP_API int oo_snapshot_png_input(OoApp* app, const char* bundle_json, const char* root, const char* state_json, const char* themes_json,
-                                     int width, int height, float scale, const char* input_json, const char* path);
+OO_APP_API int oo_snapshot_png_input(OoApp* app, const char* bundle_json, const char* root, const char* state_json, const char* themes_json, int width, int height, float scale, const char* input_json,
+                                     const char* path);
 
 #ifdef __cplusplus
 }

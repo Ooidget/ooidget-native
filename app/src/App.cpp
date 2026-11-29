@@ -133,7 +133,7 @@ bool OoWindow::intoHost(const std::function<bool()>& call)
 }
 
 // A drag resizes the window many times a frame (a Wayland compositor's configures, Windows' sizing loop): the app hears
-// the size once a frame, the latest, just before the frame that shows it - so a reader paginates once for it, not once
+// the size once a frame, the latest, just before the frame that shows it - so an app that paginates does so once for it, not once
 // a size passing by, and the frame never shows a state laid out for another size. (Before BeginPaint: the state the
 // app pushes back invalidates the window, and that is this paint's, not another frame's.)
 void OoWindow::tellSize()
@@ -238,19 +238,23 @@ bool OoWindow::keyboard(UINT m, WPARAM wp)
     }
 }
 
+// (the frame the system's - WM_NCCALCSIZE left to it: its edges and title bar; a "drag" region moves it too)
+LRESULT OoWindow::frameHit(WPARAM wp, LPARAM lp)
+{
+    const POINT p = pointAt(hwnd, lp, true);
+    const float s = scaleOf(hwnd), x = p.x / s, y = p.y / s;
+    if (bareFrame()) {
+        const Rect a = area();
+        return ooidget_ui::kit::hitTest(host, x, y, a.w, a.h, IsZoomed(hwnd));
+    }
+    const LRESULT hit = DefWindowProcW(hwnd, WM_NCHITTEST, wp, lp);
+    return hit == HTCLIENT && host.regionAt(x, y) == "drag" ? HTCAPTION : hit;
+}
+
 LRESULT OoWindow::frameMessage(UINT m, WPARAM wp, LPARAM lp)
 {
     switch (m) {
-    case WM_NCHITTEST: {   // (the frame the system's - WM_NCCALCSIZE left to it: its edges and title bar; a "drag" region moves it too)
-        const POINT p = pointAt(hwnd, lp, true);
-        const float s = scaleOf(hwnd), x = p.x / s, y = p.y / s;
-        if (bareFrame()) {
-            const Rect a = area();
-            return ooidget_ui::kit::hitTest(host, x, y, a.w, a.h, IsZoomed(hwnd));
-        }
-        const LRESULT hit = DefWindowProcW(hwnd, m, wp, lp);
-        return hit == HTCLIENT && host.regionAt(x, y) == "drag" ? HTCAPTION : hit;
-    }
+    case WM_NCHITTEST: return frameHit(wp, lp);
 #if defined(_WIN32)
     case WM_NCRBUTTONDOWN:
     case WM_NCRBUTTONUP: {   // (a right click on a "drag" region inside the window: not the system's window menu - that is its title bar's)

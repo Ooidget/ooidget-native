@@ -8,7 +8,7 @@ namespace ooidget_app {
 namespace {
 
 // A call's limits, far past what a component's script gets (WidgetScript.h): the app calls with whole documents - a
-// chapter of megabytes - which must not fail where a smaller one worked.
+// document of megabytes - which must not fail where a smaller one worked.
 constexpr size_t kMemory = size_t{ 512 } << 20;
 constexpr size_t kStack = 256u << 10;   // (inside the smallest thread's: macOS's 512 KB)
 constexpr std::chrono::seconds kDeadline{ 30 };   // (a module that never returns fails rather than hang the app)
