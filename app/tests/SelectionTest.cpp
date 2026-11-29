@@ -5,12 +5,14 @@
 // clipboard; oo_window_selection and oo_window_select read and clear it. A headless window: nothing shown.
 #include "App.h"
 #include "ooidget_app.h"
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -157,6 +159,21 @@ int main()
     check(!heard.reentered && heard.commands.empty(), "a refused Ctrl+C not told from inside the host");
     app->runPosted();   // (the run loop's turn: what the window's posted message runs)
     check(heard.commands.size() == 1 && heard.commands[0].rfind("clipboardFailed ", 0) == 0, "a refused Ctrl+C told as clipboardFailed, from the loop");
+
+    // (the contents opening: the page's blocks slide beside them over a motion, and rest there)
+    layOut(app, window);
+    const Box shut = blockBox(window, 0);
+    check(oo_window_set_state(window, R"({"tocOpen":true})"), "the contents opened");
+    layOut(app, window);
+    std::this_thread::sleep_for(std::chrono::milliseconds(90));
+    layOut(app, window);
+    const Box sliding = blockBox(window, 0);
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    layOut(app, window);
+    const Box open = blockBox(window, 0);
+    check(shut.x < sliding.x && sliding.x < open.x, "the page slides as the contents open");
+    check(open.x >= 300, "the page beside the contents, not under them");
+    std::printf("contents: block x %.0f, %.0f, %.0f\n", shut.x, sliding.x, open.x);
 
     oo_window_close(window);
     oo_app_free(app);
