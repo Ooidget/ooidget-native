@@ -3,8 +3,13 @@
 # Linux. Added by ooidget-native's CMakeLists with -D OOIDGET_APP=ON:
 #   cmake -S . -B build -D OOIDGET_APP=ON -D CMAKE_BUILD_TYPE=Release && cmake --build build --target ooidget_app
 #   cmake --install build --component ooidget_app --prefix <prefix>     the library, its header, ooidget-app.pc
-if(NOT OOIDGET_UI_SCRIPT)
-    message(FATAL_ERROR "OOIDGET_APP needs the components' scripts: OOIDGET_UI_SCRIPT=ON")
+if(NOT OOIDGET_UI_SCRIPT OR NOT TARGET qjs)
+    message(FATAL_ERROR "OOIDGET_APP needs the components' scripts: OOIDGET_UI_SCRIPT=ON, and OOIDGET_CORE_SCRIPT=ON in a project that adds ooidget-core itself")
+endif()
+# (a core added before this one was built as its project set it: its code goes into the shared library too)
+get_target_property(core_pic ooidget_glyphink POSITION_INDEPENDENT_CODE)
+if(UNIX AND NOT core_pic)
+    message(FATAL_ERROR "OOIDGET_APP: set CMAKE_POSITION_INDEPENDENT_CODE ON before adding ooidget-core")
 endif()
 if(OOIDGET_SHARED)
     message(FATAL_ERROR "OOIDGET_APP builds the libraries into ooidget_app: OOIDGET_SHARED=OFF")

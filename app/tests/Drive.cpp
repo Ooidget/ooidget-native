@@ -37,6 +37,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -51,9 +52,12 @@ using nlohmann::json;
 
 namespace {
 
+// A script's path, UTF-8 whatever the system's code page.
+std::filesystem::path fromUtf8(const std::string& path) { return std::u8string(path.begin(), path.end()); }
+
 std::string readText(const std::string& path)
 {
-    std::ifstream in(path, std::ios::binary);
+    std::ifstream in(fromUtf8(path), std::ios::binary);
     if (!in) throw std::runtime_error("cannot read " + path);
     return std::string(std::istreambuf_iterator<char>(in), {});
 }
@@ -136,7 +140,7 @@ struct Driver {
     static void write(const ooidget_ui::Canvas& c, const std::string& path)
     {
         const std::string png = ooidget_app::encodePng(c.captured, c.capturedW, c.capturedH);
-        std::ofstream out(path, std::ios::binary);
+        std::ofstream out(fromUtf8(path), std::ios::binary);
         out.write(png.data(), (std::streamsize)png.size());
         if (!out.flush()) throw std::runtime_error("cannot write " + path);
     }
