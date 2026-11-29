@@ -1,0 +1,11 @@
+{
+  "about": "The items in a list that wraps: an item (item.json) each.",
+  "widget": {
+    "size": [800, 508],
+    "state": { "items": [], "selected": null },
+    "role": "listbox",
+    "label": "'Items'",
+    "layout": { "dir": "row", "wrap": true, "gap": 20, "pad": 20, "align": "start" },
+    "children": [{ "use": "item", "each": "items", "bindItem": { "id": "id", "title": "title", "disabled": "disabled" }, "bind": { "selected": "selected" } }]
+  }
+}

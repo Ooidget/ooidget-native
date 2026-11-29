@@ -74,8 +74,8 @@ static void headlessWindow(OoApp* app)
     OoWindow* window = oo_window_new_headless(app, 300, 200, kBundle, "card");
     CHECK(window != NULL, "a headless window");
     if (!window) return;
-    CHECK(oo_window_set_state(window, "{\"label\":\"Book\"}"), "state set");
-    CHECK(strstr(oo_window_state(window), "\"Book\"") != NULL, "state read back");
+    CHECK(oo_window_set_state(window, "{\"label\":\"Named\"}"), "state set");
+    CHECK(strstr(oo_window_state(window), "\"Named\"") != NULL, "state read back");
     CHECK(oo_window_text_width(window, "Inter", 20, "ab") == oo_app_text_width(app, "Inter", 20, "ab"), "a window's measure is the app's");
     CHECK(oo_window_text_width(NULL, "Inter", 20, "ab") == 0, "no window: no width");
     const float one = oo_window_text_height(window, NULL, 20, 1000, "a few words");
@@ -92,12 +92,12 @@ static void headlessWindow(OoApp* app)
     CHECK(!oo_app_post(app, ran, &posted), "no window: refused");
 }
 
-#define ITALIC_FAMILY "Source Serif 4 Italic"
+#define ITALIC_FAMILY "Source Sans 3 Italic"
 #define ITALIC_TEXT "a few words measured in italics"
 
 static unsigned svgTextDigest(OoApp* app, float expectedWidth)
 {
-    /* Exercise the reader's path: script measurement followed by a computed SVG text span. */
+    /* A script's measurement followed by a computed SVG text span. */
     const char* bundle = "{\"components\":{\"page\":{\"widget\":{\"size\":[300,60],\"layers\":["
                          "{\"svgExpr\":\"!s.width || Math.abs(s.width - measure('" ITALIC_TEXT "', 20, '" ITALIC_FAMILY "')) < 0.01 ? "
                          "'<text x=\\\"10\\\" y=\\\"32\\\" font-size=\\\"20\\\" fill=\\\"#ffffff\\\" "
@@ -121,7 +121,7 @@ static void italicAlias(OoApp* app)
 {
     const char* text = ITALIC_TEXT;
     const char* family = ITALIC_FAMILY;
-    const char* file = OOIDGET_APP_BOOK_FONTS "/SourceSerif4Variable-Italic.ttf";
+    const char* file = OOIDGET_APP_TEST_FONTS "/SourceSans3.ttf";
     const float fallback = oo_app_text_width(app, family, 20, text);
     const unsigned uprightPng = svgTextDigest(app, 0);
     CHECK(!oo_app_add_font_face(app, family, "missing.ttf"), "a missing font file is refused");
@@ -139,7 +139,7 @@ static void italicAlias(OoApp* app)
     if (!window) return;
     CHECK(oo_window_text_width(window, family, 20, text) == italic, "window widths use the same alias as app widths");
     const float height = oo_window_text_height(window, family, 20, 96, text);
-    CHECK(height > 0 && height == oo_window_text_height(window, "Source Serif 4 Variable", 20, 96, text),
+    CHECK(height > 0 && height == oo_window_text_height(window, "Source Sans 3", 20, 96, text),
           "window heights use the aliased file");
     oo_window_close(window);
 }
@@ -149,7 +149,7 @@ int main(void)
     OoApp* app = oo_app_new("tests", OOIDGET_APP_FONT);
     CHECK(app != NULL, "an app");
     const char* path = OOIDGET_APP_OUT "/card.png";
-    CHECK(oo_snapshot_png(app, kBundle, "card", "{\"label\":\"Book\"}", "[]", 120, 60, 2, path), "a snapshot");
+    CHECK(oo_snapshot_png(app, kBundle, "card", "{\"label\":\"Named\"}", "[]", 120, 60, 2, path), "a snapshot");
     unsigned w = 0, h = 0;
     CHECK(pngSize(path, &w, &h) && w == 240 && h == 120, "a 240 x 120 PNG");
 

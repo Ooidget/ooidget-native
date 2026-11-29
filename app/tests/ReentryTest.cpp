@@ -1,14 +1,13 @@
-// A root switched from inside the host: the app's library's New Book, pressed, sends "new", and its handler shows another
-// root (oo_window_set_root) while the host is still handling the press. The switch waits until the host returns: the
-// press ends on the tree it began on, the new root is shown with exactly the state given, and nothing of the library's
-// is told to the app as the new root's. A headless window: nothing shown.
+// A root switched from inside the host: a button of the fixtures' list, pressed, writes the list's state and sends "new",
+// and its handler shows another root (oo_window_set_root) while the host is still handling the press. The switch waits
+// until the host returns: the press ends on the tree it began on, the new root is shown with exactly the state given, and
+// nothing of the list's is told to the app as the new root's. A headless window: nothing shown.
 #include "App.h"
+#include "Fixtures.h"
 #include "ooidget_app.h"
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <fstream>
-#include <iterator>
 #include <string>
 
 namespace {
@@ -21,18 +20,12 @@ void check(bool ok, const char* what)
     }
 }
 
-std::string readText(const char* path)
-{
-    std::ifstream in(path, std::ios::binary);
-    return std::string(std::istreambuf_iterator<char>(in), {});
-}
-
 struct Heard {
     OoWindow* window = nullptr;
     int news = 0;
     bool switched = false;
     std::string toldAfter;   // (what on_change told once the switch was asked)
-    std::string rootInside;  // (the window's root right after the switch was asked, still inside the press)
+    std::string rootInside;   // (the window's root right after the switch was asked, still inside the press)
 };
 
 void command(void* ctx, const char* method, const char*)
@@ -40,7 +33,7 @@ void command(void* ctx, const char* method, const char*)
     auto& heard = *static_cast<Heard*>(ctx);
     if (std::strcmp(method, "new") != 0) return;
     ++heard.news;
-    heard.switched = oo_window_set_root(heard.window, "reader", R"({"title":"Switched"})") != 0;
+    heard.switched = oo_window_set_root(heard.window, "page", R"({"title":"Switched"})") != 0;
     heard.rootInside = heard.window->document.root;
 }
 
@@ -77,28 +70,28 @@ int main()
 {
     OoApp* app = oo_app_new("tests", OOIDGET_APP_FONT);
     check(app != nullptr, "an app");
-    const std::string bundle = readText(OOIDGET_APP_BUNDLE), sample = readText(OOIDGET_APP_SAMPLE);
-    constexpr int kW = 1180, kH = 780;
-    OoWindow* window = oo_window_new_headless(app, kW, kH, bundle.c_str(), "library");
-    check(window != nullptr, "a headless library");
+    const std::string bundle = fixtures::bundle(), sample = fixtures::state("list");
+    constexpr int kW = 800, kH = 600;
+    OoWindow* window = oo_window_new_headless(app, kW, kH, bundle.c_str(), "list");
+    check(window != nullptr, "a headless list");
     if (!window) return 1;
-    check(oo_window_set_state(window, sample.c_str()), "the library's sample state");
+    check(oo_window_set_state(window, sample.c_str()), "the list's state");
     Heard heard{ window };
     oo_window_on_command(window, command, &heard);
     oo_window_on_change(window, changed, &heard);
     const Rect a = window->area();
     check(a.w == kW && a.h == kH, "the window's area its size in design units");
     layOut(app, window);
-    // (New Book: the toolbar's push, 232 in from the right edge, 104 wide, 12 down, 28 high - toolbar.json)
-    click(window, kW - 232 - 52, 26);
-    check(heard.news == 1, "New Book pressed: \"new\" heard once");
+    // (the button: 660 in, 104 wide, 12 down, 28 high - list.json)
+    click(window, 660 + 52, 26);
+    check(heard.news == 1, "the button pressed: \"new\" heard once");
     check(heard.switched, "the root switch asked from the command accepted");
-    check(heard.rootInside == "library", "the switch waits: the library still the root inside the press");
-    check(window->document.root == "reader", "the reader shown once the press was done");
+    check(heard.rootInside == "list", "the switch waits: the list still the root inside the press");
+    check(window->document.root == "page", "the page shown once the press was done");
     const std::string state = oo_window_state(window);
     check(state == R"({"title":"Switched"})", "the new root's state exactly as given");
-    check(heard.toldAfter.find("books") == std::string::npos && heard.toldAfter.find("selected") == std::string::npos, "nothing of the library's told as the reader's");
-    layOut(app, window);   // (the reader draws: nothing of the library's tree held)
+    check(heard.toldAfter.find("items") == std::string::npos && heard.toldAfter.find("pressed") == std::string::npos, "nothing of the list's told as the page's");
+    layOut(app, window);   // (the page draws: nothing of the list's tree held)
     oo_window_close(window);
     oo_app_free(app);
     if (!failures) std::printf("reentry: all passed (%s)\n", state.c_str());

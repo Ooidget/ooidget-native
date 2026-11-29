@@ -7,6 +7,7 @@ The vector UI for desktop applications and the editor (Direct2D / DirectWrite): 
 | `ooidget_canvas` | `Canvas` and its platforms: Direct2D's calls drawn by CoreGraphics or Metal (macOS), Cairo or OpenGL ES (Linux); windows, input and files (`compat/`) | all of it |
 | `ooidget_host` | Ooidget components on the canvas: the core's draw list painted (`OoidgetHost.h`), painters, SVG layers | none |
 | `ooidget_toolkit` | C++ drawn on the canvas, immediate-mode: widgets, grid, roll, bench, chrome, dialogs, text field | none |
+| `ooidget_app` | the application host, a shared library behind a C API ([app/](app/README.md)); built with `-D OOIDGET_APP=ON` | none: through the canvas |
 
 A program that only shows components links `ooidget_host`; `ooidget_ui_kit` (the chrome as components) links the host and the toolkit. `ooidget_ui` (canvas and toolkit) and `ooidget_ui_widgets` (host and toolkit) are the names apps linked before the split. The canvas calls a program's own assets (`Assets.h`): on Linux link the library that has them into `ooidget_canvas` (the old names are INTERFACE libraries: nothing can be linked into them). A Skia frame (`OOIDGET_UI_SKIA_FRAME`) is the host's: a program with it links `ooidget_host`. The canvas is a library interface, not part of the Ooidget specification: what a renderer must do is the draw list's ([draw-list](https://ooidget.org/spec/draw-list)) and the rendering tests'.
 

@@ -14,12 +14,18 @@
 # The project provides assets::svg() and assets::font() (Assets.h): its own icons and font, built into its binary.
 # It depends on no extension: a renderer that relights on the GPU (the baker) registers its pass (Canvas::setRelightPass).
 # On its own:     cmake -B build && cmake --build build --config Release && build\Release\ooidget_ui_tests.exe
+# The application host: -D OOIDGET_APP=ON (app/: ooidget_app, its header and ooidget-app.pc)
 # Shared (Linux): -D OOIDGET_SHARED=ON - its libraries in one libooidget-ui.so.0 (Ooidget::ui, Ooidget::shell), the core's in
 # libooidget-core.so.0; cmake --install lays out Ooidget.framework (../ooidget-core/cmake/OoidgetShared.cmake)
 cmake_minimum_required(VERSION 3.22)
 project(ooidget_ui LANGUAGES C CXX)
 set(OOIDGET_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../ooidget-core" CACHE PATH "ooidget-core's checkout")
 include("${OOIDGET_CORE_DIR}/cmake/OoidgetShared.cmake")   # (OOIDGET_SHARED: static or shared libraries)
+# The application host (app/): windows of components behind a C API, a shared library of its own with these built in
+option(OOIDGET_APP "Build ooidget_app, the application host (app/)" OFF)
+if(OOIDGET_APP)   # (every library above and below goes into a shared one)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
 
 add_library(ooidget_canvas ${OOIDGET_LIBRARY_KIND} Canvas.cpp CanvasRelightPass.cpp)
 target_include_directories(ooidget_canvas PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${OOIDGET_CORE_DIR}/plugin")   # (the plugin interface with it: a host's plugin header reads ooidget_plugin.hpp)
@@ -163,7 +169,12 @@ foreach(hb "${SKIA_DIR}/out/frame/harfbuzz.lib" "${SKIA_DIR}/out/frame/libharfbu
         target_include_directories(ooidget_harfbuzz INTERFACE "${SKIA_DIR}/third_party/externals/harfbuzz/src")
     endif()
 endforeach()
-option(OOIDGET_UI_SCRIPT "Build the core and its widget scripts (QuickJS)" ${PROJECT_IS_TOP_LEVEL})
+if(PROJECT_IS_TOP_LEVEL OR OOIDGET_APP)   # (the host runs components: their scripts)
+    set(OOIDGET_UI_SCRIPT_DEFAULT ON)
+else()
+    set(OOIDGET_UI_SCRIPT_DEFAULT OFF)
+endif()
+option(OOIDGET_UI_SCRIPT "Build the core and its widget scripts (QuickJS)" ${OOIDGET_UI_SCRIPT_DEFAULT})
 if(NOT TARGET ooidget_glyphink)
     set(OOIDGET_CORE_SCRIPT ${OOIDGET_UI_SCRIPT} CACHE BOOL "" FORCE)
     set(OOIDGET_CORE_TESTS ${PROJECT_IS_TOP_LEVEL} CACHE BOOL "" FORCE)   # (built on its own: the core's tests with its own)
@@ -428,6 +439,10 @@ if(PROJECT_IS_TOP_LEVEL)
         add_test(NAME ooidget_ui_${check}_check COMMAND "${CMAKE_COMMAND}" "-DCHECK=${check}" "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/analysis.cmake")
         set_tests_properties(ooidget_ui_${check}_check PROPERTIES TIMEOUT 900)
     endforeach()
+endif()
+
+if(OOIDGET_APP)   # (after enable_testing: its tests with these)
+    add_subdirectory(app)
 endif()
 
 # Cortex definitions and strict-comparison invariants need no display server.

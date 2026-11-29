@@ -1,0 +1,22 @@
+{
+  "about": "A text edited where it is drawn, in a centred column the wheel scrolls: one decorated multi-line input (decorate.js), sending text { value } as typed.",
+  "widget": {
+    "size": [940, 680],
+    "state": { "text": "", "scroll": 0, "textHeight": 0 },
+    "role": "textbox",
+    "label": "'Text'",
+    "aria": { "multiline": "true" },
+    "focusable": true,
+    "clip": true,
+    "cursor": "'text'",
+    "layers": [
+      { "name": "page", "shape": "rect", "effects": [{ "type": "fill", "color": "#fbf8f1" }] },
+      { "name": "focusRing", "shape": "rect", "radius": 6, "frame": { "l": { "fn": "ringX" }, "r": { "fn": "ringX" }, "t": 2, "b": 2 }, "when": "ui.focusVisible",
+        "effects": [{ "type": "stroke", "width": 3, "color": "#3366cc", "position": "inside" }] },
+      { "name": "text", "text": "s.text", "font": "Inter", "size": 19, "color": "#1d1d1f", "lineHeight": 1.5, "align": "left", "valign": "top",
+        "frame": { "l": { "fn": "columnX" }, "r": { "fn": "columnX" }, "t": 8, "b": 0 },
+        "input": { "text": true, "live": true, "multiline": true, "decorate": { "fn": "decorate#decorate" }, "value": "s.text", "commit": "v !== s.text ? { text: v, $cmd: 'text', $args: { value: v } } : undefined",
+          "scroll": "scroll", "contentHeight": "textHeight", "caret": "#1d1d1f", "selection": "#3366cc", "selectionAlpha": 0.3, "selectionBox": "line" } }
+    ]
+  }
+}

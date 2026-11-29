@@ -1,0 +1,12 @@
+{
+  "about": "A listing's Copy button: a click sends copyCode { index }.",
+  "widget": {
+    "size": [24, 24],
+    "state": { "index": 0 },
+    "role": "button",
+    "label": "'Copy code'",
+    "focusable": true,
+    "cursor": "'pointer'",
+    "layers": [{ "name": "face", "shape": "rect", "radius": 5, "effects": [{ "type": "fill", "color": "#d1d1d6" }] }]
+  }
+}

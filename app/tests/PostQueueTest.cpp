@@ -4,12 +4,12 @@
 #include <cstdio>
 
 static int failures = 0;
-#define CHECK(cond)                                                                                                        \
-    do {                                                                                                                   \
-        if (!(cond)) {                                                                                                     \
-            std::fprintf(stderr, "FAILED: %s (line %d)\n", #cond, __LINE__);                                               \
-            ++failures;                                                                                                    \
-        }                                                                                                                  \
+#define CHECK(cond)                                                                                                                                                                                    \
+    do {                                                                                                                                                                                               \
+        if (!(cond)) {                                                                                                                                                                                 \
+            std::fprintf(stderr, "FAILED: %s (line %d)\n", #cond, __LINE__);                                                                                                                           \
+            ++failures;                                                                                                                                                                                \
+        }                                                                                                                                                                                              \
     } while (0)
 
 int main()

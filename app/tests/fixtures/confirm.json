@@ -1,0 +1,14 @@
+{
+  "about": "A confirmation over a window (a modal overlay) that takes the keys while shown: Return confirms, Escape cancels.",
+  "widget": {
+    "size": [800, 600],
+    "state": { "question": "" },
+    "role": "alertdialog",
+    "label": "s.question",
+    "focusable": true,
+    "layers": [
+      { "name": "scrim", "shape": "rect", "effects": [{ "type": "fill", "color": "#000000", "opacity": 0.4 }] },
+      { "name": "question", "text": "s.question", "box": [200, 280, 400, 20], "size": 15, "color": "#ffffff", "align": "center" }
+    ]
+  }
+}

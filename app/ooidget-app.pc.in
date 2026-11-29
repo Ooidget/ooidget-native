@@ -1,0 +1,9 @@
+prefix=@OOIDGET_APP_PC_PREFIX@
+libdir=@OOIDGET_APP_PC_LIBDIR@
+includedir=@OOIDGET_APP_PC_INCLUDEDIR@
+
+Name: ooidget-app
+Description: Ooidget's application host: windows of Ooidget components, through a C API (ooidget_app.h)
+Version: 0.1.0
+Cflags: -I${includedir}
+Libs: -L${libdir} -looidget_app

@@ -1,0 +1,10 @@
+{
+  "about": "A block of a page's text as one selectable runs layer; a listing has a Copy button (copy.json).",
+  "widget": {
+    "size": [400, 40],
+    "state": { "kind": "p", "text": "", "blocks": [], "sideOpen": false },
+    "cursor": "'text'",
+    "layers": [{ "name": "words", "frame": { "l": 0, "t": 0, "r": 0, "b": 0 }, "runs": [{ "text": "s.text" }], "size": 19, "lineHeight": 1.5, "color": "#1d1d1f", "selectable": true, "align": "left", "valign": "top", "alignBy": "advance" }],
+    "children": [{ "use": "copy", "when": "s.kind === 'code'", "frame": { "r": 6, "t": 6, "w": 24, "h": 24 }, "bind": { "index": "index" } }]
+  }
+}

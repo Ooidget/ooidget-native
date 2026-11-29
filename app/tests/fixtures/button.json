@@ -1,0 +1,11 @@
+{
+  "about": "A button: a click marks pressed and sends new.",
+  "widget": {
+    "size": [104, 28],
+    "state": { "pressed": false },
+    "role": "button",
+    "label": "'New'",
+    "focusable": true,
+    "layers": [{ "name": "face", "shape": "rect", "radius": 6, "effects": [{ "type": "fill", "color": "#d1d1d6" }] }]
+  }
+}

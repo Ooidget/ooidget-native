@@ -1,0 +1,17 @@
+{
+  "about": "An item: a click selects it, a secondary click or the menu key offers its menu (item.js), and Rename or F2 edits its title in place - not a disabled one's.",
+  "widget": {
+    "size": [148, 60],
+    "state": { "id": "", "title": "", "disabled": false, "selected": null },
+    "role": "option",
+    "label": "s.title",
+    "aria": { "selected": "s.selected === s.id" },
+    "layers": [
+      { "name": "face", "shape": "rect", "radius": 6, "effects": [{ "type": "fill", "color": "#e5e5ea" }] },
+      { "name": "title", "text": "s.title", "box": [8, 20, 132, 18], "when": "!ui.focus", "size": 13, "color": "#1d1d1f", "align": "left" },
+      { "name": "rename", "when": "ui.focus", "runs": [{ "text": "s.title" }], "box": [8, 20, 132, 18], "size": 13, "color": "#1d1d1f", "align": "left", "clip": true, "alignBy": "advance",
+        "input": { "text": true, "activate": "key", "selectAll": true, "value": "s.title", "commit": "v.trim() && v.trim() !== s.title ? { $cmd: 'rename', $args: { id: s.id, title: v.trim() } } : undefined",
+          "caret": "#1d1d1f", "selection": "#3366cc", "selectionAlpha": 0.3, "selectionBox": "line" } }
+    ]
+  }
+}

@@ -27,8 +27,7 @@ static void layouts()
     check(buttonsFromLayout("appmenu:minimize,maximize,close") == json{ { "side", "right" }, { "order", { "close", "maximise", "minimise" } } },
           "GNOME with all three on the right: close at the edge");
     check(buttonsFromLayout("appmenu:close") == json{ { "side", "right" }, { "order", { "close" } } }, "GNOME's default: close alone");
-    check(buttonsFromLayout("close,minimize,maximize:") == json{ { "side", "left" }, { "order", { "close", "minimise", "maximise" } } },
-          "on the left, as macOS");
+    check(buttonsFromLayout("close,minimize,maximize:") == json{ { "side", "left" }, { "order", { "close", "minimise", "maximise" } } }, "on the left, as macOS");
     check(buttonsFromLayout("icon:").is_null(), "no buttons: none said");
     check(buttonsFromLayout("").is_null(), "no layout: none said");
 }
@@ -49,7 +48,7 @@ static void settings()
 }
 
 // a window of 1180 x 780 design units made at each DPI a display has: its pixels that many units at that scale (the
-// library opened at 590 x 390 units on a 1.25 display when its units were taken as pixels)
+// window opened at 590 x 390 units on a 1.25 display when its units were taken as pixels)
 static void windowPixels()
 {
     using ooidget_app::clientPixels;

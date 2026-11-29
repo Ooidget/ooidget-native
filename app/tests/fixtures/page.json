@@ -1,0 +1,18 @@
+{
+  "about": "A page of selectable text blocks (block.json) in a column, which slides aside as a side panel opens; a click on it does nothing.",
+  "widget": {
+    "size": [1000, 700],
+    "minSize": [640, 480],
+    "state": { "title": "", "blocks": [], "sideOpen": false },
+    "focusable": true,
+    "role": "application",
+    "label": "'Page'",
+    "cursor": "'default'",
+    "layers": [{ "name": "paper", "shape": "rect", "effects": [{ "type": "fill", "color": "#fbf8f1" }] }],
+    "children": [
+      { "use": "block", "each": "blocks", "bindItem": { "kind": "kind", "text": "text" }, "bind": { "blocks": "blocks", "sideOpen": "sideOpen" },
+        "frameItem": { "l": { "fn": "blockL" }, "t": { "fn": "blockT" }, "w": { "fn": "blockW" }, "h": { "fn": "blockH" } } }
+    ],
+    "motions": { "side": { "follow": "s.sideOpen ? 1 : 0", "duration": 220, "easing": "cubic-bezier(0.33, 1, 0.68, 1)" } }
+  }
+}

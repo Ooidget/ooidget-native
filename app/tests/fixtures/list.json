@@ -1,0 +1,17 @@
+{
+  "about": "A window of items: a button sending new, the items (rows.json) over a status line, and a modal confirmation. Backspace sends trash for the selected item.",
+  "widget": {
+    "size": [800, 600],
+    "minSize": [640, 480],
+    "state": { "items": [], "selected": null, "pressed": false, "question": "" },
+    "focusable": true,
+    "role": "application",
+    "label": "'Items'",
+    "layers": [{ "name": "page", "shape": "rect", "effects": [{ "type": "fill", "color": "#ffffff" }] }],
+    "children": [
+      { "use": "button", "frame": { "l": 660, "t": 12, "w": 104, "h": 28 }, "bind": { "pressed": "pressed" } },
+      { "use": "rows", "frame": { "l": 0, "t": 52, "r": 0, "b": 40 }, "bind": { "items": "items", "selected": "selected" } },
+      { "use": "confirm", "frame": { "l": 0, "t": 0, "r": 0, "b": 0 }, "overlay": true, "modal": true, "when": "s.question", "bind": { "question": "question" } }
+    ]
+  }
+}
