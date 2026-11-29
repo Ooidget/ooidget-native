@@ -2185,6 +2185,7 @@ skf::Font Canvas::skFont(IDWriteTextFormat* format, float size, int weight) cons
     f.size = size;
     f.weight = weightOverride > 0 ? weightOverride : weight;
     f.stretch = stretchOverride > 0 ? stretchOverride : 5;
+    f.italic = italicOverride;
     f.axes = axesOverride;
     f.family = familyName(format);
     if (const FontAlias* alias = selectedAlias(f.weight)) {

@@ -84,6 +84,7 @@ struct Font {
     std::vector<std::pair<std::string, float>> axes;
     float size = 12;
     const FileTypeface* fileTypeface = nullptr;
+    bool italic = false;   // (asked of a system family; a file typeface is the face it is)
 };
 void addFontFile(const std::wstring& path);
 void addFontData(const void* bytes, size_t size, const std::vector<std::wstring>& aliases = {});   // (aliases: other names it answers to)

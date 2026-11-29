@@ -192,7 +192,7 @@ std::pair<sk_sp<SkTypeface>, bool> baseTypeface(const Font& f)
         std::lock_guard<std::mutex> g(fontLock);
         if (auto it = added().find(f.family); it != added().end()) return { it->second, true };
     }
-    const SkFontStyle style(f.weight > 0 ? f.weight : 400, f.stretch > 0 ? f.stretch : 5, SkFontStyle::kUpright_Slant);
+    const SkFontStyle style(f.weight > 0 ? f.weight : 400, f.stretch > 0 ? f.stretch : 5, f.italic ? SkFontStyle::kItalic_Slant : SkFontStyle::kUpright_Slant);
     if (auto match = fontMgr()->matchFamilyStyle(utf8(f.family).c_str(), style)) return { std::move(match), false };
     {
         std::lock_guard<std::mutex> g(fontLock);
@@ -241,7 +241,7 @@ sk_sp<SkTypeface> typefaceOf(const Font& f)
     static std::map<std::string, sk_sp<SkTypeface>> made;
     static std::mutex lock;
     auto& cache = f.fileTypeface ? f.fileTypeface->variations : made;
-    std::string key = utf8(f.family) + "|" + std::to_string(f.weight) + "|" + std::to_string(f.stretch);
+    std::string key = utf8(f.family) + "|" + std::to_string(f.weight) + "|" + std::to_string(f.stretch) + (f.italic ? "|i" : "");
     for (const auto& [t, v] : f.axes) key += "|" + t + "=" + std::to_string(v);
     {
         std::lock_guard<std::mutex> g(lock);
@@ -305,7 +305,7 @@ sk_sp<SkTextBlob> shaped(const Font& f, std::wstring_view s, bool lcd, float* wi
     key.reserve(f.family.size() + s.size() + 56);
     wchar_t head[80];
     const unsigned faceId = f.fileTypeface ? f.fileTypeface->base->uniqueID() : 0;
-    swprintf(head, 80, L"|%u|%d|%d|%.3f|%d|", faceId, f.weight, f.stretch, f.size, lcd ? 1 : 0);
+    swprintf(head, 80, L"|%u|%d|%d|%.3f|%d|%d|", faceId, f.weight, f.stretch, f.size, lcd ? 1 : 0, f.italic ? 1 : 0);
     key += f.family;
     key += head;
     for (const auto& [t, v] : f.axes) {
