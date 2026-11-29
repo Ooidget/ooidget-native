@@ -82,6 +82,7 @@ private:
     LRESULT message(UINT m, WPARAM wp, LPARAM lp);
     void destroyed();   // (WM_DESTROY: the app told, then no callback reaches it again)
     LRESULT frameMessage(UINT m, WPARAM wp, LPARAM lp);
+    void minimumSize(MINMAXINFO& limits) const;   // (WM_GETMINMAXINFO: no smaller than its root's minSize)
     void tellSize();   // (the app told the window's size, when it changed since: once a frame)
     void paint();
     void keepFrames();   // (frames on a timer while something moves, slower while a caret blinks, none otherwise)

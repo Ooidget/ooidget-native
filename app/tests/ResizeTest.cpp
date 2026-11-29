@@ -4,6 +4,7 @@
 // shows. A headless window: nothing shown, nothing drawn (its paint tells the size all the same).
 #include "App.h"
 #include "ooidget_app.h"
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -50,6 +51,9 @@ int main()
     Told told;
     oo_window_on_resize(window, resized, &told);
     const float scale = GetDpiForWindow(window->hwnd) / 96.f;
+    MINMAXINFO limits{};   // (no smaller than the reader's minSize, 640 x 480: smaller would shrink the whole page)
+    SendMessageW(window->hwnd, WM_GETMINMAXINFO, 0, (LPARAM)&limits);
+    check(limits.ptMinTrackSize.x == (LONG)std::lround(640 * scale) && limits.ptMinTrackSize.y == (LONG)std::lround(480 * scale), "the window held to the root's minSize");
     for (const int w : { 1010, 1100, 1240 })   // (pixels, at the window's scale)
         SetWindowPos(window->hwnd, nullptr, 0, 0, (int)(w * scale), (int)(950 * scale), SWP_NOMOVE | SWP_NOZORDER);
     check(told.times == 0, "no size told as the window is resized: only at the paint");

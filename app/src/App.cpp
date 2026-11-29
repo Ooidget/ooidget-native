@@ -312,9 +312,25 @@ bool OoWindow::input(UINT m, WPARAM wp, LPARAM lp)
     }
 }
 
+// The window held to the size its root can be laid out at (its minSize): smaller, the core shrinks the whole root to
+// fit, chrome and all, in a letterboxed window. Windows asks again as the window is resized; the Wayland and macOS
+// stand-ins ask once, as it is made, so the first root's minimum holds for them.
+void OoWindow::minimumSize(MINMAXINFO& limits) const
+{
+    const json& least = document.widget().value("minSize", json::array());
+    if (least.size() != 2) return;
+    const ooidget_app::ClientPixels client = ooidget_app::clientPixels(least[0].get<int>(), least[1].get<int>(), GetDpiForWindow(hwnd));
+    RECT r{ 0, 0, client.w, client.h };
+#if defined(_WIN32)
+    AdjustWindowRectExForDpi(&r, (DWORD)GetWindowLongPtrW(hwnd, GWL_STYLE), FALSE, 0, GetDpiForWindow(hwnd));
+#endif
+    limits.ptMinTrackSize = { r.right - r.left, r.bottom - r.top };
+}
+
 LRESULT OoWindow::message(UINT m, WPARAM wp, LPARAM lp)
 {
     switch (m) {
+    case WM_GETMINMAXINFO: minimumSize(*reinterpret_cast<MINMAXINFO*>(lp)); return 0;
     case WM_PAINT: paint(); return 0;
     case WM_TIMER: afterInput(true); return 0;
     case kPosted: app->runPosted(); return 0;
