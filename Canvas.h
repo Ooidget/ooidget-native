@@ -75,6 +75,8 @@ public:
     bool windowComposition() const { return composition; }
 #endif
     bool initialiseText();   // (text measured, nothing drawn: no window, no device - a headless app's layout)
+    // (expires as this canvas goes: one kept beyond a frame - a host's measure, for input between frames - is kept weakly)
+    std::weak_ptr<const void> lifetime() const { return alive_; }
     // drawn into a picture of its own, w x h device pixels at dpi: no window, nothing shown - read back by captureNext
     // (a headless render, a test's); resizeOffscreen to another size
     // skiaFrame (set before initialiseOffscreen): its frame drawn by Skia (CanvasSkia.h) - as Chrome draws the web - not by
@@ -739,6 +741,7 @@ private:
     struct DustRun;   // (runDust's)
     void drawDust(const DustRun& run, ID2D1Bitmap1* bmp);
     HRESULT paintFlat(ID2D1Bitmap1* bitmap, Rect r, float z, const std::function<void(Rect)>& paint);   // (flatLayer's)
+    std::shared_ptr<const void> alive_ = std::make_shared<char>();   // (lifetime()'s)
 public:
     virtual ~Canvas();   // (it has virtual functions: one destroyed through a base pointer is destroyed whole)
 };

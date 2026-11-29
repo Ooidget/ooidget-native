@@ -875,33 +875,47 @@ void OoidgetHost::textStyle(Canvas& c, const json& l, bool on)
 }
 
 // the Canvas as the core's TextMeasure: its text as it will be drawn
+// A script's measure, and the core's between frames (a context menu's labels, opened by a click): the canvas last drawn
+// on, while it lives - kept weakly, so a canvas gone (a snapshot's, a test's) is never measured through; without one,
+// the estimates below, as before any frame.
 struct OoidgetHost::CanvasMeasure final : ooidget::TextMeasure {
     OoidgetHost& h;
-    Canvas* c = nullptr;
     explicit CanvasMeasure(OoidgetHost& host) : h(host) {}
+    void use(Canvas& canvas)
+    {
+        drawnOn = &canvas;
+        alive = canvas.lifetime();
+    }
     void style(const json* l) override
     {
-        if (c) {
+        if (Canvas* c = canvas()) {
             if (l) h.textStyle(*c, *l, true);
             else h.textStyle(*c, json::object(), false);
         }
     }
     void family(const std::string& name) override
     {
-        if (c) c->face(wide(name));
+        if (Canvas* c = canvas()) c->face(wide(name));
     }
     Line line(float size, bool bold) override
     {
+        Canvas* c = canvas();
         if (!c) return { size * .8f, size * 1.2f, size * .7f, size * .3f };
         const auto m = c->lineMetrics(size, bold);
         return { m.baseline, m.height, m.cap, m.central };
     }
     Ink ink(std::wstring_view g, float size, bool bold) override
     {
+        Canvas* c = canvas();
         if (!c) return { 0, size * .5f, size * .5f };
         const auto i = c->ink(g, size, bold);
         return { i.left, i.right, i.advance };
     }
+
+private:
+    Canvas* drawnOn = nullptr;
+    std::weak_ptr<const void> alive;
+    Canvas* canvas() const { return alive.expired() ? nullptr : drawnOn; }
 };
 
 OoidgetHost::OoidgetHost() : canvasMeasure_(std::make_unique<CanvasMeasure>(*this))
@@ -940,7 +954,7 @@ public:
 void OoidgetHost::draw(Canvas& c, const json& widget, Rect area, const Resolve& resolve, float zoom)
 {
     NativeCoreFrameScope coreCapture(pictureKey_, "host.coreFrame.draw");
-    canvasMeasure_->c = &c;   // (what a script's measure asks: this canvas's text)
+    canvasMeasure_->use(c);   // (what a script's measure asks: this canvas's text)
     OOIDGET_UI_TRACE("widget.draw");
     blinkDefaultMs = blinkMs(0);
     redrawn.clear();
