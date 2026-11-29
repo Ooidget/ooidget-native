@@ -62,6 +62,15 @@ void threads(OoApp* app)
 }
 
 // a chapter far longer than any book's (about 2 MB of paragraphs, lists, quotes and code) parses within the limits
+// far more than the limits hold (3 MB of the densest Markdown): told as such, and the next call works
+void tooLarge(OoApp* app)
+{
+    std::string text;
+    while (text.size() < 3'000'000) text += "*a*\n";
+    check(fails(app, "markdown", "parse", json(text).dump().c_str(), "out of memory: the text needs more than the 512 MB"), "a text past the memory limit");
+    grammar(app);
+}
+
 void largeChapter(OoApp* app)
 {
     std::string text;
@@ -87,6 +96,7 @@ int main()
     grammar(app);
     threads(app);
     largeChapter(app);
+    tooLarge(app);
     check(fails(app, "nothing", "parse", "\"x\"", "no module nothing"), "an unknown module");
     check(fails(app, "markdown", "nothing", "\"x\"", "exports no function nothing"), "an unknown function");
     check(fails(app, "markdown", "parse", "{", ""), "an argument that is not JSON");

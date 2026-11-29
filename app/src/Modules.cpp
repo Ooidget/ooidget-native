@@ -19,6 +19,11 @@ struct Value {
     JSValue v;
     Value(JSContext* context, JSValue value) : c(context), v(value) {}
     ~Value() { JS_FreeValue(c, v); }
+    void reset()
+    {
+        JS_FreeValue(c, v);
+        v = JS_UNDEFINED;
+    }
     Value(const Value&) = delete;
     Value& operator=(const Value&) = delete;
 };
@@ -83,10 +88,20 @@ struct Modules::Runtime {
         return module;
     }
 
+    // why a call failed: its memory or time spent said as such (out of memory, QuickJS may have none left for an error
+    // to name it: null)
+    std::string why(JSValueConst error)
+    {
+        if (std::chrono::steady_clock::now() > until) return "stopped: it took over " + std::to_string(kDeadline.count()) + " s";
+        const std::string text = JS_IsNull(error) ? "out of memory" : textOf(c, error);
+        if (text.find("out of memory") == std::string::npos) return text;
+        return "out of memory: the text needs more than the " + std::to_string(kMemory >> 20) + " MB a call has";
+    }
+
     [[noreturn]] void fail(const std::string& what, JSValue error)
     {
         const Value held(c, error);
-        throw std::runtime_error(what + ": " + textOf(c, held.v));
+        throw std::runtime_error(what + ": " + why(held.v));
     }
 
     // value, thrown with the script's error when it is an exception
@@ -115,8 +130,9 @@ struct Modules::Runtime {
         const Value function(c, checked(name, JS_GetPropertyStr(c, ns.v, fn.c_str())));
         if (!JS_IsFunction(c, function.v)) throw std::invalid_argument("the module " + module + " exports no function " + fn);
         const Value value(c, checked(name, JS_ParseJSON(c, argument.c_str(), argument.size(), "<argument>")));
-        const Value result(c, checked(name, JS_Call(c, function.v, JS_UNDEFINED, 1, const_cast<JSValue*>(&value.v))));
+        Value result(c, checked(name, JS_Call(c, function.v, JS_UNDEFINED, 1, const_cast<JSValue*>(&value.v))));
         const Value json(c, checked(name, JS_JSONStringify(c, result.v, JS_UNDEFINED, JS_UNDEFINED)));
+        result.reset();   // (the tree let go of before its text is copied)
         if (!JS_IsString(json.v)) throw std::runtime_error(name + " returned no value JSON can hold");
         return textOf(c, json.v);
     }
@@ -138,7 +154,14 @@ std::string Modules::call(const std::string& module, const std::string& fn, cons
     const std::string argument = argumentJson;
     const std::lock_guard<std::mutex> hold(lock);
     if (!runtime) runtime = std::make_unique<Runtime>(sources);
-    return runtime->call(module, fn, argument);
+    try {
+        std::string result = runtime->call(module, fn, argument);
+        JS_RunGC(runtime->rt);   // (what the call left in cycles freed now, not kept till the next)
+        return result;
+    } catch (...) {
+        runtime.reset();   // (a failed call - its memory spent, perhaps - leaves nothing behind: the next starts afresh)
+        throw;
+    }
 }
 
 }
