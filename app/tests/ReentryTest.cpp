@@ -1,7 +1,8 @@
 // A root switched from inside the host: a button of the fixtures' list, pressed, writes the list's state and sends "new",
 // and its handler shows another root (oo_window_set_root) while the host is still handling the press. The switch waits
 // until the host returns: the press ends on the tree it began on, the new root is shown with exactly the state given, and
-// nothing of the list's is told to the app as the new root's. A headless window: nothing shown.
+// nothing of the list's is told to the app as the new root's. Themes and the environment set from the same handler wait or
+// are safe likewise. A headless window: nothing shown.
 #include "App.h"
 #include "Fixtures.h"
 #include "ooidget_app.h"
@@ -21,7 +22,9 @@ void check(bool ok, const char* what)
 }
 
 struct Heard {
+    OoApp* app = nullptr;
     OoWindow* window = nullptr;
+    size_t themesInside = 0;
     int news = 0;
     bool switched = false;
     std::string toldAfter;   // (what on_change told once the switch was asked)
@@ -33,6 +36,10 @@ void command(void* ctx, const char* method, const char*)
     auto& heard = *static_cast<Heard*>(ctx);
     if (std::strcmp(method, "new") != 0) return;
     ++heard.news;
+    // (both replace what the host is reading while it handles this press)
+    check(oo_window_set_themes(heard.window, R"(["dark"])") != 0, "themes set from the command");
+    heard.themesInside = heard.window->document.themes.size();
+    check(oo_app_set_environment(heard.app, R"({"dark":true})") != 0, "the environment set from the command");
     heard.switched = oo_window_set_root(heard.window, "page", R"({"title":"Switched"})") != 0;
     heard.rootInside = heard.window->document.root;
 }
@@ -76,7 +83,7 @@ int main()
     check(window != nullptr, "a headless list");
     if (!window) return 1;
     check(oo_window_set_state(window, sample.c_str()), "the list's state");
-    Heard heard{ window };
+    Heard heard{ app, window };
     oo_window_on_command(window, command, &heard);
     oo_window_on_change(window, changed, &heard);
     const Rect a = window->area();
@@ -88,6 +95,8 @@ int main()
     check(heard.switched, "the root switch asked from the command accepted");
     check(heard.rootInside == "list", "the switch waits: the list still the root inside the press");
     check(window->document.root == "page", "the page shown once the press was done");
+    check(heard.themesInside == 0, "the themes wait: none on inside the press");
+    check(window->document.themes == std::vector<std::string>{ "dark" }, "the themes on once the press was done");
     const std::string state = oo_window_state(window);
     check(state == R"({"title":"Switched"})", "the new root's state exactly as given");
     check(heard.toldAfter.find("items") == std::string::npos && heard.toldAfter.find("pressed") == std::string::npos, "nothing of the list's told as the page's");

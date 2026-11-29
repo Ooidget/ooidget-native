@@ -94,6 +94,23 @@ void OoWindow::show(const std::string& root, const json& state)
     afterInput(true);
 }
 
+void OoWindow::useThemes(std::vector<std::string> themes)
+{
+    if (inHost) {
+        pendingThemes = std::move(themes);
+        return;
+    }
+    replaceThemes(std::move(themes));
+    if (hwnd) InvalidateRect(hwnd, nullptr, FALSE);
+}
+
+void OoWindow::replaceThemes(std::vector<std::string> themes)
+{
+    document.themes = std::move(themes);
+    document.adopt(host);
+    host.forget();
+}
+
 void OoWindow::replaceRoot(const std::string& root, const json& state)
 {
     document.root = root;
@@ -105,11 +122,17 @@ void OoWindow::replaceRoot(const std::string& root, const json& state)
 
 bool OoWindow::showPending()
 {
-    if (!pending) return false;
-    const Pending next = std::move(*pending);
-    pending.reset();
-    replaceRoot(next.root, next.state);
-    return true;
+    const bool any = pendingThemes || pending;
+    if (pendingThemes) {
+        replaceThemes(std::move(*pendingThemes));
+        pendingThemes.reset();
+    }
+    if (pending) {
+        const Pending next = std::move(*pending);
+        pending.reset();
+        replaceRoot(next.root, next.state);
+    }
+    return any;
 }
 
 void OoWindow::merge(const json& patch)

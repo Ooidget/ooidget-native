@@ -78,7 +78,8 @@ OO_APP_API void oo_window_on_close(OoWindow* window, void (*fn)(void* ctx), void
 OO_APP_API void oo_window_set_title(OoWindow* window, const char* title);
 OO_APP_API int oo_window_set_state(OoWindow* window, const char* patch_json); /* merged into the root's state; redrawn */
 OO_APP_API const char* oo_window_state(OoWindow* window); /* the root's state, JSON */
-OO_APP_API int oo_window_set_themes(OoWindow* window, const char* themes_json); /* ["dark"]: the bundle's themes on */
+/* ["dark"]: the bundle's themes on. Called from a command's handler, they are on once that returns. */
+OO_APP_API int oo_window_set_themes(OoWindow* window, const char* themes_json);
 /* Another root of the window's bundle in the same window (a screen replacing another), with its whole state (state_json:
  * a JSON object - what oo_window_state gave when it was last shown, to come back to it as it was - or NULL: its
  * defaults). What the last root had laid out, focused or pressed is let go of; nothing is told back to on_change. Called

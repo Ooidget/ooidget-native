@@ -376,10 +376,7 @@ OO_APP_API int oo_window_set_themes(OoWindow* window, const char* themesJson)
 {
     return guarded(0, [&] {
         if (!window) throw std::invalid_argument("no window");
-        window->document.themes = themesOf(themesJson);
-        window->document.adopt(window->host);
-        window->host.forget();
-        if (window->hwnd) InvalidateRect(window->hwnd, nullptr, FALSE);
+        window->useThemes(themesOf(themesJson));
         return 1;
     });
 }

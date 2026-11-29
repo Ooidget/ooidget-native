@@ -71,6 +71,9 @@ struct OoWindow {
     // laid out, focused or pressed let go of. Asked from inside the host (a command's handler, during an input or a
     // frame), it waits until the host returns: the host is never left holding a tree it was let go of mid-call.
     void show(const std::string& root, const json& state);
+    // the bundle's themes on, the root drawn again. Asked from inside the host it waits too: the tree the host is in the
+    // middle of reads the tokens and styles this replaces.
+    void useThemes(std::vector<std::string> themes);
     void merge(const json& patch);   // (members into the root's state - the waiting root's, while one waits)
     const json& state() const;   // (the root's state - the waiting root's, while one waits)
     void environmentChanged();   // (the app's environment changed: its host's env with it, a paint)
@@ -97,9 +100,11 @@ private:
         json state;
     };
     std::optional<Pending> pending;   // (a root shown from inside the host: shown once it returns)
+    std::optional<std::vector<std::string>> pendingThemes;   // (themes set from inside the host: on once it returns)
     int inHost = 0;   // (calls into the host under way: an input's, a frame's)
-    bool intoHost(const std::function<bool()>& call);   // (call, into the host: a root shown meanwhile waits)
-    bool showPending();   // (the waiting root shown: true when there was one)
+    bool intoHost(const std::function<bool()>& call);   // (call, into the host: a root or themes set meanwhile wait)
+    bool showPending();   // (the waiting themes and root put on: true when there was either)
+    void replaceThemes(std::vector<std::string> themes);
     void replaceRoot(const std::string& root, const json& state);
     bool wheel(WPARAM wp, LPARAM lp);
 };
