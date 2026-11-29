@@ -1486,18 +1486,43 @@ void OoidgetHost::paintShapeOp(Canvas& c, const std::string& path, const ooidget
 
 // spans on a line: their fills, then each glyph in its run's face
 namespace {
-// (a runs op with this many glyphs or more draws them as one picture: a paragraph, not a label)
+// (a runs op draws its glyphs as one picture when it is a paragraph, not a label: this many or more; and no wider or
+//  taller than this many units, so that the picture stays one the card keeps whole - 4096 px at a scale of 4)
 constexpr size_t kGroupedGlyphs = 32;
+constexpr float kGroupedSide = 1024;
+
+bool groupable(const ooidget::RunsOp& r)
+{
+    if (r.glyphs.size() < kGroupedGlyphs) return false;
+    float left = r.glyphs.front().at.x, top = r.glyphs.front().at.y, right = left, bottom = top;
+    for (const auto& g : r.glyphs) {
+        left = std::min(left, g.at.x);
+        top = std::min(top, g.at.y);
+        right = std::max(right, g.at.x + g.at.w);
+        bottom = std::max(bottom, g.at.y + g.at.h);
+    }
+    return right - left <= kGroupedSide && bottom - top <= kGroupedSide;
+}
+
+// (a text group begun is dropped if drawing its glyphs throws: later text would be collected, never drawn)
+struct TextGroup {
+    Canvas& c;
+    ~TextGroup() { c.dropTextGroup(); }
+};
 
 // what a runs op's glyphs draw, from the first's whole-DIP corner: the same paragraph moved by whole DIPs - a column a
 // resize moves - is the same picture, as is the same text elsewhere
 uint64_t glyphsVersion(const ooidget::RunsOp& r, float opacity)
 {
     const float x0 = std::floor(r.glyphs.front().at.x), y0 = std::floor(r.glyphs.front().at.y);
-    uint64_t h = hashMix(hashJson(json(r.styles)), hashFloat(opacity));
+    // (of a style only its face, what textStyle reads: its box moves with the paragraph, its text and colour are the glyphs')
+    uint64_t h = hashFloat(opacity);
+    for (const json& style : r.styles)
+        for (const char* member : { "font", "fontFile", "weight", "stretch", "axes" }) h = hashMix(h, style.contains(member) ? hashJson(style[member]) : 0);
     for (const auto& g : r.glyphs) {
         h = hashMix(hashMix(hashMix(h, (uint64_t)g.ch), g.ink), (uint64_t)g.bold << 32 | g.run);
-        for (const float v : { g.at.x - x0, g.at.y - y0, g.at.w, g.at.h, g.size }) h = hashMix(h, hashFloat(v));
+        // (to a 64th of a unit: moved, the same places differ in a float's last bits)
+        for (const float v : { g.at.x - x0, g.at.y - y0, g.at.w, g.at.h, g.size }) h = hashMix(h, (uint64_t)std::llround(v * 64));
     }
     return h;
 }
@@ -1508,7 +1533,8 @@ void OoidgetHost::paintRunsOp(Canvas& c, const ooidget::RunsOp& r)
     const Faded faded(c, r.opacity);
     if (r.clip) c.clip(r.clipBox);
     for (const auto& f : r.fills) c.fill(f.r, f.rgb, f.alpha, f.radius);
-    const bool grouped = r.glyphs.size() >= kGroupedGlyphs;
+    const bool grouped = groupable(r);
+    const TextGroup group{ c };
     if (grouped) c.beginTextGroup(glyphsVersion(r, c.textAlpha));
     // (a run's face set once for its glyphs, which come together: set and reset for each glyph was much of a paragraph's)
     constexpr size_t kNone = SIZE_MAX;
@@ -1646,7 +1672,7 @@ bool paragraphsAlone(const ooidget::DrawOps& ops)
 {
     return !ops.empty() && std::all_of(ops.begin(), ops.end(), [](const ooidget::DrawOp& op) {
         const auto* r = std::get_if<ooidget::RunsOp>(&op.as);
-        return r && r->glyphs.size() >= kGroupedGlyphs && !op.blend;
+        return r && !op.blend && groupable(*r);
     });
 }
 }

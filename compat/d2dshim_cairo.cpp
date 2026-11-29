@@ -717,6 +717,28 @@ struct BandHash {
     size_t operator()(const BandKey& k) const { return std::hash<const void*>{}(k.what) ^ (size_t)(k.extra * 0x9E3779B97F4A7C15ull); }
 };
 static auto& gBands = *new std::unordered_map<BandKey, KeptBand, BandHash>;   // (never destroyed: as gPatches)
+static const int kTextGroups = 0;   // (DrawTextLayouts' patches: their key's what, their version its extra)
+// (a text group's patches together, at most: a paragraph rewrapped by each size of a drag leaves one a size, and a window
+//  gone still prunes none. Over it the least lately used go, never one of the frame being drawn)
+constexpr size_t kMostGroupBytes = 64u << 20;
+static void trimTextGroups()
+{
+    std::vector<std::pair<uint64_t, PatchKey>> old;
+    size_t bytes = 0;
+    for (const auto& [key, kept] : gPatches) {
+        if (key.what != &kTextGroups || !kept.bmp) continue;
+        bytes += kept.bmp->px.size() * sizeof(uint32_t);
+        if (kept.used != gPatchFrame) old.emplace_back(kept.used, key);
+    }
+    if (bytes <= kMostGroupBytes) return;
+    std::ranges::sort(old, {}, &std::pair<uint64_t, PatchKey>::first);
+    for (const auto& [used, key] : old) {
+        const auto it = gPatches.find(key);
+        bytes -= it->second.bmp->px.size() * sizeof(uint32_t);
+        gPatches.erase(it);
+        if (bytes <= kMostGroupBytes) return;
+    }
+}
 static void forgetPatches(const void* what)   // (what they showed is gone, or changed: its address may come again)
 {
     for (auto it = gPatches.begin(); it != gPatches.end();) it = it->first.what == what ? gPatches.erase(it) : std::next(it);
@@ -791,11 +813,13 @@ static void cpuPatch(ID2D1DeviceContext& dc, const D2D1_MATRIX_3X2_F& world, con
         k.fx = std::round((float)(dev.x0 - std::floor(dev.x0)) * 16) / 16;
         k.fy = std::round((float)(dev.y0 - std::floor(dev.y0)) * 16) / 16;
         auto& kp = gPatches[k];
-        if (!kp.bmp) {
+        const bool made = !kp.bmp;
+        if (made) {
             ++::d2dshim_patchMisses;
             kp.bmp = patchOf(dc, dev, whole, draw);
         }
         kp.used = gPatchFrame;
+        if (made && what == &kTextGroups) trimTextGroups();   // (erasing others leaves kp where it is)
         // (where it lands now: its key fixes the transform but for whole pixels - moved by those)
         g->image(kp.bmp.Get(), rectOf(whole), nullptr, 1, true, {}, blendOf(dc));
         return;
@@ -3045,8 +3069,14 @@ void ID2D1DeviceContext::DrawTextLayout(D2D1_POINT_2F at, IDWriteTextLayout* l, 
         drawLines(d.c, at, lay.Get(), L, p, o);
     });
 }
-static const int kTextGroups = 0;   // (DrawTextLayouts' patches: their key's what, their version its extra)
-bool ID2D1DeviceContext::KeepsTextPictures() { return !dynamic_cast<ID2D1CommandList*>(target.Get()) && gpuOf(*this) != nullptr; }
+// (the scene renderer draws text as glyph sprites: no pictures to keep)
+bool ID2D1DeviceContext::KeepsTextPictures()
+{
+#if OOIDGET_UI_GL
+    if (gpu::sceneSelected()) return false;
+#endif
+    return !dynamic_cast<ID2D1CommandList*>(target.Get()) && gpuOf(*this) != nullptr;
+}
 // DrawTextLayouts' stages. A layout's lines once laid out: none when it has none
 static Lines* linesOf(IDWriteTextLayout* lay)
 {

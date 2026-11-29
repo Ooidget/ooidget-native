@@ -2106,10 +2106,21 @@ void Canvas::skiaLine(IDWriteTextLayout* lay, const skf::Font& f, std::wstring_v
     const float adv = skf::advance(f, s), at = centred ? x + (lw - adv) / 2 : x + tm.left;
     skf::text(skFrame, f, s, at, y + tm.top + lm.baseline, c, textAlpha, liveClearType());
 }
+uint64_t Canvas::nextSerial()
+{
+    static std::atomic<uint64_t> last{ 0 };
+    return ++last;
+}
+void Canvas::dropTextGroup() noexcept
+{
+    grouping = false;
+    groupLayouts.clear();
+    groupPlaces.clear();
+}
 void Canvas::beginTextGroup(uint64_t version)
 {
 #ifndef _WIN32
-    if (sk() || !target) return;
+    if (!keepsTextPictures()) return;
     grouping = true;
     groupVersion = version;
     groupLayouts.clear();
@@ -2134,15 +2145,14 @@ void Canvas::endTextGroup()
     std::vector<ID2D1DeviceContext::TextItem> items;
     items.reserve(groupLayouts.size());
     // (its layouts named too: the same text after a font file came - its layouts made again - is drawn again)
-    uint64_t version = groupVersion;
+    uint64_t version = ((groupVersion ^ serial_) * 1099511628211ull ^ fontGen) * 1099511628211ull;
     for (size_t i = 0; i < groupLayouts.size(); ++i) {
         items.push_back({ groupLayouts[i].Get(), groupPlaces[i].first, groupPlaces[i].second });
         version = (version ^ (uint64_t)(uintptr_t)groupLayouts[i].Get()) * 1099511628211ull;
     }
     if (!items.empty()) target->DrawTextLayouts(items.data(), (UINT32)items.size(), version);
 #endif
-    groupLayouts.clear();
-    groupPlaces.clear();
+    dropTextGroup();
 }
 // The line drawn into box: (a text drawn again as it was) one cached bitmap - DirectWrite's glyph run each frame was most of
 // a status bar - unless it is ClearType, drawn onto what is under it each time, never into a transparent bitmap.

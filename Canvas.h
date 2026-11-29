@@ -142,8 +142,9 @@ public:
     // whole-DIP corner: the same group moved by whole DIPs is the same picture) - a paragraph's glyphs, drawn on the
     // graphics card one draw instead of one each (ooidget-native's d2dshim: DrawTextLayouts). Elsewhere - Windows'
     // Direct2D, a Skia frame - each is drawn as ever
-    void beginTextGroup(uint64_t version);
+    void beginTextGroup(uint64_t version);   // (nothing where no picture of it would be kept: keepsTextPictures)
     void endTextGroup();
+    void dropTextGroup() noexcept;   // (a group abandoned, an exception's way out: what it collected is not drawn)
     bool keepsTextPictures();   // (whether a text group drawn now is kept as its picture: on the graphics card)
     // A font weight for the text drawn until it is set back to 0 (DirectWrite's 100..950; 0: normal / bold's semi-bold)
     void weight(int w) { weightOverride = w; }
@@ -635,6 +636,8 @@ protected:
     bool sprite(const std::wstring& key, Rect r, const std::function<void(Rect)>& paint, const uint64_t* version = nullptr);
     bool inSprite = false;
     bool grouping = false;   // (text collected for one DrawTextLayouts: beginTextGroup's)
+    static uint64_t nextSerial();
+    const uint64_t serial_ = nextSerial();   // (in a group's version: another canvas's layouts may come at these addresses)
     uint64_t groupVersion = 0;
     std::vector<Microsoft::WRL::ComPtr<IDWriteTextLayout>> groupLayouts;   // (held until the group is drawn)
     std::vector<std::pair<D2D1_POINT_2F, D2D1_COLOR_F>> groupPlaces;

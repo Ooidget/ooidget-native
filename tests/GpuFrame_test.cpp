@@ -19,6 +19,8 @@
 #include <memory>
 #include <string>
 
+extern int d2dshim_patchMisses;   // (d2dshim's: text patches drawn anew)
+
 using namespace ooidget_ui;
 
 namespace {
@@ -310,6 +312,46 @@ TEST_CASE("GPU frames: a wrapped text too big to keep drawn in tiles the card ta
     if (!onCard()) SKIP("no GPU here (no EGL / GLES 3, OOIDGET_UI_GPU=0, or a software renderer)");
     const ForcedImageSide side(512);
     tallParagraphAlike("tall-paragraph-tiled", 920);
+}
+
+// A paragraph of styled runs, as the app's reader draws: on the card one picture kept by what it shows, against Cairo's
+// frame drawn glyph by glyph - as first made, moved by whole units (the same picture, none made anew), in another ink
+// (never the old picture), and after more pictures than their byte cap holds.
+TEST_CASE("GPU frames: a paragraph's runs drawn as one picture", "[gpu]")
+{
+    if (!onCard()) SKIP("no GPU here (no EGL / GLES 3, OOIDGET_UI_GPU=0, or a software renderer)");
+    OoidgetHost host;
+    std::string ink = "#1a1a1a";
+    float top = 20;
+    const auto page = [&](Canvas& c) {
+        const nlohmann::json layer = { { "box", { 20, top, 880, 200 } },
+                                       { "size", 17 },
+                                       { "color", ink },
+                                       { "wrap", true },
+                                       { "runs", nlohmann::json::array({ { { "text", "'The member initializer list runs before the constructor body, so use it. '" } },
+                                                                         { { "text", "'Bold words follow here.'" }, { "weight", 700 } } }) } };
+        const nlohmann::json def = { { "size", { (float)W, (float)H } }, { "layers", nlohmann::json::array({ layer }) } };
+        c.fill({ 0, 0, (float)W, (float)H }, 0xffffff);
+        host.draw(c, def, { 0, 0, (float)W, (float)H }, {}, 1);
+    };
+    const bool pictures = !d2dshim::gpu::sceneSelected();   // (the scene renderer keeps none: its frames compared alone)
+    check("runs-group", page);
+    const uint64_t made = d2dshim_patchMisses;
+    top = 60;
+    check("runs-group-moved", page);
+    if (pictures) CHECK(d2dshim_patchMisses == made);
+    ink = "#c02020";
+    check("runs-group-recoloured", page);
+    if (pictures) CHECK(d2dshim_patchMisses > made);
+    for (int i = 0; i < 400; ++i) {   // (each ink another picture of some 700 KB: well past the cap)
+        char hex[8];
+        std::snprintf(hex, sizeof hex, "#%06x", 0x101010 + i);
+        ink = hex;
+        check("runs-group-many", page);
+    }
+    ink = "#1a1a1a";
+    top = 20;
+    check("runs-group-again", page);
 }
 
 // What a frame of such a text costs on the card (not run by default: a measure, its times printed): a chapter 10 000 units
