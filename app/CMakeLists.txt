@@ -69,6 +69,14 @@ if(OOIDGET_APP_TESTS)
                                                                OOIDGET_APP_BOOK_FONTS="${CMAKE_CURRENT_SOURCE_DIR}/../UI/assets/fonts"
                                                                OOIDGET_APP_BUNDLE="${CMAKE_CURRENT_SOURCE_DIR}/../UI/book.bundle.json")
     add_test(NAME ooidget_app_editor_tests COMMAND ooidget_app_editor_tests)
+    add_executable(ooidget_app_library_menu_tests tests/LibraryMenuTest.cpp ${OOIDGET_APP_SOURCES})
+    target_include_directories(ooidget_app_library_menu_tests PRIVATE src include)
+    target_link_libraries(ooidget_app_library_menu_tests PRIVATE ooidget_ui_kit ooidget_toolkit ooidget_harfbuzz Threads::Threads
+                                                                 $<$<TARGET_EXISTS:PkgConfig::OOIDGET_APP_DBUS>:PkgConfig::OOIDGET_APP_DBUS>)
+    target_compile_definitions(ooidget_app_library_menu_tests PRIVATE OOIDGET_APP_FONT="${OOIDGET_NATIVE_DIR}/kit/fonts/InterVariable.ttf"
+                                                                      OOIDGET_APP_BUNDLE="${CMAKE_CURRENT_SOURCE_DIR}/../UI/book.bundle.json"
+                                                                      OOIDGET_APP_SAMPLE="${CMAKE_CURRENT_SOURCE_DIR}/../UI/samples/library.json")
+    add_test(NAME ooidget_app_library_menu_tests COMMAND ooidget_app_library_menu_tests)
     add_executable(ooidget_app_post_queue_tests tests/PostQueueTest.cpp)
     target_include_directories(ooidget_app_post_queue_tests PRIVATE src)
     add_test(NAME ooidget_app_post_queue_tests COMMAND ooidget_app_post_queue_tests)
