@@ -154,8 +154,11 @@ int main()
     key(window, kEnter);
     check(commands.back() == R"(delete {"id":"t1"})", "Delete Permanently…: delete, which the app confirms");
     click(window, 700, 766);
+    layOut(canvas, window);   // (the frame a window draws after the click: its parts see the selection)
+    check(std::string(oo_window_state(window)).find(R"("selected":"t1")") != std::string::npos, "the trashed book selected");
+    check(window->host.focusState().set, "the library focused");
     key(window, kF2);
-    check(!window->host.editing(), "F2 on a trashed book: no rename");
+    check(!window->host.editing(), "F2 on a selected trashed book: no rename");
 
     // the confirmation: over the window, it takes the keys
     check(oo_window_set_state(window, R"({"confirmTitle":"Delete “Gone” permanently?","confirmMessage":"This can’t be undone.","confirmAction":"Delete"})"), "a confirmation");
