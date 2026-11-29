@@ -1531,6 +1531,7 @@ HWND CreateWindowExW(DWORD exStyle, LPCWSTR cls, LPCWSTR title, DWORD style, int
     if (parent == HWND_MESSAGE) {   // message-only: its procedure, messages and timers, nothing on screen
         win->parent = nullptr;
         win->messageOnly = true;
+        setInitialBounds(win, x, y, w, h);   // (its size kept, as Windows keeps a message-only window's: GetClientRect gives it)
         if (send(win, WM_NCCREATE, 0, (LPARAM)&cs) == FALSE && win->proc) {
             DestroyWindow(win);
             return nullptr;
@@ -2179,7 +2180,13 @@ void* SetThreadDpiAwarenessContext(void* c)
     gUnaware = c == DPI_AWARENESS_CONTEXT_UNAWARE;
     return nullptr;
 }
-UINT GetDpiForSystem() { return (UINT)(96 * (gUnaware ? 1 : outputScale())); }
+// (the scale a new window is made at - setInitialBounds' - so the outputs are read first: asked before any window, a
+//  program sizing its first one in pixels for this DPI would otherwise get 96 and a window a scale too small)
+UINT GetDpiForSystem()
+{
+    connected();
+    return (UINT)(96 * (gUnaware ? 1 : outputScale()));
+}
 WINBOOL TrackMouseEvent(TRACKMOUSEEVENT* t)
 {
     if (Window* w = t ? W(t->hwndTrack) : nullptr) w->trackLeave = (t->dwFlags & TME_LEAVE) != 0;
