@@ -92,6 +92,10 @@ OO_APP_API float oo_window_text_height(OoWindow* window, const char* font, float
 OO_APP_API float oo_window_text_width(OoWindow* window, const char* family, float size, const char* text);
 /* the same measure without a window (pagination before one opens, snapshots): a text-only canvas with the app's faces */
 OO_APP_API float oo_app_text_width(OoApp* app, const char* family, float size, const char* text);
+/* both at a CSS weight (0: the regular, as the two above) - the script's measure(text, size, family, weight): a bold word
+ * measured as a runs layer with that "weight" draws it */
+OO_APP_API float oo_window_text_width_weight(OoWindow* window, const char* family, float size, int weight, const char* text);
+OO_APP_API float oo_app_text_width_weight(OoApp* app, const char* family, float size, int weight, const char* text);
 /* the environment windows get (env: platform, desktop, windowFrame, windowButtons, dark when the system tells it), JSON.
  * One member is a window's own: windowFrame is "system" here, and a shown window whose compositor draws it no frame
  * (Wayland without xdg-decoration: known only once the window is shown) gets "app" in its env instead. */
@@ -100,6 +104,19 @@ OO_APP_API const char* oo_app_environment(OoApp* app);
  * settings portal's - dark, the window buttons), while the app runs. Every window has it already, and is redrawn. */
 OO_APP_API void oo_app_on_environment(OoApp* app, void (*fn)(void* ctx, const char* env_json), void* ctx);
 
+/* The text selected in the window's root (Ooidget's text selection: selectable text and runs layers), as JSON:
+ * { "anchor": { path, layer, offset }, "focus": {...}, "text": what a copy gives } - or null while nothing is selected. */
+OO_APP_API const char* oo_window_selection(OoWindow* window);
+/* Sets the selection, as oo_window_selection gives it ("text" ignored), or clears it (NULL, "null"): its menu closed. A
+ * place the next frame finds no selectable text at drops it then. */
+OO_APP_API int oo_window_select(OoWindow* window, const char* selection_json);
+/* text (UTF-8) onto the clipboard the window's components copy to: the system's (Windows', Wayland's selection - Linux's
+ * clipboard is Wayland's only, no X11 -, macOS's general pasteboard) - a command's copy, such as a code block's Copy
+ * button. 0 when the clipboard did not take it (the reason in oo_app_last_error). A copy of the window's own (a text
+ * selection's) that fails is told to on_command as "clipboardFailed": later, from the run loop (as oo_app_post's work),
+ * never from inside the input that copied. */
+OO_APP_API int oo_window_copy_text(OoWindow* window, const char* text);
+
 /* Headless: root of the bundle at width x height (DIPs) x scale, with state and themes, written as a PNG. No window. */
 OO_APP_API int oo_snapshot_png(OoApp* app, const char* bundle_json, const char* root, const char* state_json, const char* themes_json,
                                int width, int height, float scale, const char* path);
@@ -107,7 +124,9 @@ OO_APP_API int oo_snapshot_png(OoApp* app, const char* bundle_json, const char* 
  *   - key names: "Tab", "Enter", "Escape", "Home", "End", "Left", "Right", "Up", "Down", "F2", "Menu" (the context menu
  *     key), each with "Shift+" or "Ctrl+" before it or not, as ["Tab", "Enter", "Ctrl+Home"];
  *   - pointer and typing, in design units: { "menu": [x, y] } a secondary click, { "move": [x, y] }, { "click": [x, y] },
- *     { "type": "text" }.
+ *     { "type": "text" };
+ *   - a text selection, as oo_window_select takes it: { "select": { "anchor": {...}, "focus": {...} } }, or
+ *     { "select": null } to clear it.
  * What they do shows as a window would show it: Tab's focus (focusVisible), a text field's edit begun by Enter or F2, its
  * caret moved by the keys after, a context menu opened and the item under the pointer highlighted. The caret is drawn:
  * the core shows it for one blink period (the host's, else the core's 530 ms) from its edit's start or its last move,

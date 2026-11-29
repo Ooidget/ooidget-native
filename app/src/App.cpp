@@ -3,6 +3,7 @@
 #define OOIDGET_APP_BUILD
 #include "ooidget_app.h"
 #include "App.h"
+#include "Clipboard.h"
 #include "Kit.h"
 #include "Platform.h"
 #include "RenderValues.h"
@@ -26,6 +27,11 @@ POINT pointAt(HWND w, LPARAM lp, bool screen)
     if (screen) ScreenToClient(w, &p);
     return p;
 }
+bool shift() { return GetKeyState(VK_SHIFT) < 0; }
+bool control() { return GetKeyState(VK_CONTROL) < 0; }
+bool alt() { return GetKeyState(VK_MENU) < 0; }
+}
+
 LPCWSTR cursorFor(const std::string& name)
 {
     if (name == "pointer") return IDC_HAND;
@@ -35,9 +41,10 @@ LPCWSTR cursorFor(const std::string& name)
     if (name == "ns-resize" || name == "row-resize") return IDC_SIZENS;
     return IDC_ARROW;
 }
-bool shift() { return GetKeyState(VK_SHIFT) < 0; }
-bool control() { return GetKeyState(VK_CONTROL) < 0; }
-bool alt() { return GetKeyState(VK_MENU) < 0; }
+
+TextClipboard platformClipboard(HWND owner)
+{
+    return { [owner] { return ooidget_ui::clipboard::text(owner); }, [owner](const std::string& text) { return ooidget_ui::clipboard::setText(owner, text); } };
 }
 }
 
@@ -466,9 +473,15 @@ ooidget_ui::Canvas& OoApp::textCanvas()
     return *measuring;
 }
 
-float ooidget_app::scriptMeasure(ooidget_ui::Canvas& c, const char* family, float size, const char* text)
+float ooidget_app::scriptMeasure(ooidget_ui::Canvas& c, const char* family, float size, const char* text, int weight)
 {
     const FaceScope scope(c, family);
+    // (the weight as CanvasMeasure's style sets a run's - put back however this ends)
+    struct WeightScope {
+        ooidget_ui::Canvas& canvas;
+        ~WeightScope() { canvas.weight(0); }
+    } weighted{ c };
+    c.weight(weight);
     // (the core's own steps: render::wide gives UTF-16 units on every platform - wchar_t 16 or 32 bits wide - so a
     //  character outside the BMP is measured as its two surrogates everywhere, exactly as the component's script is)
     float width = 0;

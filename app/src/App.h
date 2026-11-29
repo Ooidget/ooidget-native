@@ -22,6 +22,15 @@ using ooidget::Rect;
 namespace ooidget_app {
 void setError(const std::string& what);
 inline constexpr const wchar_t* kWindowClass = L"OoidgetAppWindow";
+// the system cursor for a part's "cursor" (the core's: "text" over selectable text and fields, "pointer", the resizes);
+// anything else, or none, the arrow
+LPCWSTR cursorFor(const std::string& name);
+// the text a window's components copy to and paste from (a selection's Copy, an editor's Ctrl+C, X, V): UTF-8
+struct TextClipboard {
+    std::function<std::string()> get;
+    std::function<bool(const std::string&)> set;   // (false: not put there)
+};
+TextClipboard platformClipboard(HWND owner);   // (the system's, for that window: Clipboard.h)
 }
 
 struct OoApp;
@@ -46,6 +55,11 @@ struct OoWindow {
     void* onCloseContext = nullptr;
     bool measures = false;   // (its canvas measures text: a shown window's, or a headless one's text-only canvas)
     bool sizeUntold = false;   // (resized since the app was last told: told at the next paint, once)
+    // what its host's copy and paste reach: the system's clipboard for this window once it is made; a test's own
+    ooidget_app::TextClipboard clipboard;
+    // (alive while the window is: work posted for it later - a refused copy told - holds it weakly, and does nothing
+    //  once the window is freed)
+    std::shared_ptr<int> alive = std::make_shared<int>(0);
 
     OoWindow(OoApp* owner, ooidget_app::Document doc) : app(owner), document(std::move(doc)) {}
     static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp);
@@ -144,7 +158,8 @@ struct FaceScope {
     FaceScope& operator=(const FaceScope&) = delete;
 };
 
-// a component script's measure(text, size, family) on canvas c, as ooidget-core's Core gives it to scripts (Core.cpp, the
-// Script's measure, over OoidgetHost's CanvasMeasure): the family set, each character's advance summed in order, the family put back
-float scriptMeasure(ooidget_ui::Canvas& c, const char* family, float size, const char* text);
+// a component script's measure(text, size, family, weight) on canvas c, as ooidget-core's Core gives it to scripts
+// (Core.cpp, the Script's measure, over OoidgetHost's CanvasMeasure): the family and weight set (0: the regular), each
+// character's advance summed in order, both put back
+float scriptMeasure(ooidget_ui::Canvas& c, const char* family, float size, const char* text, int weight = 0);
 }

@@ -7,8 +7,10 @@
 #include "Png.h"
 #include "RenderValues.h"
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <string_view>
 
 using json = nlohmann::json;
@@ -79,12 +81,26 @@ OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bu
     window->document.adopt(window->host);
     app->prepare(window->canvas);
     window->host.onCommand = [raw = window.get()](const json& cmd) { raw->command(cmd); };
+    // (the host's copy and paste through the window's clipboard: the system's once the window is made, below)
+    window->host.clipboardGet = [raw = window.get()] { return raw->clipboard.get ? raw->clipboard.get() : std::string(); };
+    // (a copy the clipboard did not take - a selection's Ctrl+C, the menu's Copy - told to the app as clipboardFailed:
+    //  from the UI loop once the host has returned, never from inside it - the app's handler may show another root or
+    //  close the window -; to a window still there)
+    window->host.clipboardSet = [raw = window.get()](const std::string& text) {
+        if (raw->clipboard.set && raw->clipboard.set(text)) return;
+        const std::weak_ptr<int> alive = raw->alive;
+        const bool posted = raw->app->post([raw, alive] {
+            if (!alive.expired()) raw->command(json{ { "method", "clipboardFailed" } });
+        });
+        if (!posted) std::fprintf(stderr, "ooidget_app: a refused copy could not be told to the app\n");
+    };
     const std::wstring wide = ooidget::render::wide(title ? title : app->name);
     const ClientPixels size = windowSize(w, h);
     const HWND hwnd =
         CreateWindowExW(0, kWindowClass, wide.c_str(), headless ? 0 : kShownStyle, CW_USEDEFAULT, CW_USEDEFAULT, size.w, size.h, headless ? HWND_MESSAGE : nullptr, nullptr, nullptr, window.get());
     if (!hwnd) throw std::runtime_error("the window could not be made");
     OoWindow* const raw = window.release();   // (the window system's now)
+    raw->clipboard = platformClipboard(hwnd);
     raw->ready = !headless && raw->canvas.initialise(hwnd);
     raw->measures = raw->ready || (headless && raw->canvas.initialiseText());
     if (!raw->measures) {
@@ -131,24 +147,36 @@ Key keyNamed(std::string_view name)
     return k;
 }
 
-// a step of a snapshot's input: a key, or the pointer at a point (design units), or text typed
+// a step of a snapshot's input: a key, or the pointer at a point (design units), or text typed, or a text selection
 struct Step {
-    enum class Kind { key, menu, move, click, type } kind = Kind::key;
+    enum class Kind { key, menu, move, click, type, select } kind = Kind::key;
     Key key{ 0, false, false };
     float x = 0, y = 0;
     std::wstring text;
+    json selection;
 };
+// a pointer step - { "menu" | "move" | "click": [x, y] } - or none (s an object without one of them)
+std::optional<Step> pointerStep(const json& s)
+{
+    static constexpr std::pair<const char*, Step::Kind> kPointer[] = { { "menu", Step::Kind::menu }, { "move", Step::Kind::move }, { "click", Step::Kind::click } };
+    for (const auto& [name, kind] : kPointer)
+        if (const auto p = s.find(name); p != s.end()) {
+            if (!p->is_array() || p->size() != 2 || !(*p)[0].is_number() || !(*p)[1].is_number()) throw std::invalid_argument("a snapshot's point is [x, y]: " + s.dump());
+            return Step{ kind, {}, (*p)[0].get<float>(), (*p)[1].get<float>() };
+        }
+    return std::nullopt;
+}
 Step stepOf(const json& s)
 {
     if (s.is_string()) return { Step::Kind::key, keyNamed(s.get_ref<const std::string&>()) };
-    static constexpr std::pair<const char*, Step::Kind> kPointer[] = { { "menu", Step::Kind::menu }, { "move", Step::Kind::move }, { "click", Step::Kind::click } };
-    for (const auto& [name, kind] : kPointer)
-        if (const auto p = s.find(name); s.is_object() && p != s.end()) {
-            if (!p->is_array() || p->size() != 2 || !(*p)[0].is_number() || !(*p)[1].is_number()) throw std::invalid_argument("a snapshot's point is [x, y]: " + s.dump());
-            return { kind, {}, (*p)[0].get<float>(), (*p)[1].get<float>() };
-        }
-    if (const auto t = s.find("type"); s.is_object() && t != s.end() && t->is_string()) return { Step::Kind::type, {}, 0, 0, ooidget::render::wide(t->get<std::string>()) };
-    throw std::invalid_argument("a snapshot's input step is a key name, menu, move, click or type: " + s.dump());
+    if (!s.is_object()) throw std::invalid_argument("a snapshot's input step is a key name or an object: " + s.dump());
+    if (auto pointer = pointerStep(s)) return *pointer;
+    if (const auto t = s.find("type"); t != s.end() && t->is_string()) return { Step::Kind::type, {}, 0, 0, ooidget::render::wide(t->get<std::string>()) };
+    if (const auto r = s.find("select"); r != s.end()) {
+        if (!r->is_object() && !r->is_null()) throw std::invalid_argument("a snapshot's selection is { anchor, focus } or null: " + s.dump());
+        return { Step::Kind::select, {}, 0, 0, {}, *r };
+    }
+    throw std::invalid_argument("a snapshot's input step is a key name, menu, move, click, type or select: " + s.dump());
 }
 std::vector<Step> inputOf(const char* inputJson)
 {
@@ -179,6 +207,7 @@ void applyStep(ooidget_ui::OoidgetHost& host, const Step& s)
     case Step::Kind::type:
         for (const wchar_t ch : s.text) host.character(ch);
         break;
+    case Step::Kind::select: host.select(s.selection); break;
     }
 }
 
@@ -386,16 +415,24 @@ OO_APP_API float oo_window_text_height(OoWindow* window, const char* font, float
 }
 OO_APP_API float oo_window_text_width(OoWindow* window, const char* family, float size, const char* text)
 {
+    return oo_window_text_width_weight(window, family, size, 0, text);
+}
+OO_APP_API float oo_window_text_width_weight(OoWindow* window, const char* family, float size, int weight, const char* text)
+{
     return guarded(0.f, [&] {
         if (!window || !window->measures) throw std::invalid_argument("no window");
-        return scriptMeasure(window->canvas, family, size, text);
+        return scriptMeasure(window->canvas, family, size, text, weight);
     });
 }
 OO_APP_API float oo_app_text_width(OoApp* app, const char* family, float size, const char* text)
 {
+    return oo_app_text_width_weight(app, family, size, 0, text);
+}
+OO_APP_API float oo_app_text_width_weight(OoApp* app, const char* family, float size, int weight, const char* text)
+{
     return guarded(0.f, [&] {
         if (!app) throw std::invalid_argument("no app");
-        return scriptMeasure(app->textCanvas(), family, size, text);
+        return scriptMeasure(app->textCanvas(), family, size, text, weight);
     });
 }
 OO_APP_API const char* oo_app_environment(OoApp* app)
@@ -417,6 +454,32 @@ OO_APP_API int oo_snapshot_png_input(OoApp* app, const char* bundleJson, const c
         if (!bundleJson || !root || !path) throw std::invalid_argument("a snapshot needs a bundle, a root and a path");
         if (w <= 0 || h <= 0 || !(scale > 0)) throw std::invalid_argument("a snapshot's size and scale must be positive");
         return snapshot(app, bundleJson, root, stateJson, themesJson, w, h, scale, inputOf(inputJson ? inputJson : "[]"), path) ? 1 : 0;
+    });
+}
+OO_APP_API const char* oo_window_selection(OoWindow* window)
+{
+    return guarded("null", [&] {
+        if (!window) throw std::invalid_argument("no window");
+        json out = window->host.selection();
+        if (out.is_object()) out["text"] = window->host.selectionText();
+        return give(out.dump(-1, ' ', false, json::error_handler_t::replace));
+    });
+}
+OO_APP_API int oo_window_select(OoWindow* window, const char* selectionJson)
+{
+    return guarded(0, [&] {
+        if (!window) throw std::invalid_argument("no window");
+        window->host.select(parsed(selectionJson));
+        if (window->hwnd) InvalidateRect(window->hwnd, nullptr, FALSE);
+        return 1;
+    });
+}
+OO_APP_API int oo_window_copy_text(OoWindow* window, const char* text)
+{
+    return guarded(0, [&] {
+        if (!window || !text) throw std::invalid_argument("a copy needs a window and its text");
+        if (!window->clipboard.set || !window->clipboard.set(text)) throw std::runtime_error("the clipboard did not take the text");
+        return 1;
     });
 }
 }
