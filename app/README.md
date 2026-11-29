@@ -18,3 +18,6 @@ A program finds an installed host with pkg-config (`PKG_CONFIG_PATH=<prefix>/lib
 ooidget-app`) and, unless `<prefix>/lib` is a system folder, tells its loader where the library is (an rpath). Built
 inside another CMake project, `-D OOIDGET_APP_TESTS=ON` adds the tests; `ooidget_app_programs` builds the library and
 all of them.
+
+An application tests its screens' input with `ooidget_app_drive` (built with the tests): a script of input to a headless
+window, and what the window was after it, for tests in any language ([`tests/Drive.cpp`](tests/Drive.cpp)).

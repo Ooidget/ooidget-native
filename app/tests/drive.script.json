@@ -1,0 +1,5 @@
+{
+  "bundle": { "components": { "page": { "widget": { "size": [200, 100], "minSize": [200, 100], "layers": [], "children": [{ "use": "button", "frame": { "l": 50, "t": 36, "w": 100, "h": 28 } }] } },
+    "button": { "module": "export const interaction = { click() { return { $cmd: 'new' }; } };", "widget": { "size": [100, 28], "layers": [{ "shape": "rect", "effects": [{ "type": "fill", "color": "#d1d1d6" }] }] } } } },
+  "steps": [{ "open": { "root": "page", "width": 200, "height": 100 } }, { "draw": null }, { "click": [100, 50] }, { "observe": "pressed" }]
+}
