@@ -122,6 +122,15 @@ What an application's own interface needs, in both runtimes:
 - **Commands:** a behaviour that returns `{ "$cmd": "save", "$args": { ... } }` hands the command to the host -
   native `onCommand`, web `mountWidget(…, { onCommand })` - as `{ method, params, from }` (`from`: the node's path).
   The rest of what it returned is state, as always.
+- **Menus:** `context(s, ui)` (a secondary click) returning `{ "$menu": [{ id, label, shortcut?, enabled? }, { separator: true }] }`
+  asks for a context menu; its pick calls the part's `menu(s, id)`. Native, the core draws it itself (`Core::drawsMenus`,
+  set by `OoidgetHost`): the text-selection menu's panel, in the theme's `menu.*` tokens, at the pointer (at the part's
+  centre for the menu key), Up/Down/Enter to pick, Escape or a press outside to close. The web gets a `$menu` command
+  for its own menu and answers with `menuChosen(from, id)`.
+- **Edits on request:** `{ "$edit": true }` begins the node's own input, as a click on it would (a rename from a menu).
+- **A list's selected option:** with a part focused, a key nothing took - the menu key or Shift+F10, F2 - goes to its first
+  shown descendant whose `aria.selected` holds: the menu key to one with a `context` handler (opened at its centre), F2 to
+  one with an input (its edit begun), as a listbox's active descendant takes them.
 - **Slots:** a layer `{ "slot": "stage" }` is the host's to draw (native `drawSlot(canvas, name, box)`, web
   `drawSlot(name, box)` → SVG markup); `slotAt(x, y)` (native) and `slots()` (web) give the boxes, so the host takes the
   pointer there.
@@ -187,7 +196,7 @@ it. Something that turns, such as a mark on a ring, takes its brightness from `o
 
 - **Font:** `font` names a family; `fontFile` (relative to the project's `resources`) loads a font file first (web: `FontFace`, its URL under the runtime's `fontBase`). For a variable font's other axis values, ship a static instance cut from it (fontTools `instancer`): both renderers load the same file.
 - **Layout (`runs`):** each run takes the layer's style with its own on top. Glyphs are placed one by one by their advance plus `letterSpacing`, or, with `kern: "optical"`, so that the gap between neighbouring glyphs' ink equals the font's own gap between two zeros at that size. The line's ink, not its advances, is aligned in the box less its `padding` (CSS order: a number, `[v, h]` or `[t, r, b, l]`). `valign: "center"` puts the capitals' middle on the box's middle. The web runtime measures ink with canvas `measureText` (`actualBoundingBoxLeft/Right`) and runs the same function, so native and web match.
-- **Input (`input`):** `{ mask: "___.___", value: JS (s) → text, commit: JS (s, v) → state }`. `_` is a digit's place; any other character is a literal. A click on the text edits it with everything selected. Typing fills places (a literal typed jumps past it); Backspace/Delete clear places; arrows, Home and End move (Shift selects); a drag selects, a double click selects all; Ctrl+A, C, X and V work; Enter commits, Escape cancels, a click elsewhere commits. Empty places show the mask's `_` in `placeholder`; `selection` and `caret` colours are optional.
+- **Input (`input`):** `{ mask: "___.___", value: JS (s) → text, commit: JS (s, v) → state }`. `_` is a digit's place; any other character is a literal. A click on the text edits it with everything selected. Typing fills places (a literal typed jumps past it); Backspace/Delete clear places; arrows, Home and End move (Shift selects); a drag selects, a double click selects all; Ctrl+A, C, X and V work; Enter commits, Escape cancels, a click elsewhere commits. Empty places show the mask's `_` in `placeholder`; `selection` and `caret` colours are optional. `activate`: `"click"` (the default), `"doubleClick"` (a double click, or Enter, Space or F2 on the focused part), or `"key"` - never a press, nor Tab: only `$edit` and F2 on its list (above); a book's title renamed in place.
 
 A `use` naming a component whose `widget` has only shape/text layers (a *look*) draws that look inline, scaled into the box.
 

@@ -909,6 +909,7 @@ OoidgetHost::OoidgetHost() : canvasMeasure_(std::make_unique<CanvasMeasure>(*thi
     static std::atomic<uint64_t> next{ 0 };
     pictureKey_ = L"wnode|" + std::to_wstring(++next) + L"|";
     measure = canvasMeasure_.get();
+    drawsMenus = true;   // (a native window has no menu of its own: a part's $menu is drawn by the core, as the text menu is)
     clock = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
 #ifdef _WIN32
     clipboardGet = [] { return clipboard::text(); };
