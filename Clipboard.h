@@ -2,6 +2,7 @@
 // The platform's text clipboard as UTF-8, owned by a window: Windows' own, or win32ui's stand-in for it off Windows -
 // Wayland's wl_data_device selection (compat/win32ui_wayland.cpp), macOS's general pasteboard (compat/win32ui_mac.mm).
 // Off Windows a program calling these links ooidget_ui_win32ui (an app with windows does; an embedded view need not).
+// Linux: Wayland only (win32ui_wayland.cpp) - no X11 clipboard; the apps on this layer are Wayland clients.
 #include <windows.h>
 #include <algorithm>
 #include <limits>
@@ -31,28 +32,31 @@ inline std::string text(HWND owner)
     return result;
 }
 
-// (Windows takes the clipboard only for a window - one opened for none loses what is set -, so no owner sets nothing)
-inline void setText(HWND owner, const std::string& text)
+// text onto the clipboard: false when it is not there - no owner (Windows takes the clipboard only for a window), text
+// not UTF-8 or too long, no memory, or the clipboard not to be had (another program holds it; no Wayland data device)
+inline bool setText(HWND owner, const std::string& text)
 {
-    if (!owner || text.size() > static_cast<size_t>(std::numeric_limits<int>::max())) return;
+    if (!owner || text.size() > static_cast<size_t>(std::numeric_limits<int>::max())) return false;
     const int length = static_cast<int>(text.size());
     const int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), length, nullptr, 0);
-    if (length && count <= 0) return;
+    if (length && count <= 0) return false;
     HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, (static_cast<size_t>(count) + 1) * sizeof(wchar_t));
-    if (!memory) return;
+    if (!memory) return false;
     auto* data = static_cast<wchar_t*>(GlobalLock(memory));
     if (!data) {
         GlobalFree(memory);
-        return;
+        return false;
     }
     if (count) MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), length, data, count);
     data[count] = 0;
     GlobalUnlock(memory);
     if (!OpenClipboard(owner)) {
         GlobalFree(memory);
-        return;
+        return false;
     }
-    if (!EmptyClipboard() || !SetClipboardData(CF_UNICODETEXT, memory)) GlobalFree(memory);
+    const bool set = EmptyClipboard() && SetClipboardData(CF_UNICODETEXT, memory);
+    if (!set) GlobalFree(memory);
     CloseClipboard();
+    return set;
 }
 }

@@ -926,9 +926,12 @@ OoidgetHost::OoidgetHost() : canvasMeasure_(std::make_unique<CanvasMeasure>(*thi
     drawsMenus = true;   // (a native window has no menu of its own: a part's $menu is drawn by the core, as the text menu is)
     clock = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
 #ifdef _WIN32
-    // (Windows' clipboard for the active window; off Windows a host with a window sets its own: Clipboard.h's for it)
+    // (Windows' clipboard for the active window; off Windows a host with a window sets its own: Clipboard.h's for it.
+    //  This default discards setText's answer - the core's port returns nothing -, so a copy the clipboard refused goes
+    //  unreported here: a host that must tell its user sets its own clipboardSet, as ooidget_app's windows do - their
+    //  TextClipboard's set answers, and a refused copy reaches the app as "clipboardFailed".)
     clipboardGet = [] { return clipboard::text(GetActiveWindow()); };
-    clipboardSet = [](const std::string& text) { clipboard::setText(GetActiveWindow(), text); };
+    clipboardSet = [](const std::string& text) { (void)clipboard::setText(GetActiveWindow(), text); };
 #endif
 }
 OoidgetHost::~OoidgetHost() = default;

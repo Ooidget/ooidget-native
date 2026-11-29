@@ -14,6 +14,7 @@
 #include "win32ui_linux.h"
 #include "WheelDeltas.h"
 #include "KeysymVk.h"
+#include "PipeWriter.h"
 #include "win32ui_appmenu.h"
 #include "win32/win32ui_wayland.h"
 #include <wayland-client.h>
@@ -773,16 +774,14 @@ const wl_data_device_listener kDataDevice = {
         gSelection = o;
     },
 };
-void sent(void* data, wl_data_source*, const char* type, int32_t fd)   // (another program reading one of our sources: its bytes of that type)
+// (another program reading one of our sources: its bytes of that type, written on a thread of their own - PipeWriter.h -
+// so a slow reader never blocks this dispatch, and the window's messages with it. No thread for it: the fd closed, the
+// reader given nothing and stderr told - writeDetached's; Wayland's request has no answer to give back.)
+void sent(void* data, wl_data_source*, const char* type, int32_t fd)
 {
     const auto& p = *(const Payload*)data;
-    if (auto it = p.find(type); it != p.end())
-        for (size_t at = 0; at < it->second.size();) {
-            const ssize_t n = write(fd, it->second.data() + at, it->second.size() - at);
-            if (n <= 0) break;
-            at += (size_t)n;
-        }
-    close(fd);
+    const auto it = p.find(type);
+    (void)win32ui::pipes::writeDetached(fd, it != p.end() ? it->second : std::string());
 }
 const wl_data_source_listener kSource = {
     [](void*, wl_data_source*, const char*) {},
