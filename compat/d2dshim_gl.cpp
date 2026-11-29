@@ -27,6 +27,7 @@
 #include <set>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 
 extern double d2dshim_presentMs, d2dshim_endMs;   // (the last frame's end and present, ms: an app's frame log - d2dshim_cairo.cpp's)
 
@@ -483,6 +484,7 @@ private:
     void flush();
     void flushScene();
     void segment();
+    void handBack();
     void setup(Xf xf, bool aa, int blend);
     int imageOf(ID2D1Bitmap1* b, int flags);
     void upload(Image& im, const ID2D1Bitmap1& b, int flags);
@@ -510,6 +512,7 @@ private:
     std::vector<Layer> layers;
     std::unordered_map<uint64_t, std::vector<Fb>> pool;   // (layers' framebuffers, by their size)
     bool inFrame = false;
+    GlTarget* resumes = nullptr;   // (the target whose frame this one's began in the middle of: drawn on again at its end)
     int queued = 0;
     std::vector<SceneInstance> instances;
     size_t scenePrimitives = 0, sceneDraws = 0, sceneOps = 0, legacyOps = 0;
@@ -533,7 +536,14 @@ bool GlTarget::make(unsigned width, unsigned height)
 GlTarget::~GlTarget()
 {
     if (gExiting) return;   // (the program ending: its GL objects go with it)
-    if (dev.active == this) dev.active = nullptr;
+    // A frame begun inside this one's, still open: at its end it resumes the one this frame would have (spliced out of the
+    // chain of open frames - its end would otherwise read this one, freed).
+    for (GlTarget* open = dev.active; open; open = open->resumes)
+        if (open->resumes == this) open->resumes = resumes;
+    if (dev.active == this) {   // (the one drawing: what it queued, drawn into its framebuffer - still there - then handed back)
+        if (inFrame && vg) flush();
+        handBack();
+    }
     if (parent) {   // a bitmap target: its framebuffers go once what was queued with them is drawn
         std::vector<Fb> fbs{ frame };
         for (auto& [k, v] : pool) fbs.insert(fbs.end(), v.begin(), v.end());
@@ -731,7 +741,13 @@ void GlTarget::paintPath(const Brush& b, const NVGpaint& paint, bool fill)   // 
 void GlTarget::beginFrame()
 {
     if (inFrame || !vg || !frame) return;
-    if (parent && parent->inFrame) parent->flush();   // (drawn in the middle of the window's frame: what it queued so far, drawn first)
+    // Begun in the middle of another target's frame - the window's, or a bitmap target's (an icon's raster inside a group):
+    // what that one queued so far, drawn first, and its frame resumed at this one's end. The one drawing, not the window:
+    // resuming the window's left a group's drawing after its icon in the window's framebuffer, in the group's pixels.
+    if (GlTarget* drawing = dev.active; drawing && drawing != this && drawing->inFrame) {
+        drawing->flush();
+        resumes = drawing;
+    }
     inFrame = true;
     scenePrimitives = sceneDraws = sceneOps = legacyOps = 0;
     if (!parent && dev.atlasFull) {
@@ -754,14 +770,20 @@ void GlTarget::endFrame()
     while (!layers.empty()) popLayer();
     flush();
     inFrame = false;
-    dev.active = nullptr;
     if (sceneSelected() && std::getenv("OOIDGET_UI_SCENE_LOG"))
         std::fprintf(stderr, "ooidget-ui %s scene: %zu/%zu calls, %zu primitives in %zu draws\n", parent ? "picture" : "surface", sceneOps, sceneOps + legacyOps, scenePrimitives, sceneDraws);
-    if (parent && parent->inFrame) {   // (the window's frame goes on where it was)
-        const int q = parent->queued;
-        parent->segment();
-        parent->queued = q;
-    }
+    handBack();
+}
+// its frame over (ended, or it gone): no longer the one drawing, and the target it interrupted goes on where it was - not
+// the parent: a group's frame can be the one interrupted
+void GlTarget::handBack()
+{
+    dev.active = nullptr;
+    GlTarget* interrupted = std::exchange(resumes, nullptr);
+    if (!interrupted || !interrupted->inFrame) return;
+    const int q = interrupted->queued;
+    interrupted->segment();
+    interrupted->queued = q;
 }
 // a framebuffer's pixels (premultiplied RGBA, its rows top first - as drawn)
 void GlTarget::readPixels(const Fb& f, int fw, int fh, std::vector<uint8_t>& into)

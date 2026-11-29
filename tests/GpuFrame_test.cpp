@@ -36,6 +36,15 @@ Frame drawn(Canvas& c, const std::function<void()>& draw)
     }
     return { c.captured, c.capturedW, c.capturedH };
 }
+// the first frame drawn, captured: its caches made in it (drawn's second frame only uses them)
+Frame firstFrame(Canvas& c, const std::function<void()>& draw)
+{
+    c.captureNext = true;
+    REQUIRE(c.begin());
+    draw();
+    REQUIRE(c.end());
+    return { c.captured, c.capturedW, c.capturedH };
+}
 bool onCard()   // (this machine's windows draw on the GPU)
 {
     offscreen::OffscreenWindow probe(8, 8);
@@ -82,6 +91,19 @@ void keep(const std::string& name, const Frame& f)
     o.write((const char*)&f.h, 4);
     o.write((const char*)f.px.data(), (std::streamsize)f.px.size() * 4);
 }
+// the card's frame against the CPU's, pixel by pixel
+void expectAlike(const std::string& name, const Frame& g, const Frame& c)
+{
+    REQUIRE(g.w == c.w);
+    REQUIRE(g.h == c.h);
+    keep(name + ".gpu", g);
+    keep(name + ".cpu", c);
+    const Compared k = compare(g, c);
+    INFO(name << ": " << k.flatOff << " of " << k.flat << " flat pixels off by more than 2 (worst " << k.flatWorst << "), " << k.edgeOff << " of " << k.edge << " edge pixels by more than 16");
+    CHECK(k.flat > 0);
+    CHECK(k.flatOff * 1000 <= k.flat);   // (1 in 1000 at most: a flat pixel beside a shape's edge, the fringe a pixel out)
+    CHECK(k.edgeOff * 20 <= k.edge);   // (5% at most)
+}
 // the frame drawn by both, and compared
 void check(const std::string& name, const std::function<void(Canvas&)>& draw)
 {
@@ -91,14 +113,18 @@ void check(const std::string& name, const std::function<void(Canvas&)>& draw)
     REQUIRE(ready);
     const Frame g = drawn(gpu, [&] { draw(gpu); }), c = drawn(cpu, [&] { draw(cpu); });
     REQUIRE(g.w == W);
-    REQUIRE(c.w == W);
-    keep(name + ".gpu", g);
-    keep(name + ".cpu", c);
-    const Compared k = compare(g, c);
-    INFO(name << ": " << k.flatOff << " of " << k.flat << " flat pixels off by more than 2 (worst " << k.flatWorst << "), " << k.edgeOff << " of " << k.edge << " edge pixels by more than 16");
-    CHECK(k.flat > 0);
-    CHECK(k.flatOff * 1000 <= k.flat);   // (1 in 1000 at most: a flat pixel beside a shape's edge, the fringe a pixel out)
-    CHECK(k.edgeOff * 20 <= k.edge);   // (5% at most)
+    expectAlike(name, g, c);
+}
+// a toolbar's toggle, as the app's: a group (a bitmap target on the card) with an SVG icon in it - rasterised the first time
+// it is drawn, by a bitmap target's frame begun and ended inside the group's - then more of the group drawn after it
+void groupedIcon(Canvas& c, const std::wstring& key, float w)
+{
+    c.fill({ 0, 0, w, 400 }, 0x202024);
+    REQUIRE(c.pushGroup(0, { 0, 0, w, 400 }));
+    c.fill({ 16, 16, w - 32, 64 }, 0x3a3a40, 1, 10);
+    c.svg({ 28, 24, 48, 48 }, key, R"(<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" fill="#ffffff"/><rect x="14" y="14" width="7" height="7" fill="#ffffff"/></svg>)", 24, 24);
+    c.fill({ 96, 24, 240, 48 }, 0x40a0ff, 1, 8);   // (the group's drawing after the icon's raster)
+    c.popGroup();
 }
 // what the canvas draws, a few of each: shapes, strokes, gradients, clips, layers, text, SVG, a cached drawing (a sprite: a
 // bitmap target on the card), dashes (Cairo's, in a patch)
@@ -137,6 +163,94 @@ TEST_CASE("GPU frames: drawn on the card as Cairo draws them", "[gpu]")
 {
     if (!onCard()) SKIP("no GPU here (no EGL / GLES 3, OOIDGET_UI_GPU=0, or a software renderer)");
     check("sheet", sheet);
+}
+
+// The app's toolbar on Wayland at 1.25: the segmented toggle's icons drawn at twice their size by the window's top left. A
+// bitmap target's frame inside another's (an icon's raster inside a group) went back to the window's framebuffer at its
+// end, not the group's: the group's drawing after it went to the window, in the group's (supersampled) pixels.
+TEST_CASE("GPU frames: a picture made inside a group, at 1.25 and after a resize", "[gpu]")
+{
+    if (!onCard()) SKIP("no GPU here (no EGL / GLES 3, OOIDGET_UI_GPU=0, or a software renderer)");
+    constexpr float kDpi = 120;   // (a scale of 1.25)
+    constexpr unsigned kNarrower = 120, kShorter = 40;   // (the nested KWin check's resize)
+    offscreen::OffscreenWindow window(W, H);
+    Canvas gpu, cpu;
+    gpu.forcedDpi = kDpi;
+    REQUIRE(gpu.initialise(&window));
+    REQUIRE(cpu.initialiseOffscreen(W, H, kDpi));
+    const auto both = [&](const std::string& name, const std::wstring& key) {
+        const float dips = (float)window.w * 96 / kDpi;
+        expectAlike(name, firstFrame(gpu, [&] { groupedIcon(gpu, key, dips); }), firstFrame(cpu, [&] { groupedIcon(cpu, key, dips); }));
+    };
+    both("grouped-icon", L"grouped-icon");
+    window.w -= kNarrower;
+    window.h -= kShorter;
+    gpu.resize(window.w, window.h);
+    REQUIRE(cpu.resizeOffscreen(window.w, window.h));
+    both("grouped-icon-resized", L"grouped-icon-resized");   // (a new key: its raster made in this frame too)
+}
+
+namespace {
+// A window target with two bitmap targets on it - a group, and an icon drawn inside it - their frames begun each inside the
+// one before (a group's bitmap, and its icon's raster); each 32 px square
+struct Nested {
+    static constexpr unsigned kSide = 32;
+    static constexpr uint32_t kRed = 0xffff0000;   // (BGRA, premultiplied: opaque red)
+    offscreen::OffscreenWindow host{ kSide, kSide };
+    std::unique_ptr<d2dshim::gpu::Target> window{ d2dshim::gpu::create(&host, kSide, kSide) };
+    std::unique_ptr<d2dshim::gpu::Target> group{ window ? window->createSub(kSide, kSide) : nullptr };
+    std::unique_ptr<d2dshim::gpu::Target> icon{ window ? window->createSub(kSide, kSide) : nullptr };
+    void begin()
+    {
+        REQUIRE(window);
+        REQUIRE(group);
+        REQUIRE(icon);
+        window->beginFrame();
+        window->clear({ 0, 0, 0, 1 });
+        group->beginFrame();
+        icon->beginFrame();
+    }
+    static void fillRed(d2dshim::gpu::Target& t)
+    {
+        d2dshim::gpu::Brush red;
+        red.colour = { 1, 0, 0, 1 };
+        t.fill({ d2dshim::gpu::Shape::Rect, 0, 0, (float)kSide, (float)kSide }, red, {}, false, 0);
+    }
+    static size_t redPixels(d2dshim::gpu::Target& t)
+    {
+        std::vector<uint32_t> px(kSide * kSide);
+        t.read(px.data());
+        return (size_t)std::ranges::count(px, kRed);
+    }
+};
+}
+
+// A bitmap target destroyed while a frame begun inside its own is still open (a group's bitmap let go in the middle of its
+// icon's raster): the inner frame's end resumes the frame below the one gone - the window's - not the target freed.
+TEST_CASE("GPU frames: a target gone in the middle of a frame begun inside its own", "[gpu]")
+{
+    if (!onCard()) SKIP("no GPU here (no EGL / GLES 3, OOIDGET_UI_GPU=0, or a software renderer)");
+    Nested n;
+    n.begin();
+    n.group.reset();
+    n.icon->endFrame();
+    Nested::fillRed(*n.window);   // (into the window's frame again)
+    n.window->endFrame();
+    CHECK(Nested::redPixels(*n.window) == Nested::kSide * Nested::kSide);
+}
+
+// The target drawing destroyed in the middle of its frame (an icon's raster let go): the frame it began inside - the
+// group's - goes on, drawn into its own framebuffer.
+TEST_CASE("GPU frames: the drawing target gone in the middle of its frame", "[gpu]")
+{
+    if (!onCard()) SKIP("no GPU here (no EGL / GLES 3, OOIDGET_UI_GPU=0, or a software renderer)");
+    Nested n;
+    n.begin();
+    n.icon.reset();
+    Nested::fillRed(*n.group);
+    n.group->endFrame();
+    n.window->endFrame();
+    CHECK(Nested::redPixels(*n.group) == Nested::kSide * Nested::kSide);
 }
 
 namespace {

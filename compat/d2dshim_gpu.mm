@@ -14,6 +14,7 @@
 #include <cstring>
 #include <set>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include <chrono>
@@ -47,6 +48,8 @@ struct Target {
     std::vector<Layer> layers;
     std::unordered_map<uint64_t, std::vector<MNVGframebuffer*>> pool;   // (layers' textures, by their size)
     bool inFrame = false;
+    Target* resumes = nullptr;   // (the target whose frame this one's began in the middle of: drawn on again at its end)
+    Target* drawing = nullptr;   // (a window's: the target drawing in its context now - itself or a bitmap target)
     int queued = 0;
     std::vector<int> dead;   // (textures of bitmaps gone: deleted once the calls queued with them are drawn - NanoVG flushes at a frame's end)
     std::unordered_map<uint64_t, Image> images;   // (a bitmap's, by its address and the flags it is sampled with)
@@ -81,6 +84,7 @@ void segment(Target* t)   // drawing into the current framebuffer from here (a f
             }
         }
     }
+    root(t)->drawing = t;
     mnvgBindFramebuffer(currentFb(t));
     const float k = (float)t->ss;   // (its texture's pixels: setup scales the target's into them)
     if (t->layers.empty()) nvgBeginFrame(t->vg, (float)t->w * k, (float)t->h * k, 1);
@@ -269,9 +273,33 @@ Target* create(void* metalLayer, unsigned w, unsigned h)
     resize(t, w, h);
     return t;
 }
+// its frame over (ended, or it gone): no longer the one drawing, and the target it interrupted goes on where it was - not
+// the parent: a group's frame can be the one interrupted
+static void handBack(Target* t)
+{
+    root(t)->drawing = nullptr;
+    Target* interrupted = std::exchange(t->resumes, nullptr);
+    if (!interrupted || !interrupted->inFrame) return;
+    const int q = interrupted->queued;
+    segment(interrupted);
+    interrupted->queued = q;
+}
+// a target going: no longer the one drawing in its window
+static void leaveFrames(Target* t)
+{
+    // A frame begun inside this one's, still open: at its end it resumes the one this frame would have (spliced out of the
+    // chain of open frames - its end would otherwise read this one, freed).
+    for (Target* open = root(t)->drawing; open; open = open->resumes)
+        if (open->resumes == t) open->resumes = t->resumes;
+    if (root(t)->drawing == t) {   // (the one drawing: what it queued, drawn into its framebuffer - still there - then handed back)
+        if (t->inFrame && t->vg) flush(t);
+        handBack(t);
+    }
+}
 void destroy(Target* t)
 {
     if (!t) return;
+    leaveFrames(t);
     if (Target* p = t->parent) {   // a bitmap target: its texture goes once what was queued with it is drawn
         std::vector<MNVGframebuffer*> fbs;
         if (t->frame) fbs.push_back(t->frame);
@@ -346,11 +374,14 @@ bool isSub(Target* t) { return t && t->parent; }
 void beginFrame(Target* t)
 {
     if (!t || t->inFrame || !t->vg) return;
-    if (Target* p = t->parent) {
-        if (p->inFrame) flush(p);
-    }   // (drawn in the middle of the window's frame: what it queued so far, drawn first)
-    else
-        mnvgBatch(t->vg, 1);
+    // Begun in the middle of another target's frame - the window's, or a bitmap target's (an icon's raster inside a group):
+    // what that one queued so far, drawn first, and its frame resumed at this one's end. The one drawing, not the window:
+    // resuming the window's left a group's drawing after its icon in the window's framebuffer, in the group's pixels.
+    if (Target* drawing = root(t)->drawing; drawing && drawing != t && drawing->inFrame) {
+        flush(drawing);
+        t->resumes = drawing;
+    }
+    if (!t->parent) mnvgBatch(t->vg, 1);
     t->inFrame = true;
     t->clips.clear();
     segment(t);
@@ -365,15 +396,8 @@ void endFrame(Target* t)
     while (!t->layers.empty()) popLayer(t);
     flush(t);
     t->inFrame = false;
-    if (Target* p = t->parent) {
-        if (p->inFrame) {
-            const int q = p->queued;
-            segment(p);
-            p->queued = q;
-        }
-    }   // (the window's frame goes on where it was)
-    else
-        mnvgBatch(t->vg, 0);
+    handBack(t);
+    if (!t->parent) mnvgBatch(t->vg, 0);
 }
 bool present(Target* t)
 {
