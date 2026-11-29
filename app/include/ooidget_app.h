@@ -102,6 +102,15 @@ OO_APP_API void oo_app_on_environment(OoApp* app, void (*fn)(void* ctx, const ch
 /* Headless: root of the bundle at width x height (DIPs) x scale, with state and themes, written as a PNG. No window. */
 OO_APP_API int oo_snapshot_png(OoApp* app, const char* bundle_json, const char* root, const char* state_json, const char* themes_json,
                                int width, int height, float scale, const char* path);
+/* The same, with keys pressed once the root is laid out, each followed by a frame: keys_json an array of names - "Tab",
+ * "Enter", "Escape", "Home", "End", "Left", "Right", "Up", "Down", each with "Shift+" or "Ctrl+" before it or not, as
+ * ["Tab", "Enter", "Ctrl+Home"]. What they do shows as a window would show it: Tab's focus (focusVisible), a text field's
+ * edit begun by Enter, its caret moved by the keys after. The caret is drawn: the core shows it for one blink period (the
+ * host's, else the core's 530 ms) from its edit's start or its last move, and the snapshot's frames follow its keys at once
+ * - well within that, unless a frame takes longer. NULL or "[]": no keys, as oo_snapshot_png. An unknown name: 0, the
+ * reason in oo_app_last_error. */
+OO_APP_API int oo_snapshot_png_keys(OoApp* app, const char* bundle_json, const char* root, const char* state_json, const char* themes_json,
+                                    int width, int height, float scale, const char* keys_json, const char* path);
 
 #ifdef __cplusplus
 }

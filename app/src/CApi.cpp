@@ -9,6 +9,7 @@
 #include <cmath>
 #include <fstream>
 #include <memory>
+#include <string_view>
 
 using json = nlohmann::json;
 using namespace ooidget_app;
@@ -105,7 +106,41 @@ OoWindow* openWindow(OoApp* app, const char* title, int w, int h, const char* bu
     return window;
 }
 
-bool snapshot(OoApp* app, const char* bundleJson, const char* root, const char* stateJson, const char* themesJson, int w, int h, float scale, const char* path)
+// a key as a snapshot presses it: its virtual key, and Shift and Ctrl held or not
+struct Key {
+    int vk;
+    bool shift, ctrl;
+};
+// "Tab", "Shift+Tab", "Ctrl+Home": the keys oo_snapshot_png_keys names
+Key keyNamed(std::string_view name)
+{
+    static constexpr std::pair<std::string_view, int> kKeys[] = { { "Tab", VK_TAB },   { "Enter", VK_RETURN }, { "Escape", VK_ESCAPE }, { "Home", VK_HOME }, { "End", VK_END },
+                                                                  { "Left", VK_LEFT }, { "Right", VK_RIGHT },  { "Up", VK_UP },         { "Down", VK_DOWN } };
+    Key k{ 0, false, false };
+    const std::string whole(name);
+    for (;;) {
+        if (name.starts_with("Shift+")) k.shift = true, name.remove_prefix(6);
+        else if (name.starts_with("Ctrl+")) k.ctrl = true, name.remove_prefix(5);
+        else break;
+    }
+    for (const auto& [n, vk] : kKeys)
+        if (n == name) k.vk = vk;
+    if (!k.vk) throw std::invalid_argument("a snapshot's key '" + whole + "' is none of Tab, Enter, Escape, Home, End, Left, Right, Up, Down (with Shift+ or Ctrl+)");
+    return k;
+}
+std::vector<Key> keysOf(const char* keysJson)
+{
+    const json names = parsed(keysJson);
+    if (!names.is_array()) throw std::invalid_argument("a snapshot's keys must be an array of names");
+    std::vector<Key> keys;
+    for (const auto& n : names) {
+        if (!n.is_string()) throw std::invalid_argument("a snapshot's keys must be names");
+        keys.push_back(keyNamed(n.get_ref<const std::string&>()));
+    }
+    return keys;
+}
+
+bool snapshot(OoApp* app, const char* bundleJson, const char* root, const char* stateJson, const char* themesJson, int w, int h, float scale, const std::vector<Key>& keys, const char* path)
 {
     Document document(bundleJson, root, app ? app->imageRoot : std::filesystem::path{});
     document.themes = themesOf(themesJson);
@@ -118,12 +153,17 @@ bool snapshot(OoApp* app, const char* bundleJson, const char* root, const char* 
     if (app) app->prepare(canvas);
     const unsigned pw = (unsigned)(w * scale), ph = (unsigned)(h * scale);
     if (!canvas.initialiseOffscreen(pw, ph, 96 * scale)) throw std::runtime_error("no offscreen canvas");
-    // (twice: the first frame lays out and measures, the second draws what settled - as a window's first frames do)
-    for (int pass = 0; pass < 2; ++pass) {
+    // (twice: the first frame lays out and measures, the second draws what settled - as a window's first frames do; each
+    //  key goes after a frame, on what it laid out, and is followed by one)
+    for (size_t pass = 0; pass < keys.size() + 2; ++pass) {
         canvas.captureNext = true;
         canvas.begin();
         host.draw(canvas, document.widget(), { 0, 0, (float)w, (float)h }, document.resolver());
         if (!canvas.end()) throw std::runtime_error("the frame could not be drawn");
+        if (pass < keys.size()) {
+            host.key(keys[pass].vk, keys[pass].shift, keys[pass].ctrl);
+            host.keyUp(keys[pass].vk, keys[pass].shift, keys[pass].ctrl);
+        }
     }
     std::ofstream out(path, std::ios::binary);
     out << encodePng(canvas.captured, canvas.capturedW, canvas.capturedH);
@@ -330,11 +370,14 @@ OO_APP_API void oo_app_on_environment(OoApp* app, void (*fn)(void*, const char*)
     app->onEnvironmentContext = ctx;
 }
 OO_APP_API int oo_snapshot_png(OoApp* app, const char* bundleJson, const char* root, const char* stateJson, const char* themesJson, int w, int h, float scale, const char* path)
+{ return oo_snapshot_png_keys(app, bundleJson, root, stateJson, themesJson, w, h, scale, "[]", path); }
+OO_APP_API int oo_snapshot_png_keys(OoApp* app, const char* bundleJson, const char* root, const char* stateJson, const char* themesJson, int w, int h, float scale, const char* keysJson,
+                                    const char* path)
 {
     return guarded(0, [&] {
         if (!bundleJson || !root || !path) throw std::invalid_argument("a snapshot needs a bundle, a root and a path");
         if (w <= 0 || h <= 0 || !(scale > 0)) throw std::invalid_argument("a snapshot's size and scale must be positive");
-        return snapshot(app, bundleJson, root, stateJson, themesJson, w, h, scale, path) ? 1 : 0;
+        return snapshot(app, bundleJson, root, stateJson, themesJson, w, h, scale, keysOf(keysJson ? keysJson : "[]"), path) ? 1 : 0;
     });
 }
 }
