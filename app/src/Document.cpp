@@ -1,4 +1,5 @@
 #include "Document.h"
+#include "ImageCache.h"
 #include "JsonDepth.h"
 #include "Kit.h"
 #include <stdexcept>
@@ -22,9 +23,21 @@ json withKit(json bundle)
         if (!components.contains(name)) components[name] = component;
     return bundle;
 }
+
+void adoptImages(ooidget_ui::OoidgetHost& host, const std::filesystem::path& root)
+{
+    if (host.asset || root.empty()) return;
+    // One cache a host (so a window): repaints and theme changes read the same bytes until the file changes.
+    // Contract: the returned bytes are valid only until the next asset() call (the host decodes them within the call).
+    // The cache relies on it: a later call may evict the entry, and nothing may keep the pointer.
+    host.asset = [images = std::make_shared<ImageCache>(root)](const std::string& name) {
+        // (an unavailable image has no pixels, but keeps its layout and caption)
+        return images->find(pathFromUtf8(name));
+    };
+}
 }
 
-Document::Document(const char* bundleJson, const char* rootName) : root(rootName ? rootName : "")
+Document::Document(const char* bundleJson, const char* rootName, std::filesystem::path images) : root(rootName ? rootName : ""), imageRoot(std::move(images))
 {
     const std::string text = bundleJson ? bundleJson : "";
     bundle = std::make_shared<ooidget::Bundle>(withKit(parsed(text.c_str())), text);
@@ -48,6 +61,7 @@ void Document::adopt(ooidget_ui::OoidgetHost& host) const
     host.styles = bundle->styles;
     host.tokens = bundle->tokensFor(themes, json::object());
     host.behaviourOf = bundle->behaviourOf();
+    adoptImages(host, imageRoot);
 }
 
 }

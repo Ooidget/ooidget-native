@@ -37,6 +37,11 @@ OO_APP_API void oo_app_free(OoApp* app);
 OO_APP_API int oo_app_add_font_file(OoApp* app, const char* path); /* another face windows may name (a book's serif) */
 /* A single TTF/OTF face registered by family, which need not be its embedded name. Register before opening windows. */
 OO_APP_API int oo_app_add_font_face(OoApp* app, const char* family, const char* path);
+/* Enable absolute image paths under a local UTF-8 directory for future windows and snapshots. */
+OO_APP_API int oo_app_set_image_root(OoApp* app, const char* directory);
+/* 1 when the image root serves this absolute UTF-8 path (it resolves, symlinks too, to a regular file under the root), else
+ * 0 with the reason in oo_app_last_error. Opens nothing: a caller reads an image's header only after this says 1. */
+OO_APP_API int oo_app_image_in_root(OoApp* app, const char* path);
 /* members over the system's environment for every window and snapshot after: { "platform": "windows" } previews another
  * system's conventions (env.platform, env.desktop, env.windowButtons - the spec's environment) */
 OO_APP_API int oo_app_set_environment(OoApp* app, const char* env_json);

@@ -66,6 +66,7 @@ struct OoApp {
     static OoApp* current;   // (the process's one: the canvas's assets read its UI face)
     std::string name, uiFont;   // (uiFont: the face's bytes)
     std::vector<std::wstring> fontFiles;
+    std::filesystem::path imageRoot;
     nlohmann::json environment;   // (the system's, with the app's overrides: each host's env)
     std::vector<OoWindow*> windows;   // (shown, the UI thread's; postsLock guards it against post)
 

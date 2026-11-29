@@ -2,6 +2,7 @@
 #define OOIDGET_APP_BUILD
 #include "ooidget_app.h"
 #include "App.h"
+#include "ImageCache.h"
 #include "Platform.h"
 #include "Png.h"
 #include "RenderValues.h"
@@ -51,7 +52,7 @@ template <class R, class F> R guarded(R failed, F&& f) noexcept
 // on screen). Once its system window exists, the window system owns it: WM_NCDESTROY hands it to the app to free.
 OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bundleJson, const char* root, bool headless)
 {
-    auto window = std::make_unique<OoWindow>(app, Document(bundleJson, root));
+    auto window = std::make_unique<OoWindow>(app, Document(bundleJson, root, app->imageRoot));
     window->host.fillArea = true;
     window->host.hostEnv = app->environment;
     window->document.adopt(window->host);
@@ -87,7 +88,7 @@ OoWindow* openWindow(OoApp* app, const char* title, int w, int h, const char* bu
 
 bool snapshot(OoApp* app, const char* bundleJson, const char* root, const char* stateJson, const char* themesJson, int w, int h, float scale, const char* path)
 {
-    Document document(bundleJson, root);
+    Document document(bundleJson, root, app ? app->imageRoot : std::filesystem::path{});
     document.themes = themesOf(themesJson);
     ooidget_ui::OoidgetHost host;
     host.fillArea = true;
@@ -141,6 +142,25 @@ OO_APP_API int oo_app_add_font_face(OoApp* app, const char* family, const char* 
     return guarded(0, [&] {
         if (!app || !family || !*family || !path || !*path) throw std::invalid_argument("a font face needs an app, family and path");
         app->addFontFace(family, path);
+        return 1;
+    });
+}
+OO_APP_API int oo_app_set_image_root(OoApp* app, const char* directory)
+{
+    return guarded(0, [&] {
+        if (!app || !directory || !*directory) throw std::invalid_argument("an image root needs an app and directory");
+        const auto root = std::filesystem::canonical(pathFromUtf8(directory));
+        if (!std::filesystem::is_directory(root)) throw std::invalid_argument("the image root is not a directory");
+        app->imageRoot = root;
+        return 1;
+    });
+}
+OO_APP_API int oo_app_image_in_root(OoApp* app, const char* path)
+{
+    return guarded(0, [&] {
+        if (!app || !path) throw std::invalid_argument("an image check needs an app and a path");
+        std::string why;
+        if (ImageCache::servable(app->imageRoot, pathFromUtf8(path), why).empty()) throw std::invalid_argument(why);
         return 1;
     });
 }
