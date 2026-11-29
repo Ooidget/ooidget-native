@@ -322,15 +322,17 @@ TEST_CASE("GPU frames: a paragraph's runs drawn as one picture", "[gpu]")
     if (!onCard()) SKIP("no GPU here (no EGL / GLES 3, OOIDGET_UI_GPU=0, or a software renderer)");
     OoidgetHost host;
     std::string ink = "#1a1a1a";
-    float top = 20;
+    float top = 20, size = 17;
+    int lines = 1;
     const auto page = [&](Canvas& c) {
-        const nlohmann::json layer = { { "box", { 20, top, 880, 200 } },
-                                       { "size", 17 },
-                                       { "color", ink },
-                                       { "wrap", true },
-                                       { "runs", nlohmann::json::array({ { { "text", "'The member initializer list runs before the constructor body, so use it. '" } },
-                                                                         { { "text", "'Bold words follow here.'" }, { "weight", 700 } } }) } };
-        const nlohmann::json def = { { "size", { (float)W, (float)H } }, { "layers", nlohmann::json::array({ layer }) } };
+        nlohmann::json layers = nlohmann::json::array();
+        for (int i = 0; i < lines; ++i)
+            layers.push_back({ { "box", { 20, top + (float)i, 880, 60 } },
+                               { "size", size },
+                               { "color", ink },
+                               { "runs", nlohmann::json::array({ { { "text", "'" + std::to_string(i) + " The member initializer list runs before the constructor body, so use it. '" } },
+                                                                 { { "text", "'Bold words follow here.'" }, { "weight", 700 } } }) } });
+        const nlohmann::json def = { { "size", { (float)W, (float)H } }, { "layers", layers } };
         c.fill({ 0, 0, (float)W, (float)H }, 0xffffff);
         host.draw(c, def, { 0, 0, (float)W, (float)H }, {}, 1);
     };
@@ -343,15 +345,29 @@ TEST_CASE("GPU frames: a paragraph's runs drawn as one picture", "[gpu]")
     ink = "#c02020";
     check("runs-group-recoloured", page);
     if (pictures) CHECK(d2dshim_patchMisses > made);
-    for (int i = 0; i < 400; ++i) {   // (each ink another picture of some 700 KB: well past the cap)
-        char hex[8];
-        std::snprintf(hex, sizeof hex, "#%06x", 0x101010 + i);
-        ink = hex;
-        check("runs-group-many", page);
-    }
     ink = "#1a1a1a";
     top = 20;
     check("runs-group-again", page);
+    if (!pictures) return;
+    // Twenty pictures of 200 KB or more a frame, each line its own, a new ink each of 40 frames - frames too few for age alone to prune the
+    // first -, together past the byte cap: only it lets the first go.
+    size = 30;
+    lines = 20;
+    offscreen::OffscreenWindow window(W, H);
+    Canvas card;
+    REQUIRE(card.initialise(&window));
+    const auto inked = [&](int i) {
+        char hex[8];
+        std::snprintf(hex, sizeof hex, "#%06x", i);
+        ink = hex;
+        firstFrame(card, [&] { page(card); });
+    };
+    for (int i = 1; i <= 40; ++i) inked(i);
+    const int before = d2dshim_patchMisses;
+    inked(40);
+    CHECK(d2dshim_patchMisses == before);
+    inked(1);
+    CHECK(d2dshim_patchMisses > before);
 }
 
 // What a frame of such a text costs on the card (not run by default: a measure, its times printed): a chapter 10 000 units

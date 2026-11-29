@@ -1487,9 +1487,10 @@ void OoidgetHost::paintShapeOp(Canvas& c, const std::string& path, const ooidget
 // spans on a line: their fills, then each glyph in its run's face
 namespace {
 // (a runs op draws its glyphs as one picture when it is a paragraph, not a label: this many or more; and no wider or
-//  taller than this many units, so that the picture stays one the card keeps whole - 4096 px at a scale of 4)
+//  taller than this many units - a reader's widest column at its largest type fits - so that the picture stays one the
+//  card keeps whole, 4096 px, up to a scale of 2.5; past that it is drawn in tiles)
 constexpr size_t kGroupedGlyphs = 32;
-constexpr float kGroupedSide = 1024;
+constexpr float kGroupedSide = 1600;
 
 bool groupable(const ooidget::RunsOp& r)
 {

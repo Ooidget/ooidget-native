@@ -489,13 +489,37 @@ static void forgetPatches(const void* what)
 {
     for (auto it = gPatches.begin(); it != gPatches.end();) it = it->first.what == what ? gPatches.erase(it) : std::next(it);
 }   // (what they showed is gone: its address may come again)
+static const int kTextGroups = 0;   // (DrawTextLayouts' patches: their key's what, their version its extra)
+// (a text group's patches together, at most: a paragraph rewrapped by each size of a drag leaves one a size, and a window
+//  gone still prunes none. Over it the least lately used go, never one used since the last frame ended)
+constexpr size_t kMostGroupBytes = 64u << 20;
+static void trimTextGroups()
+{
+    std::vector<std::pair<uint64_t, PatchKey>> old;
+    size_t bytes = 0;
+    for (const auto& [key, kept] : gPatches) {
+        if (key.what != &kTextGroups || !kept.bmp) continue;
+        bytes += kept.bmp->px.size() * sizeof(uint32_t);
+        if (kept.used != gPatchFrame) old.emplace_back(kept.used, key);
+    }
+    if (bytes <= kMostGroupBytes) return;
+    std::sort(old.begin(), old.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    for (const auto& [used, key] : old) {
+        const auto it = gPatches.find(key);
+        bytes -= it->second.bmp->px.size() * sizeof(uint32_t);
+        gPatches.erase(it);
+        if (bytes <= kMostGroupBytes) return;
+    }
+}
 static void cpuPatch(ID2D1DeviceContext& dc, const D2D1_MATRIX_3X2_F& world, CGRect bounds, const std::function<void(CGContextRef)>& draw, const void* what, uint64_t extra)
 {
     gpu::Target* g = gpuOf(dc);
     if (!g) return;
     const CGAffineTransform dev = deviceOf(dc, world, ctx(dc).surfaces.front());
     const CGRect whole = CGRectIntegral(CGRectInset(CGRectApplyAffineTransform(bounds, dev), -2, -2));
-    if (what) {   // a kept one: drawn whole (the clips cut it on the card), from its pixel's place
+    // a kept one: drawn whole (the clips cut it on the card), from its pixel's place; one over 4096 px a side is not kept,
+    // and what is seen of it is drawn below
+    if (what && whole.size.width <= 4096 && whole.size.height <= 4096) {
         PatchKey k;
         std::memset(&k, 0, sizeof k);
         k.what = what;
@@ -506,10 +530,11 @@ static void cpuPatch(ID2D1DeviceContext& dc, const D2D1_MATRIX_3X2_F& world, CGR
         k.d = (float)dev.d;
         k.fx = std::round((float)(dev.tx - std::floor(dev.tx)) * 16) / 16;
         k.fy = std::round((float)(dev.ty - std::floor(dev.ty)) * 16) / 16;
-        if (whole.size.width > 4096 || whole.size.height > 4096 || whole.size.width < 1 || whole.size.height < 1) return;
+        if (whole.size.width < 1 || whole.size.height < 1) return;
         auto& kp = gPatches[k];
         const CGPoint origin = whole.origin;
-        if (!kp.bmp) {
+        const bool made = !kp.bmp;
+        if (made) {
             ++::d2dshim_patchMisses;
             kp.bmp.Attach(new ID2D1Bitmap1);
             kp.bmp->w = (UINT32)whole.size.width;
@@ -526,6 +551,7 @@ static void cpuPatch(ID2D1DeviceContext& dc, const D2D1_MATRIX_3X2_F& world, CGR
             kp.at = origin;
         }
         kp.used = gPatchFrame;
+        if (made && what == &kTextGroups) trimTextGroups();   // (erasing others leaves kp where it is)
         // (where it lands now: its key fixes the transform but for whole pixels - moved by those)
         gpu::image(g, kp.bmp.Get(), CGRectMake(origin.x, origin.y, kp.bmp->w, kp.bmp->h), nullptr, 1, true, {}, blendOf(dc));
         return;
@@ -2229,7 +2255,6 @@ void ID2D1DeviceContext::DrawTextLayout(D2D1_POINT_2F at, IDWriteTextLayout* l, 
         drawLines(d.c, at, lay.Get(), L, p, o);
     });
 }
-static const int kTextGroups = 0;   // (DrawTextLayouts' patches: their key's what, their version its extra)
 bool ID2D1DeviceContext::KeepsTextPictures() { return !dynamic_cast<ID2D1CommandList*>(target.Get()) && gpuOf(*this) != nullptr; }
 // DrawTextLayouts' stages. A layout's lines once laid out: none when it has none
 static Lines* linesOf(IDWriteTextLayout* lay)
