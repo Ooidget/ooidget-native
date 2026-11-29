@@ -118,7 +118,9 @@ int main()
     send(window, WM_MOUSEMOVE, 20, first.y + first.h / 2);
     check(ooidget_app::cursorFor(window->host.cursor()) == IDC_ARROW, "the arrow in the margin");
 
-    drag(window, first.x + 20, first.y + first.h / 2, second.x + 80, second.y + second.h / 2);
+    // (to the middle of the second block's first line - the first block is one line high; the second is two, its own middle
+    //  the boundary between them - and well past "Matei kept", wherever the face at hand ends those words)
+    drag(window, first.x + 20, first.y + first.h / 2, second.x + 120, second.y + first.h / 2);
     layOut(app, window);
     const std::string selection = oo_window_selection(window);
     check(selection.find("\"anchor\"") != std::string::npos, "a drag across two paragraphs selects");
