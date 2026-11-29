@@ -61,7 +61,6 @@ void threads(OoApp* app)
     for (const int n : good) check(n == 5, "calls from several threads at once");
 }
 
-// a chapter far longer than any book's (about 2 MB of paragraphs, lists, quotes and code) parses within the limits
 // far more than the limits hold (3 MB of the densest Markdown): told as such, and the next call works
 void tooLarge(OoApp* app)
 {
@@ -71,6 +70,7 @@ void tooLarge(OoApp* app)
     grammar(app);
 }
 
+// a chapter far longer than any book's (about 2 MB of paragraphs, lists, quotes and code) parses within the limits
 void largeChapter(OoApp* app)
 {
     std::string text;
