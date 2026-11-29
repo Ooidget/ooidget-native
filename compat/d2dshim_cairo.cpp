@@ -3045,6 +3045,114 @@ void ID2D1DeviceContext::DrawTextLayout(D2D1_POINT_2F at, IDWriteTextLayout* l, 
         drawLines(d.c, at, lay.Get(), L, p, o);
     });
 }
+static const int kTextGroups = 0;   // (DrawTextLayouts' patches: their key's what, their version its extra)
+bool ID2D1DeviceContext::KeepsTextPictures() { return !dynamic_cast<ID2D1CommandList*>(target.Get()) && gpuOf(*this) != nullptr; }
+// DrawTextLayouts' stages. A layout's lines once laid out: none when it has none
+static Lines* linesOf(IDWriteTextLayout* lay)
+{
+    if (!lay) return nullptr;
+    lay->layout();
+    auto* L = (Lines*)lay->lines;
+    return L && !L->lines.empty() ? L : nullptr;
+}
+// where a layout's lines start down, and a line across, as drawLines places them
+static float linesTop(const IDWriteTextLayout& lay, float y, float total)
+{
+    if (lay.paragraph == DWRITE_PARAGRAPH_ALIGNMENT_CENTER) return y + (lay.maxH - total) / 2;
+    return lay.paragraph == DWRITE_PARAGRAPH_ALIGNMENT_FAR ? y + lay.maxH - total : y;
+}
+static float lineLeft(const IDWriteTextLayout& lay, float x, float width)
+{
+    if (lay.alignment == DWRITE_TEXT_ALIGNMENT_CENTER) return x + (lay.maxW - width) / 2;
+    return lay.alignment == DWRITE_TEXT_ALIGNMENT_TRAILING ? x + lay.maxW - width : x;
+}
+// a layout's box at `at`: its maxW and maxH, else its text's own - DrawTextLayout's patch's - with 2 DIPs round it
+static Box layoutBox(const IDWriteTextLayout& lay, D2D1_POINT_2F at)
+{
+    const float wide = lay.maxW > 0 && lay.maxW < 1e5f ? lay.maxW : lay.metrics.widthIncludingTrailingWhitespace + 4, high = lay.maxH > 0 && lay.maxH < 1e5f ? lay.maxH : lay.metrics.height + 4;
+    return { at.x - 2.0, at.y - 2.0, at.x + wide + 2.0, at.y + high + 2.0 };
+}
+// where a group's layouts reach; false: none has lines
+static bool groupBounds(const std::vector<ID2D1DeviceContext::TextItem>& items, Box& out)
+{
+    bool any = false;
+    for (const auto& t : items) {
+        if (!linesOf(t.layout)) continue;
+        const Box b = layoutBox(*t.layout, t.at);
+        out = any ? Box{ std::min(out.l, b.l), std::min(out.t, b.t), std::max(out.r, b.r), std::max(out.b, b.b) } : b;
+        any = true;
+    }
+    return any;
+}
+// glyphs shown a font and a colour at a time
+struct GlyphBatch {
+    cairo_t* c;
+    std::vector<cairo_glyph_t> run;
+    Font* font = nullptr;
+    D2D1_COLOR_F ink{ 0, 0, 0, 0 };
+    void use(Font* f, const D2D1_COLOR_F& colour)
+    {
+        if (f == font && std::memcmp(&ink, &colour, sizeof ink) == 0) return;
+        flush();
+        font = f;
+        ink = colour;
+    }
+    void flush()
+    {
+        if (!run.empty() && font && font->scaled) {
+            setColour(c, ink.r, ink.g, ink.b, ink.a);
+            cairo_set_font_face(c, font->face);
+            cairo_set_font_size(c, font->size);
+            cairo_set_font_options(c, font->options);
+            cairo_show_glyphs(c, run.data(), (int)run.size());
+        }
+        run.clear();
+    }
+};
+// a group's layouts drawn as drawLines draws each (unclipped: a group's are a paragraph's glyphs, each its own box), their
+// glyphs in as few calls as their fonts and colours allow - a paragraph's hundreds of one-glyph layouts, a few calls
+static void drawGrouped(cairo_t* c, const std::vector<ID2D1DeviceContext::TextItem>& items)
+{
+    GlyphBatch batch{ c };
+    for (const auto& t : items) {
+        Lines* L = linesOf(t.layout);
+        if (!L) continue;
+        const float lh = L->ascent + L->descent + L->leading;
+        float y = linesTop(*t.layout, t.at.y, lh * (float)L->lines.size());
+        for (const auto& ln : L->lines) {
+            const float x = lineLeft(*t.layout, t.at.x, ln.width);
+            double bx = x, base = y + L->leading / 2 + L->ascent;   // (drawLines' baseline: on a whole device pixel)
+            cairo_user_to_device(c, &bx, &base);
+            base = std::round(base);
+            cairo_device_to_user(c, &bx, &base);
+            for (const Glyph& g : ln.glyphs) {
+                batch.use(g.font, t.colour);
+                batch.run.push_back({ g.index, x + g.x + g.dx, base - g.dy });
+            }
+            y += lh;
+        }
+    }
+    batch.flush();
+}
+void ID2D1DeviceContext::DrawTextLayouts(const TextItem* items, UINT32 count, uint64_t version)
+{
+    if (!items || !count) return;
+    std::vector<ComPtr<IDWriteTextLayout>> held;   // (each layout kept until the group is drawn)
+    for (UINT32 i = 0; i < count; ++i) held.emplace_back(items[i].layout);
+    submit(*this, [items = std::vector<TextItem>(items, items + count), held = std::move(held), version](ID2D1DeviceContext& dc, const D2D1_MATRIX_3X2_F& w) {
+        // (from the first's whole-DIP corner, as the version names them: the same group moved there is the same patch)
+        const D2D1_POINT_2F o{ std::floor(items.front().at.x), std::floor(items.front().at.y) };
+        std::vector<TextItem> here = items;
+        for (TextItem& t : here) t.at = { t.at.x - o.x, t.at.y - o.y };
+        const D2D1_MATRIX_3X2_F at0 = D2D1::Matrix3x2F::Translation(o.x, o.y) * w;
+        Box bounds{ 0, 0, 0, 0 };
+        if (!groupBounds(here, bounds)) return;
+        const auto drawAll = [&](cairo_t* c) { drawGrouped(c, here); };
+        if (gpuOf(dc)) return cpuPatch(dc, at0, bounds, drawAll, &kTextGroups, version);   // (one patch, kept by version)
+        Drawing d(dc, at0);
+        if (d) drawAll(d.c);
+    });
+}
 void ID2D1DeviceContext::DrawSvgDocument(ID2D1SvgDocument* doc)
 {
     if (!doc) return;

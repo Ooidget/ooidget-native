@@ -2229,6 +2229,56 @@ void ID2D1DeviceContext::DrawTextLayout(D2D1_POINT_2F at, IDWriteTextLayout* l, 
         drawLines(d.c, at, lay.Get(), L, p, o);
     });
 }
+static const int kTextGroups = 0;   // (DrawTextLayouts' patches: their key's what, their version its extra)
+bool ID2D1DeviceContext::KeepsTextPictures() { return !dynamic_cast<ID2D1CommandList*>(target.Get()) && gpuOf(*this) != nullptr; }
+// DrawTextLayouts' stages. A layout's lines once laid out: none when it has none
+static Lines* linesOf(IDWriteTextLayout* lay)
+{
+    if (!lay) return nullptr;
+    lay->layout();
+    auto* L = (Lines*)lay->lines;
+    return L && !L->lines.empty() ? L : nullptr;
+}
+// where a group's layouts reach - each its maxW and maxH, else its text's own, with 2 DIPs round it: DrawTextLayout's
+// patch's -; CGRectNull: none has lines
+static CGRect groupBounds(const std::vector<ID2D1DeviceContext::TextItem>& items)
+{
+    CGRect out = CGRectNull;
+    for (const auto& t : items) {
+        if (!linesOf(t.layout)) continue;
+        const IDWriteTextLayout& lay = *t.layout;
+        const float wide = lay.maxW > 0 && lay.maxW < 1e5f ? lay.maxW : lay.metrics.widthIncludingTrailingWhitespace + 4, high = lay.maxH > 0 && lay.maxH < 1e5f ? lay.maxH : lay.metrics.height + 4;
+        out = CGRectUnion(out, CGRectMake(t.at.x - 2, t.at.y - 2, wide + 4, high + 4));
+    }
+    return out;
+}
+void ID2D1DeviceContext::DrawTextLayouts(const TextItem* items, UINT32 count, uint64_t version)
+{
+    if (!items || !count) return;
+    std::vector<ComPtr<IDWriteTextLayout>> held;   // (each layout kept until the group is drawn)
+    for (UINT32 i = 0; i < count; ++i) held.emplace_back(items[i].layout);
+    submit(*this, [items = std::vector<TextItem>(items, items + count), held = std::move(held), version](ID2D1DeviceContext& dc, const D2D1_MATRIX_3X2_F& w) {
+        // (from the first's whole-DIP corner, as the version names them: the same group moved there is the same patch)
+        const D2D1_POINT_2F o{ std::floor(items.front().at.x), std::floor(items.front().at.y) };
+        std::vector<TextItem> here = items;
+        for (TextItem& t : here) t.at = { t.at.x - o.x, t.at.y - o.y };
+        const D2D1_MATRIX_3X2_F at0 = D2D1::Matrix3x2F::Translation(o.x, o.y) * w;
+        const CGRect bounds = groupBounds(here);
+        if (CGRectIsNull(bounds)) return;
+        const auto drawAll = [&](CGContextRef c) {   // (each as drawLines draws it, unclipped: a paragraph's glyphs, each its own box)
+            Paint p;
+            p.kind = Paint::Solid;
+            for (const TextItem& t : here)
+                if (Lines* L = linesOf(t.layout)) {
+                    p.colour = t.colour;
+                    drawLines(c, t.at, t.layout, L, p, D2D1_DRAW_TEXT_OPTIONS_NONE);
+                }
+        };
+        if (gpuOf(dc)) return cpuPatch(dc, at0, bounds, drawAll, &kTextGroups, version);   // (one patch, kept by version)
+        Drawing d(dc, at0);
+        if (d) drawAll(d.c);
+    });
+}
 void ID2D1DeviceContext::DrawSvgDocument(ID2D1SvgDocument* doc)
 {
     if (!doc) return;

@@ -2106,10 +2106,53 @@ void Canvas::skiaLine(IDWriteTextLayout* lay, const skf::Font& f, std::wstring_v
     const float adv = skf::advance(f, s), at = centred ? x + (lw - adv) / 2 : x + tm.left;
     skf::text(skFrame, f, s, at, y + tm.top + lm.baseline, c, textAlpha, liveClearType());
 }
+void Canvas::beginTextGroup(uint64_t version)
+{
+#ifndef _WIN32
+    if (sk() || !target) return;
+    grouping = true;
+    groupVersion = version;
+    groupLayouts.clear();
+    groupPlaces.clear();
+#else
+    (void)version;
+#endif
+}
+bool Canvas::keepsTextPictures()
+{
+#ifndef _WIN32
+    return !sk() && target && target->KeepsTextPictures();
+#else
+    return false;
+#endif
+}
+void Canvas::endTextGroup()
+{
+    if (!grouping) return;
+    grouping = false;
+#ifndef _WIN32
+    std::vector<ID2D1DeviceContext::TextItem> items;
+    items.reserve(groupLayouts.size());
+    // (its layouts named too: the same text after a font file came - its layouts made again - is drawn again)
+    uint64_t version = groupVersion;
+    for (size_t i = 0; i < groupLayouts.size(); ++i) {
+        items.push_back({ groupLayouts[i].Get(), groupPlaces[i].first, groupPlaces[i].second });
+        version = (version ^ (uint64_t)(uintptr_t)groupLayouts[i].Get()) * 1099511628211ull;
+    }
+    if (!items.empty()) target->DrawTextLayouts(items.data(), (UINT32)items.size(), version);
+#endif
+    groupLayouts.clear();
+    groupPlaces.clear();
+}
 // The line drawn into box: (a text drawn again as it was) one cached bitmap - DirectWrite's glyph run each frame was most of
 // a status bar - unless it is ClearType, drawn onto what is under it each time, never into a transparent bitmap.
 void Canvas::drawLine(IDWriteTextLayout* lay, const std::wstring& key, Rect box, uint32_t c)
 {
+    if (grouping) {   // (one of a group's: drawn with the others, at endTextGroup)
+        groupLayouts.emplace_back(lay);
+        groupPlaces.push_back({ D2D1::Point2F(box.x, box.y), D2D1::ColorF(c, textAlpha) });
+        return;
+    }
     wchar_t ck[32];
     swprintf_s(ck, L"|%06x|%.3f", c, textAlpha);
     // (a picture for a Skia frame: its baseline where Skia's live text has it, not snapped to a pixel - kept and live the same)

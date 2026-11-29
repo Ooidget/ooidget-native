@@ -1485,16 +1485,44 @@ void OoidgetHost::paintShapeOp(Canvas& c, const std::string& path, const ooidget
 }
 
 // spans on a line: their fills, then each glyph in its run's face
+namespace {
+// (a runs op with this many glyphs or more draws them as one picture: a paragraph, not a label)
+constexpr size_t kGroupedGlyphs = 32;
+
+// what a runs op's glyphs draw, from the first's whole-DIP corner: the same paragraph moved by whole DIPs - a column a
+// resize moves - is the same picture, as is the same text elsewhere
+uint64_t glyphsVersion(const ooidget::RunsOp& r, float opacity)
+{
+    const float x0 = std::floor(r.glyphs.front().at.x), y0 = std::floor(r.glyphs.front().at.y);
+    uint64_t h = hashMix(hashJson(json(r.styles)), hashFloat(opacity));
+    for (const auto& g : r.glyphs) {
+        h = hashMix(hashMix(hashMix(h, (uint64_t)g.ch), g.ink), (uint64_t)g.bold << 32 | g.run);
+        for (const float v : { g.at.x - x0, g.at.y - y0, g.at.w, g.at.h, g.size }) h = hashMix(h, hashFloat(v));
+    }
+    return h;
+}
+}
+
 void OoidgetHost::paintRunsOp(Canvas& c, const ooidget::RunsOp& r)
 {
     const Faded faded(c, r.opacity);
     if (r.clip) c.clip(r.clipBox);
     for (const auto& f : r.fills) c.fill(f.r, f.rgb, f.alpha, f.radius);
+    const bool grouped = r.glyphs.size() >= kGroupedGlyphs;
+    if (grouped) c.beginTextGroup(glyphsVersion(r, c.textAlpha));
+    // (a run's face set once for its glyphs, which come together: set and reset for each glyph was much of a paragraph's)
+    constexpr size_t kNone = SIZE_MAX;
+    size_t styled = kNone;
     for (const auto& g : r.glyphs) {
-        textStyle(c, r.styles[g.run], true);
+        if (g.run != styled) {
+            if (styled != kNone) textStyle(c, r.styles[styled], false);
+            textStyle(c, r.styles[g.run], true);
+            styled = g.run;
+        }
         c.text(g.at, std::wstring(1, g.ch), g.size, g.ink, g.bold, false);
-        textStyle(c, r.styles[g.run], false);
     }
+    if (styled != kNone) textStyle(c, r.styles[styled], false);
+    if (grouped) c.endTextGroup();
     if (r.clip) c.unclip();
 }
 
@@ -1611,11 +1639,23 @@ bool OoidgetHost::paintSceneSegment(Canvas& canvas, const ooidget::DrawNode& nod
 #endif
 }
 
+namespace {
+// (a segment of paragraphs alone, where each is kept as its own picture - a text group on the graphics card: a picture of
+//  the segment too would only be made again each time the paragraph moved or its box changed - a resize, a page turned)
+bool paragraphsAlone(const ooidget::DrawOps& ops)
+{
+    return !ops.empty() && std::all_of(ops.begin(), ops.end(), [](const ooidget::DrawOp& op) {
+        const auto* r = std::get_if<ooidget::RunsOp>(&op.as);
+        return r && r->glyphs.size() >= kGroupedGlyphs && !op.blend;
+    });
+}
+}
+
 void OoidgetHost::paintSegments(Canvas& c, const ooidget::DrawNode& n, const ooidget::DrawSegments& segs)
 {
     const float mg = n.margin * n.zoom;
     for (const auto& s : segs) {
-        if (!s.keep) {
+        if (!s.keep || (paragraphsAlone(*s.ops) && c.keepsTextPictures())) {
             paintOps(c, n, *s.ops);
             if (s.countLive) layersLive += s.count;
             continue;

@@ -1004,6 +1004,17 @@ struct ID2D1DeviceContext : ID2D1Resource {
                     const D2D1_MATRIX_3X2_F* perspective = nullptr);
     void DrawImage(ID2D1Image* i);
     void DrawTextLayout(D2D1_POINT_2F at, IDWriteTextLayout* l, ID2D1Brush* b, D2D1_DRAW_TEXT_OPTIONS o = D2D1_DRAW_TEXT_OPTIONS_NONE);
+    // (d2dshim's own, not Direct2D's: text layouts drawn as one picture - each at its point, in its colour, clipped to
+    //  its box -, `version` naming what they draw from the first's whole-DIP corner: on the graphics card one patch kept
+    //  by it, where each DrawTextLayout is a patch and a draw of its own - a paragraph's glyphs one by one were most of
+    //  a reader's frame. Elsewhere each is drawn as DrawTextLayout draws it)
+    struct TextItem {
+        IDWriteTextLayout* layout;
+        D2D1_POINT_2F at;
+        D2D1_COLOR_F colour;
+    };
+    void DrawTextLayouts(const TextItem* items, UINT32 count, uint64_t version);
+    bool KeepsTextPictures();   // (whether DrawTextLayouts keeps its pictures here: a target on the graphics card)
     void DrawSvgDocument(ID2D1SvgDocument* d);
     void DrawSpriteBatch(ID2D1SpriteBatch* b, ID2D1Bitmap1* bmp, D2D1_BITMAP_INTERPOLATION_MODE m = D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, D2D1_SPRITE_OPTIONS o = D2D1_SPRITE_OPTIONS_NONE);
     void PushLayer(const D2D1_LAYER_PARAMETERS1& p, void* layer);

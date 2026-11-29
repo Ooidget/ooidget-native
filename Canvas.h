@@ -138,6 +138,13 @@ public:
     void dashedOutline(Rect, uint32_t, float thickness, float radius, float alpha, float dash, float gap, float offset);
     void line(float x1, float y1, float x2, float y2, uint32_t, float thickness = 1, float alpha = 1);
     void text(Rect, std::wstring_view, float size = 12, uint32_t colour = theme::text, bool bold = false, bool centred = false);
+    // text drawn from here to endTextGroup as one picture, `version` naming it (what it draws from its first text's
+    // whole-DIP corner: the same group moved by whole DIPs is the same picture) - a paragraph's glyphs, drawn on the
+    // graphics card one draw instead of one each (ooidget-native's d2dshim: DrawTextLayouts). Elsewhere - Windows'
+    // Direct2D, a Skia frame - each is drawn as ever
+    void beginTextGroup(uint64_t version);
+    void endTextGroup();
+    bool keepsTextPictures();   // (whether a text group drawn now is kept as its picture: on the graphics card)
     // A font weight for the text drawn until it is set back to 0 (DirectWrite's 100..950; 0: normal / bold's semi-bold)
     void weight(int w) { weightOverride = w; }
     // and its width, CSS's font-stretch as a number (1 ultra-condensed .. 3 condensed, 4 semi-condensed, 5 normal .. 9; 0: normal)
@@ -627,6 +634,10 @@ protected:
     Microsoft::WRL::ComPtr<ID2D1DeviceContext5> blurContext;   // (blurred(): its own, so it works inside a sprite's drawing)
     bool sprite(const std::wstring& key, Rect r, const std::function<void(Rect)>& paint, const uint64_t* version = nullptr);
     bool inSprite = false;
+    bool grouping = false;   // (text collected for one DrawTextLayouts: beginTextGroup's)
+    uint64_t groupVersion = 0;
+    std::vector<Microsoft::WRL::ComPtr<IDWriteTextLayout>> groupLayouts;   // (held until the group is drawn)
+    std::vector<std::pair<D2D1_POINT_2F, D2D1_COLOR_F>> groupPlaces;
     bool spriteOpaque = false;   // (the sprite being made is covered by its paint: ClearType text in it)
     void glowShape(float x, float y, float radius, uint32_t c, float alpha);   // glow / raised: what their sprites hold
     void raisedShape(Rect r, float radius, uint32_t face, bool hover, bool active);
