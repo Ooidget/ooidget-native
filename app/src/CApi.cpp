@@ -1,0 +1,502 @@
+// ooidget_app.h's functions: each guarded, so nothing thrown crosses into C.
+#define OOIDGET_APP_BUILD
+#include "ooidget_app.h"
+#include "App.h"
+#include "ImageCache.h"
+#include "Platform.h"
+#include "Png.h"
+#include "RenderValues.h"
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <memory>
+#include <optional>
+#include <string_view>
+
+using json = nlohmann::json;
+using namespace ooidget_app;
+
+namespace ooidget_app {
+namespace {
+thread_local std::string lastError, answer;
+const char* give(std::string s)
+{
+    answer = std::move(s);
+    return answer.c_str();
+}
+std::string readFile(const char* path)
+{
+    std::ifstream in(path, std::ios::binary);
+    if (!in) throw std::runtime_error(std::string("cannot read ") + path);
+    return std::string(std::istreambuf_iterator<char>(in), {});
+}
+std::vector<std::string> themesOf(const char* themesJson)
+{
+    const json t = parsed(themesJson);
+    return t.is_array() ? t.get<std::vector<std::string>>() : std::vector<std::string>{};
+}
+}
+
+void setError(const std::string& what) { lastError = what; }
+
+// f's result; failed, the reason kept, when it throws
+template <class R, class F> R guarded(R failed, F&& f) noexcept
+{
+    try {
+        return f();
+    } catch (const std::exception& e) {
+        lastError = e.what();
+    } catch (...) {
+        lastError = "unknown error";
+    }
+    return failed;
+}
+
+namespace {
+constexpr DWORD kShownStyle = WS_OVERLAPPEDWINDOW;   // (the system's frame: its title bar, buttons and edges)
+
+// a window's size in the system's pixels for a client area w x h design units: made at the system's DPI, the scale a
+// new window has (one moved to a display of another scale is told WM_DPICHANGED). Windows sizes a window with its frame;
+// the stand-ins (macOS, Wayland) size its client area.
+ClientPixels windowSize(int w, int h)
+{
+    const UINT dpi = GetDpiForSystem();
+    const ClientPixels client = clientPixels(w, h, dpi);
+#if defined(_WIN32)
+    RECT r{ 0, 0, client.w, client.h };
+    AdjustWindowRectExForDpi(&r, kShownStyle, FALSE, 0, dpi);
+    return { (int)(r.right - r.left), (int)(r.bottom - r.top) };
+#else
+    return client;
+#endif
+}
+}
+
+// A window of root; shown, or headless (a message-only window: its state, commands, text measures and lifetime, nothing
+// on screen). Once its system window exists, the window system owns it: WM_NCDESTROY hands it to the app to free.
+OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bundleJson, const char* root, bool headless)
+{
+    auto window = std::make_unique<OoWindow>(app, Document(bundleJson, root, app->imageRoot));
+    window->host.fillArea = true;
+    window->document.adopt(window->host);
+    app->prepare(window->canvas);
+    window->host.onCommand = [raw = window.get()](const json& cmd) { raw->command(cmd); };
+    // (the host's copy and paste through the window's clipboard: the system's once the window is made, below)
+    window->host.clipboardGet = [raw = window.get()] { return raw->clipboard.get ? raw->clipboard.get() : std::string(); };
+    // (a copy the clipboard did not take - a selection's Ctrl+C, the menu's Copy - told to the app as clipboardFailed:
+    //  from the UI loop once the host has returned, never from inside it - the app's handler may show another root or
+    //  close the window -; to a window still there)
+    window->host.clipboardSet = [raw = window.get()](const std::string& text) {
+        if (raw->clipboard.set && raw->clipboard.set(text)) return;
+        const std::weak_ptr<int> alive = raw->alive;
+        const bool posted = raw->app->post([raw, alive] {
+            if (!alive.expired()) raw->command(json{ { "method", "clipboardFailed" } });
+        });
+        if (!posted) std::fprintf(stderr, "ooidget_app: a refused copy could not be told to the app\n");
+    };
+    const std::wstring wide = ooidget::render::wide(title ? title : app->name);
+    const ClientPixels size = windowSize(w, h);
+    const HWND hwnd =
+        CreateWindowExW(0, kWindowClass, wide.c_str(), headless ? 0 : kShownStyle, CW_USEDEFAULT, CW_USEDEFAULT, size.w, size.h, headless ? HWND_MESSAGE : nullptr, nullptr, nullptr, window.get());
+    if (!hwnd) throw std::runtime_error("the window could not be made");
+    OoWindow* const raw = window.release();   // (the window system's now)
+    raw->clipboard = platformClipboard(hwnd);
+    raw->ready = !headless && raw->canvas.initialise(hwnd);
+    raw->measures = raw->ready || (headless && raw->canvas.initialiseText());
+    if (!raw->measures) {
+        DestroyWindow(hwnd);   // (frees it)
+        throw std::runtime_error("the window's canvas could not be made");
+    }
+    raw->seen = raw->host.state;
+    if (!headless) ShowWindow(hwnd, SW_SHOW);
+    raw->refreshEnvironment();   // (shown: whether its frame is the system's is known)
+    return raw;
+}
+
+OoWindow* openWindow(OoApp* app, const char* title, int w, int h, const char* bundleJson, const char* root, bool headless)
+{
+    if (!app) throw std::invalid_argument("no app");
+    if (!bundleJson || !root) throw std::invalid_argument("no bundle or root");
+    OoWindow* window = makeWindow(app, title, w, h, bundleJson, root, headless);
+    app->opened(window);
+    return window;
+}
+
+// a key as a snapshot presses it: its virtual key, and Shift and Ctrl held or not
+struct Key {
+    int vk;
+    bool shift, ctrl;
+};
+// "Tab", "Shift+Tab", "Ctrl+Home": the keys oo_snapshot_png_input names
+Key keyNamed(std::string_view name)
+{
+    constexpr int kMenuKey = 0x5D;   // (VK_APPS, the context menu key: Win32's value, which the compat layer does not name)
+    static constexpr std::pair<std::string_view, int> kKeys[] = { { "Tab", VK_TAB },   { "Enter", VK_RETURN }, { "Escape", VK_ESCAPE }, { "Home", VK_HOME }, { "End", VK_END },
+                                                                  { "Left", VK_LEFT }, { "Right", VK_RIGHT },  { "Up", VK_UP },         { "Down", VK_DOWN },
+                                                                  { "F2", VK_F2 },     { "Menu", kMenuKey } };
+    Key k{ 0, false, false };
+    const std::string whole(name);
+    for (;;) {
+        if (name.starts_with("Shift+")) k.shift = true, name.remove_prefix(6);
+        else if (name.starts_with("Ctrl+")) k.ctrl = true, name.remove_prefix(5);
+        else break;
+    }
+    for (const auto& [n, vk] : kKeys)
+        if (n == name) k.vk = vk;
+    if (!k.vk) throw std::invalid_argument("a snapshot's key '" + whole + "' is none of Tab, Enter, Escape, Home, End, Left, Right, Up, Down, F2, Menu (with Shift+ or Ctrl+)");
+    return k;
+}
+
+// a step of a snapshot's input: a key, or the pointer at a point (design units), or text typed, or a text selection
+struct Step {
+    enum class Kind { key, menu, move, click, type, select } kind = Kind::key;
+    Key key{ 0, false, false };
+    float x = 0, y = 0;
+    std::wstring text;
+    json selection;
+};
+// a pointer step - { "menu" | "move" | "click": [x, y] } - or none (s an object without one of them)
+std::optional<Step> pointerStep(const json& s)
+{
+    static constexpr std::pair<const char*, Step::Kind> kPointer[] = { { "menu", Step::Kind::menu }, { "move", Step::Kind::move }, { "click", Step::Kind::click } };
+    for (const auto& [name, kind] : kPointer)
+        if (const auto p = s.find(name); p != s.end()) {
+            if (!p->is_array() || p->size() != 2 || !(*p)[0].is_number() || !(*p)[1].is_number()) throw std::invalid_argument("a snapshot's point is [x, y]: " + s.dump());
+            return Step{ kind, {}, (*p)[0].get<float>(), (*p)[1].get<float>() };
+        }
+    return std::nullopt;
+}
+Step stepOf(const json& s)
+{
+    if (s.is_string()) return { Step::Kind::key, keyNamed(s.get_ref<const std::string&>()) };
+    if (!s.is_object()) throw std::invalid_argument("a snapshot's input step is a key name or an object: " + s.dump());
+    if (auto pointer = pointerStep(s)) return *pointer;
+    if (const auto t = s.find("type"); t != s.end() && t->is_string()) return { Step::Kind::type, {}, 0, 0, ooidget::render::wide(t->get<std::string>()) };
+    if (const auto r = s.find("select"); r != s.end()) {
+        if (!r->is_object() && !r->is_null()) throw std::invalid_argument("a snapshot's selection is { anchor, focus } or null: " + s.dump());
+        return { Step::Kind::select, {}, 0, 0, {}, *r };
+    }
+    throw std::invalid_argument("a snapshot's input step is a key name, menu, move, click, type or select: " + s.dump());
+}
+std::vector<Step> inputOf(const char* inputJson)
+{
+    const json steps = parsed(inputJson);
+    if (!steps.is_array()) throw std::invalid_argument("a snapshot's input must be an array");
+    std::vector<Step> out;
+    for (const auto& s : steps) out.push_back(stepOf(s));
+    return out;
+}
+// a step given to the host, as a window's input gives it
+void applyStep(ooidget_ui::OoidgetHost& host, const Step& s)
+{
+    switch (s.kind) {
+    case Step::Kind::key:
+        host.key(s.key.vk, s.key.shift, s.key.ctrl);
+        host.keyUp(s.key.vk, s.key.shift, s.key.ctrl);
+        break;
+    case Step::Kind::menu:
+        host.mouseMove(s.x, s.y);
+        host.contextMenu(s.x, s.y);
+        break;
+    case Step::Kind::move: host.mouseMove(s.x, s.y); break;
+    case Step::Kind::click:
+        host.mouseMove(s.x, s.y);
+        host.mouseDown(s.x, s.y);
+        host.mouseUp(s.x, s.y);
+        break;
+    case Step::Kind::type:
+        for (const wchar_t ch : s.text) host.character(ch);
+        break;
+    case Step::Kind::select: host.select(s.selection); break;
+    }
+}
+
+bool snapshot(OoApp* app, const char* bundleJson, const char* root, const char* stateJson, const char* themesJson, int w, int h, float scale, const std::vector<Step>& input, const char* path)
+{
+    Document document(bundleJson, root, app ? app->imageRoot : std::filesystem::path{});
+    document.themes = themesOf(themesJson);
+    ooidget_ui::OoidgetHost host;
+    host.fillArea = true;
+    host.hostEnv = app ? app->environment : systemEnvironment();
+    document.adopt(host);
+    if (const json state = parsed(stateJson); state.is_object()) host.state = state;
+    ooidget_ui::Canvas canvas;
+    if (app) app->prepare(canvas);
+    const unsigned pw = (unsigned)(w * scale), ph = (unsigned)(h * scale);
+    if (!canvas.initialiseOffscreen(pw, ph, 96 * scale)) throw std::runtime_error("no offscreen canvas");
+    // (twice: the first frame lays out and measures, the second draws what settled - as a window's first frames do; each
+    //  input step goes after a frame, on what it laid out, and is followed by one)
+    for (size_t pass = 0; pass < input.size() + 2; ++pass) {
+        canvas.captureNext = true;
+        canvas.begin();
+        host.draw(canvas, document.widget(), { 0, 0, (float)w, (float)h }, document.resolver());
+        if (!canvas.end()) throw std::runtime_error("the frame could not be drawn");
+        if (pass < input.size()) applyStep(host, input[pass]);
+    }
+    std::ofstream out(path, std::ios::binary);
+    out << encodePng(canvas.captured, canvas.capturedW, canvas.capturedH);
+    if (!out) throw std::runtime_error(std::string("cannot write ") + path);
+    return true;
+}
+}
+
+extern "C" {
+OO_APP_API const char* oo_app_last_error(void) { return lastError.c_str(); }
+
+OO_APP_API OoApp* oo_app_new(const char* name, const char* uiFont)
+{
+    return guarded((OoApp*)nullptr, [&] { return new OoApp(name ? name : "app", uiFont ? readFile(uiFont) : std::string()); });
+}
+OO_APP_API void oo_app_free(OoApp* app)
+{
+    if (OoApp::current == app) OoApp::current = nullptr;
+    if (app) {
+        app->sweep();
+        app->runPosted();   // (work posted that no window ran: run now, so none is lost or leaked - see oo_app_post)
+    }
+    delete app;
+}
+OO_APP_API int oo_app_add_font_file(OoApp* app, const char* path)
+{
+    return guarded(0, [&] {
+        if (!app || !path) throw std::invalid_argument("no app or path");
+        app->addFontFile(ooidget::render::wide(path));
+        return 1;
+    });
+}
+OO_APP_API int oo_app_add_font_face(OoApp* app, const char* family, const char* path)
+{
+    return guarded(0, [&] {
+        if (!app || !family || !*family || !path || !*path) throw std::invalid_argument("a font face needs an app, family and path");
+        app->addFontFace(family, path);
+        return 1;
+    });
+}
+OO_APP_API int oo_app_set_image_root(OoApp* app, const char* directory)
+{
+    return guarded(0, [&] {
+        if (!app || !directory || !*directory) throw std::invalid_argument("an image root needs an app and directory");
+        const auto root = std::filesystem::canonical(pathFromUtf8(directory));
+        if (!std::filesystem::is_directory(root)) throw std::invalid_argument("the image root is not a directory");
+        app->imageRoot = root;
+        return 1;
+    });
+}
+OO_APP_API int oo_app_image_in_root(OoApp* app, const char* path)
+{
+    return guarded(0, [&] {
+        if (!app || !path) throw std::invalid_argument("an image check needs an app and a path");
+        std::string why;
+        if (ImageCache::servable(app->imageRoot, pathFromUtf8(path), why).empty()) throw std::invalid_argument(why);
+        return 1;
+    });
+}
+OO_APP_API int oo_app_set_environment(OoApp* app, const char* envJson)
+{
+    return guarded(0, [&] {
+        if (!app) throw std::invalid_argument("no app");
+        const json patch = parsed(envJson);
+        if (!patch.is_object()) throw std::invalid_argument("an environment is a JSON object");
+        app->addOverrides(patch);
+        return 1;
+    });
+}
+OO_APP_API int oo_app_add_modules(OoApp* app, const char* bundleJson)
+{
+    return guarded(0, [&] {
+        if (!app || !bundleJson) throw std::invalid_argument("modules need an app and a bundle");
+        app->useModules(std::make_shared<Modules>(bundleJson));
+        return 1;
+    });
+}
+OO_APP_API const char* oo_app_call(OoApp* app, const char* module, const char* fn, const char* argumentJson)
+{
+    return guarded((const char*)nullptr, [&] {
+        if (!app || !module || !fn || !argumentJson) throw std::invalid_argument("a call needs an app, a module, a function and its argument");
+        const auto modules = app->modules();
+        if (!modules) throw std::invalid_argument("no modules: oo_app_add_modules comes first");
+        return give(modules->call(module, fn, argumentJson));
+    });
+}
+OO_APP_API int oo_app_run(OoApp* app)
+{
+    if (!app || app->windows.empty()) return 0;
+    MSG msg;
+    while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+        app->sweep();   // (between messages: no window's procedure is on the stack)
+    }
+    app->sweep();
+    return 1;
+}
+OO_APP_API void oo_app_quit(OoApp*) { PostQuitMessage(0); }
+OO_APP_API int oo_app_post(OoApp* app, void (*fn)(void*), void* ctx)
+{
+    return guarded(0, [&] { return app && fn && app->post([fn, ctx] { fn(ctx); }) ? 1 : 0; });
+}
+
+OO_APP_API OoWindow* oo_window_new(OoApp* app, const char* title, int w, int h, const char* bundleJson, const char* root)
+{
+    return guarded((OoWindow*)nullptr, [&] { return openWindow(app, title, w, h, bundleJson, root, false); });
+}
+OO_APP_API OoWindow* oo_window_new_headless(OoApp* app, int w, int h, const char* bundleJson, const char* root)
+{
+    return guarded((OoWindow*)nullptr, [&] { return openWindow(app, nullptr, w, h, bundleJson, root, true); });
+}
+OO_APP_API void oo_window_on_close(OoWindow* window, void (*fn)(void*), void* ctx)
+{
+    if (!window) return;
+    window->onClose = fn;
+    window->onCloseContext = ctx;
+}
+OO_APP_API void oo_window_close(OoWindow* window)
+{
+    if (window && window->hwnd) DestroyWindow(window->hwnd);
+}
+OO_APP_API void oo_window_set_title(OoWindow* window, const char* title)
+{
+    if (window && window->hwnd && title) SetWindowTextW(window->hwnd, ooidget::render::wide(title).c_str());
+}
+OO_APP_API int oo_window_set_state(OoWindow* window, const char* patchJson)
+{
+    return guarded(0, [&] {
+        if (!window) throw std::invalid_argument("no window");
+        const json patch = parsed(patchJson);
+        if (!patch.is_object()) throw std::invalid_argument("a state patch is a JSON object");
+        window->merge(patch);
+        if (window->hwnd) InvalidateRect(window->hwnd, nullptr, FALSE);
+        return 1;
+    });
+}
+OO_APP_API const char* oo_window_state(OoWindow* window)
+{
+    return guarded("{}", [&] { return give(window ? window->state().dump(-1, ' ', false, json::error_handler_t::replace) : "{}"); });
+}
+OO_APP_API int oo_window_set_themes(OoWindow* window, const char* themesJson)
+{
+    return guarded(0, [&] {
+        if (!window) throw std::invalid_argument("no window");
+        window->document.themes = themesOf(themesJson);
+        window->document.adopt(window->host);
+        window->host.forget();
+        if (window->hwnd) InvalidateRect(window->hwnd, nullptr, FALSE);
+        return 1;
+    });
+}
+OO_APP_API int oo_window_set_root(OoWindow* window, const char* root, const char* stateJson)
+{
+    return guarded(0, [&] {
+        if (!window || !root || !*root) throw std::invalid_argument("a root needs a window and a name");
+        const json state = parsed(stateJson);
+        if (!state.is_null() && !state.is_object()) throw std::invalid_argument("a root's state is a JSON object");
+        window->show(root, state);
+        return 1;
+    });
+}
+OO_APP_API void oo_window_on_command(OoWindow* window, void (*fn)(void*, const char*, const char*), void* ctx)
+{
+    if (!window) return;
+    window->onCommand = fn;
+    window->onCommandContext = ctx;
+}
+OO_APP_API void oo_window_on_change(OoWindow* window, void (*fn)(void*, const char*), void* ctx)
+{
+    if (!window) return;
+    window->onChange = fn;
+    window->onChangeContext = ctx;
+}
+OO_APP_API void oo_window_on_resize(OoWindow* window, void (*fn)(void*, float, float), void* ctx)
+{
+    if (!window) return;
+    window->onResize = fn;
+    window->onResizeContext = ctx;
+}
+OO_APP_API int oo_window_size(OoWindow* window, float* width, float* height)
+{
+    return guarded(0, [&] {
+        if (!window || !window->hwnd || !width || !height) throw std::invalid_argument("no window or nowhere to put its size");
+        const Rect a = window->area();
+        *width = a.w;
+        *height = a.h;
+        return 1;
+    });
+}
+OO_APP_API float oo_window_text_height(OoWindow* window, const char* font, float size, float width, const char* text)
+{
+    return guarded(0.f, [&] {
+        if (!window || !window->measures) throw std::invalid_argument("no window");
+        const FaceScope face(window->canvas, font);
+        return window->canvas.paragraphHeight(ooidget::render::wide(text ? text : ""), width, size);
+    });
+}
+OO_APP_API float oo_window_text_width(OoWindow* window, const char* family, float size, const char* text)
+{
+    return oo_window_text_width_weight(window, family, size, 0, text);
+}
+OO_APP_API float oo_window_text_width_weight(OoWindow* window, const char* family, float size, int weight, const char* text)
+{
+    return guarded(0.f, [&] {
+        if (!window || !window->measures) throw std::invalid_argument("no window");
+        return scriptMeasure(window->canvas, family, size, text, weight);
+    });
+}
+OO_APP_API float oo_app_text_width(OoApp* app, const char* family, float size, const char* text)
+{
+    return oo_app_text_width_weight(app, family, size, 0, text);
+}
+OO_APP_API float oo_app_text_width_weight(OoApp* app, const char* family, float size, int weight, const char* text)
+{
+    return guarded(0.f, [&] {
+        if (!app) throw std::invalid_argument("no app");
+        return scriptMeasure(app->textCanvas(), family, size, text, weight);
+    });
+}
+OO_APP_API const char* oo_app_environment(OoApp* app)
+{
+    return guarded("{}", [&] { return give(app ? app->environment.dump(-1, ' ', false, json::error_handler_t::replace) : "{}"); });
+}
+OO_APP_API void oo_app_on_environment(OoApp* app, void (*fn)(void*, const char*), void* ctx)
+{
+    if (!app) return;
+    app->onEnvironment = fn;
+    app->onEnvironmentContext = ctx;
+}
+OO_APP_API int oo_snapshot_png(OoApp* app, const char* bundleJson, const char* root, const char* stateJson, const char* themesJson, int w, int h, float scale, const char* path)
+{ return oo_snapshot_png_input(app, bundleJson, root, stateJson, themesJson, w, h, scale, "[]", path); }
+OO_APP_API int oo_snapshot_png_input(OoApp* app, const char* bundleJson, const char* root, const char* stateJson, const char* themesJson, int w, int h, float scale, const char* inputJson,
+                                     const char* path)
+{
+    return guarded(0, [&] {
+        if (!bundleJson || !root || !path) throw std::invalid_argument("a snapshot needs a bundle, a root and a path");
+        if (w <= 0 || h <= 0 || !(scale > 0)) throw std::invalid_argument("a snapshot's size and scale must be positive");
+        return snapshot(app, bundleJson, root, stateJson, themesJson, w, h, scale, inputOf(inputJson ? inputJson : "[]"), path) ? 1 : 0;
+    });
+}
+OO_APP_API const char* oo_window_selection(OoWindow* window)
+{
+    return guarded("null", [&] {
+        if (!window) throw std::invalid_argument("no window");
+        json out = window->host.selection();
+        if (out.is_object()) out["text"] = window->host.selectionText();
+        return give(out.dump(-1, ' ', false, json::error_handler_t::replace));
+    });
+}
+OO_APP_API int oo_window_select(OoWindow* window, const char* selectionJson)
+{
+    return guarded(0, [&] {
+        if (!window) throw std::invalid_argument("no window");
+        window->host.select(parsed(selectionJson));
+        if (window->hwnd) InvalidateRect(window->hwnd, nullptr, FALSE);
+        return 1;
+    });
+}
+OO_APP_API int oo_window_copy_text(OoWindow* window, const char* text)
+{
+    return guarded(0, [&] {
+        if (!window || !text) throw std::invalid_argument("a copy needs a window and its text");
+        if (!window->clipboard.set || !window->clipboard.set(text)) throw std::runtime_error("the clipboard did not take the text");
+        return 1;
+    });
+}
+}

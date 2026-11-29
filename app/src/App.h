@@ -1,0 +1,171 @@
+// The app and its windows behind ooidget_app.h.
+#pragma once
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include "Canvas.h"
+#include "Document.h"
+#include "Modules.h"
+#include "OoidgetHost.h"
+#include "Platform.h"
+#include "PostQueue.h"
+#include "RenderValues.h"
+#include <deque>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+using ooidget::Rect;
+
+namespace ooidget_app {
+void setError(const std::string& what);
+inline constexpr const wchar_t* kWindowClass = L"OoidgetAppWindow";
+// the system cursor for a part's "cursor" (the core's: "text" over selectable text and fields, "pointer", the resizes);
+// anything else, or none, the arrow
+LPCWSTR cursorFor(const std::string& name);
+// the text a window's components copy to and paste from (a selection's Copy, an editor's Ctrl+C, X, V): UTF-8
+struct TextClipboard {
+    std::function<std::string()> get;
+    std::function<bool(const std::string&)> set;   // (false: not put there)
+};
+TextClipboard platformClipboard(HWND owner);   // (the system's, for that window: Clipboard.h)
+}
+
+struct OoApp;
+
+struct OoWindow {
+    using json = nlohmann::json;
+    OoApp* app = nullptr;
+    HWND hwnd = nullptr;
+    ooidget_app::Document document;
+    ooidget_ui::Canvas canvas;
+    ooidget_ui::OoidgetHost host;
+    bool ready = false;
+    UINT timerMs = 0;
+    json seen = json::object();   // (the root's state as the app last heard it)
+    void (*onCommand)(void*, const char*, const char*) = nullptr;
+    void* onCommandContext = nullptr;
+    void (*onChange)(void*, const char*) = nullptr;
+    void* onChangeContext = nullptr;
+    void (*onResize)(void*, float, float) = nullptr;
+    void* onResizeContext = nullptr;
+    void (*onClose)(void*) = nullptr;
+    void* onCloseContext = nullptr;
+    bool measures = false;   // (its canvas measures text: a shown window's, or a headless one's text-only canvas)
+    bool sizeUntold = false;   // (resized since the app was last told: told at the next paint, once)
+    // what its host's copy and paste reach: the system's clipboard for this window once it is made; a test's own
+    ooidget_app::TextClipboard clipboard;
+    // (alive while the window is: work posted for it later - a refused copy told - holds it weakly, and does nothing
+    //  once the window is freed)
+    std::shared_ptr<int> alive = std::make_shared<int>(0);
+
+    OoWindow(OoApp* owner, ooidget_app::Document doc) : app(owner), document(std::move(doc)) {}
+    static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp);
+    Rect area() const;   // (the client, in DIPs)
+    void command(const json& cmd);
+    void afterInput(bool changed);
+    // another root of the same bundle in this window, with its state (null: its own defaults) - what the last one had
+    // laid out, focused or pressed let go of. Asked from inside the host (a command's handler, during an input or a
+    // frame), it waits until the host returns: the host is never left holding a tree it was let go of mid-call.
+    void show(const std::string& root, const json& state);
+    void merge(const json& patch);   // (members into the root's state - the waiting root's, while one waits)
+    const json& state() const;   // (the root's state - the waiting root's, while one waits)
+    void environmentChanged();   // (the app's environment changed: its host's env with it, a paint)
+    void refreshEnvironment();   // (its host's env: the app's, with windowFrame "app" while its frame is bare)
+
+private:
+    // its frame bare: on a Wayland compositor that draws none (no xdg-decoration: GNOME's) - its own buttons, its edges
+    // its own to resize; everywhere else the system draws the window's frame, title bar and buttons
+    bool bareFrame() const;
+    LRESULT message(UINT m, WPARAM wp, LPARAM lp);
+    void destroyed();   // (WM_DESTROY: the app told, then no callback reaches it again)
+    LRESULT frameMessage(UINT m, WPARAM wp, LPARAM lp);
+    void minimumSize(MINMAXINFO& limits) const;   // (WM_GETMINMAXINFO: no smaller than its root's minSize)
+    void tellSize();   // (the app told the window's size, when it changed since: once a frame)
+    void paint();
+    void keepFrames();   // (frames on a timer while something moves, slower while a caret blinks, none otherwise)
+    void reportChanges();
+    bool pointer(UINT m, LPARAM lp);
+    bool keyboard(UINT m, WPARAM wp);
+    bool input(UINT m, WPARAM wp, LPARAM lp);   // (a pointer, wheel, key or focus message handled; false: not one)
+    struct Pending {
+        std::string root;
+        json state;
+    };
+    std::optional<Pending> pending;   // (a root shown from inside the host: shown once it returns)
+    int inHost = 0;   // (calls into the host under way: an input's, a frame's)
+    bool intoHost(const std::function<bool()>& call);   // (call, into the host: a root shown meanwhile waits)
+    bool showPending();   // (the waiting root shown: true when there was one)
+    void replaceRoot(const std::string& root, const json& state);
+    bool wheel(WPARAM wp, LPARAM lp);
+};
+
+struct OoApp {
+    static OoApp* current;   // (the process's one: the canvas's assets read its UI face)
+    std::string name, uiFont;   // (uiFont: the face's bytes)
+    std::vector<std::wstring> fontFiles;
+    std::filesystem::path imageRoot;
+    nlohmann::json environment;   // (the system's, with the app's overrides: each host's env)
+    std::vector<OoWindow*> windows;   // (shown, the UI thread's; postsLock guards it against post)
+    void (*onEnvironment)(void*, const char*) = nullptr;   // (the environment changed: told it, as JSON)
+    void* onEnvironmentContext = nullptr;
+
+    OoApp(std::string appName, std::string font);
+    void addOverrides(const nlohmann::json& patch);   // (oo_app_set_environment's members, over the system's from now on)
+    // the system's settings changed (SettingsWatch's patch, on the UI thread): the environment again, and when that
+    // changed it, every window's with it and redrawn, and the app told
+    void systemChanged(const nlohmann::json& patch);
+    void prepare(ooidget_ui::Canvas& canvas) const;   // (the app's faces on a new canvas)
+    void addFontFile(std::wstring path);
+    void addFontFace(const std::string& family, const std::string& path);
+    ooidget_ui::Canvas& textCanvas();   // (text measured with the app's faces, no window: made on first use and after a face is added)
+    void opened(OoWindow* window);
+    void closed(OoWindow* window);
+    // a destroyed window (WM_NCDESTROY), freed by sweep: not at once, as code still on the stack (a click that closed
+    // it) may touch it after DestroyWindow returns
+    void bury(OoWindow* window);
+    void sweep();   // (where no window's procedure is running: the run loop between messages, the app's end)
+    bool post(std::function<void()> work);   // (any thread)
+    void useModules(std::shared_ptr<ooidget_app::Modules> read);   // (oo_app_add_modules)
+    std::shared_ptr<ooidget_app::Modules> modules();   // (any thread; null: none added)
+    void runPosted();
+
+private:
+    std::mutex modulesLock;   // (guards scripted against calls from other threads)
+    std::shared_ptr<ooidget_app::Modules> scripted;
+    std::mutex postsLock;   // (guards windows against post)
+    ooidget_app::PostQueue posted;
+    std::vector<std::pair<std::wstring, std::string>> fontAliases;
+    std::vector<std::unique_ptr<OoWindow>> graveyard;
+    std::unique_ptr<ooidget_ui::Canvas> measuring;
+    nlohmann::json system, overrides = nlohmann::json::object();
+    // (the last member: stopped first as the app goes, before the queue and windows its changes are posted to)
+    std::unique_ptr<ooidget_app::SettingsWatch> watch;
+};
+
+namespace ooidget_app {
+// a face (a CSS font list, UTF-8) set on a canvas for a scope, put back however the scope ends, so a throw from the
+// canvas cannot leave the next measure in this face; null or "" leaves the canvas's face as it is
+struct FaceScope {
+    ooidget_ui::Canvas& canvas;
+    const bool set;
+    FaceScope(ooidget_ui::Canvas& c, const char* face) : canvas(c), set(face && *face)
+    {
+        if (set) canvas.face(ooidget::render::wide(face));
+    }
+    ~FaceScope()
+    {
+        if (set) canvas.face({});
+    }
+    FaceScope(const FaceScope&) = delete;
+    FaceScope& operator=(const FaceScope&) = delete;
+};
+
+// a component script's measure(text, size, family, weight) on canvas c, as ooidget-core's Core gives it to scripts
+// (Core.cpp, the Script's measure, over OoidgetHost's CanvasMeasure): the family and weight set (0: the regular), each
+// character's advance summed in order, both put back
+float scriptMeasure(ooidget_ui::Canvas& c, const char* family, float size, const char* text, int weight = 0);
+}

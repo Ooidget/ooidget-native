@@ -1,0 +1,518 @@
+// ooidget_app.h: an app's windows of Ooidget components. Each window is a Win32 window - Windows' own, or ooidget-native's
+// stand-in for it on macOS and Linux - drawn by an OoidgetHost on a Canvas.
+#define OOIDGET_APP_BUILD
+#include "ooidget_app.h"
+#include "App.h"
+#include "Clipboard.h"
+#include "Kit.h"
+#include "Platform.h"
+#include "RenderValues.h"
+#include <windowsx.h>
+#include <algorithm>
+#if defined(__linux__)
+#include "win32ui_wayland.h"   // (whether the compositor draws the window's frame)
+#endif
+
+namespace ooidget_app {
+namespace {
+constexpr UINT kPosted = WM_APP + 1;   // (oo_app_post's work waiting: run it)
+constexpr UINT_PTR kFrameTimer = 1;   // (a motion running, or a caret blinking: frames on a timer)
+constexpr UINT kFrameMs = 16, kBlinkMs = 500;
+
+float scaleOf(HWND w) { return GetDpiForWindow(w) / 96.f; }
+OoWindow* windowOf(HWND w) { return reinterpret_cast<OoWindow*>(GetWindowLongPtrW(w, GWLP_USERDATA)); }
+POINT pointAt(HWND w, LPARAM lp, bool screen)
+{
+    POINT p{ GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
+    if (screen) ScreenToClient(w, &p);
+    return p;
+}
+bool shift() { return GetKeyState(VK_SHIFT) < 0; }
+bool control() { return GetKeyState(VK_CONTROL) < 0; }
+bool alt() { return GetKeyState(VK_MENU) < 0; }
+}
+
+LPCWSTR cursorFor(const std::string& name)
+{
+    if (name == "pointer") return IDC_HAND;
+    if (name == "text") return IDC_IBEAM;
+    if (name == "grab" || name == "grabbing" || name == "move") return IDC_SIZEALL;
+    if (name == "ew-resize" || name == "col-resize") return IDC_SIZEWE;
+    if (name == "ns-resize" || name == "row-resize") return IDC_SIZENS;
+    return IDC_ARROW;
+}
+
+TextClipboard platformClipboard(HWND owner)
+{
+    return { [owner] { return ooidget_ui::clipboard::text(owner); }, [owner](const std::string& text) { return ooidget_ui::clipboard::setText(owner, text); } };
+}
+}
+
+using namespace ooidget_app;
+
+// --- a window's frame and input --------------------------------------------------------------------------------------
+
+Rect OoWindow::area() const
+{
+    RECT rc;
+    GetClientRect(hwnd, &rc);
+    const float s = scaleOf(hwnd);
+    return { 0, 0, rc.right / s, rc.bottom / s };
+}
+
+bool OoWindow::bareFrame() const
+{
+#if defined(__linux__)
+    return ready && !win32ui::windowState(hwnd).compositorFrame;
+#else
+    return false;
+#endif
+}
+
+void OoWindow::refreshEnvironment()
+{
+    json env = app->environment;
+    if (bareFrame()) env["windowFrame"] = "app";
+    if (env != host.hostEnv) host.hostEnv = std::move(env);
+}
+
+void OoWindow::environmentChanged()
+{
+    refreshEnvironment();
+    if (hwnd) InvalidateRect(hwnd, nullptr, FALSE);
+}
+
+void OoWindow::show(const std::string& root, const json& state)
+{
+    if (!document.bundle->widget(root)) throw std::invalid_argument("the bundle has no component " + root);
+    const json given = state.is_object() ? state : json::object();
+    if (inHost) {
+        pending = Pending{ root, given };
+        return;
+    }
+    replaceRoot(root, given);
+    afterInput(true);
+}
+
+void OoWindow::replaceRoot(const std::string& root, const json& state)
+{
+    document.root = root;
+    host.focusOut();
+    host.forget();
+    host.state = state;
+    seen = host.state;   // (the app's own: not told back to it)
+}
+
+bool OoWindow::showPending()
+{
+    if (!pending) return false;
+    const Pending next = std::move(*pending);
+    pending.reset();
+    replaceRoot(next.root, next.state);
+    return true;
+}
+
+void OoWindow::merge(const json& patch)
+{
+    json& into = pending ? pending->state : host.state;
+    for (const auto& [key, value] : patch.items()) into[key] = value;
+    if (!pending)
+        for (const auto& [key, value] : patch.items()) seen[key] = value;   // (the app's own: not told back to it)
+}
+
+const json& OoWindow::state() const { return pending ? pending->state : host.state; }
+
+bool OoWindow::intoHost(const std::function<bool()>& call)
+{
+    ++inHost;
+    struct Out {
+        int& depth;
+        ~Out() { --depth; }
+    } out{ inHost };
+    return call();
+}
+
+// A drag resizes the window many times a frame (a Wayland compositor's configures, Windows' sizing loop): the app hears
+// the size once a frame, the latest, just before the frame that shows it - so a reader paginates once for it, not once
+// a size passing by, and the frame never shows a state laid out for another size. (Before BeginPaint: the state the
+// app pushes back invalidates the window, and that is this paint's, not another frame's.)
+void OoWindow::tellSize()
+{
+    if (!sizeUntold) return;
+    sizeUntold = false;
+    if (!onResize) return;
+    const Rect a = area();
+    onResize(onResizeContext, a.w, a.h);
+}
+
+void OoWindow::paint()
+{
+    tellSize();
+    if (!hwnd) return;   // (the app closed the window as it heard the size)
+    PAINTSTRUCT ps;
+    BeginPaint(hwnd, &ps);
+    refreshEnvironment();   // (the compositor may settle on its frame, or none, after the window was made)
+    if (ready && canvas.begin()) {
+        intoHost([&] {
+            host.draw(canvas, document.widget(), area(), document.resolver());
+            return true;
+        });
+        canvas.end();
+    }
+    EndPaint(hwnd, &ps);
+    if (showPending()) InvalidateRect(hwnd, nullptr, FALSE);
+    keepFrames();   // (a frame may start a motion with no input - a resize, a root shown: its frames must follow)
+}
+
+// after an input: redrawn when it changed, the app told what the UI wrote, frames kept coming while something moves
+void OoWindow::afterInput(bool changed)
+{
+    if (!hwnd) return;   // (the input closed the window: nothing to draw or tell)
+    changed |= showPending();   // (a root its command showed: now the host has returned - before its writes are told)
+    if (changed) InvalidateRect(hwnd, nullptr, FALSE);
+    reportChanges();
+    keepFrames();
+}
+
+void OoWindow::keepFrames()
+{
+    if (!hwnd) return;
+    const UINT every = host.animating() ? kFrameMs : host.editing() ? kBlinkMs : 0;
+    if (every == timerMs) return;
+    if (every) SetTimer(hwnd, kFrameTimer, every, nullptr);
+    else KillTimer(hwnd, kFrameTimer);
+    timerMs = every;
+}
+
+// the root's members that differ from what the app last saw: told as one patch
+void OoWindow::reportChanges()
+{
+    if (!onChange || !host.state.is_object()) return;
+    json patch = json::object();
+    for (const auto& [key, value] : host.state.items()) {
+        if (key == "#children") continue;
+        const auto was = seen.find(key);
+        if (was == seen.end() || *was != value) patch[key] = value;
+    }
+    seen = host.state;
+    if (!patch.empty()) onChange(onChangeContext, patch.dump(-1, ' ', false, json::error_handler_t::replace).c_str());
+}
+
+void OoWindow::command(const json& cmd)
+{
+    if (ooidget_ui::kit::apply(hwnd, cmd)) return;
+    if (!onCommand) return;
+    const std::string method = cmd.value("method", std::string());
+    const json params = cmd.value("params", json::object());
+    onCommand(onCommandContext, method.c_str(), params.dump(-1, ' ', false, json::error_handler_t::replace).c_str());
+}
+
+bool OoWindow::pointer(UINT m, LPARAM lp)
+{
+    const POINT p = pointAt(hwnd, lp, m == WM_MOUSEWHEEL);
+    const float s = scaleOf(hwnd), x = p.x / s, y = p.y / s;
+    switch (m) {
+    case WM_MOUSEMOVE: {
+        TRACKMOUSEEVENT t{ sizeof t, TME_LEAVE, hwnd, 0 };
+        TrackMouseEvent(&t);
+        return host.mouseMove(x, y);
+    }
+    case WM_LBUTTONDOWN: SetCapture(hwnd); return host.mouseDown(x, y);
+    case WM_LBUTTONUP: ReleaseCapture(); return host.mouseUp(x, y);
+    case WM_RBUTTONUP: return host.contextMenu(x, y);
+    case WM_MOUSELEAVE: return host.mouseMove(-1e6f, -1e6f);
+    default: return false;
+    }
+}
+
+bool OoWindow::keyboard(UINT m, WPARAM wp)
+{
+    switch (m) {
+    case WM_KEYDOWN:
+    case WM_SYSKEYDOWN: return host.key((int)wp, shift(), control(), alt());
+    case WM_KEYUP:
+    case WM_SYSKEYUP: return host.keyUp((int)wp, shift(), control(), alt());
+    case WM_CHAR:   // (typed text: a control character is the key's, already given as WM_KEYDOWN - Return, Tab, Backspace)
+        return wp >= 0x20 && wp != 0x7f && host.character((wchar_t)wp);
+    default: return false;
+    }
+}
+
+LRESULT OoWindow::frameMessage(UINT m, WPARAM wp, LPARAM lp)
+{
+    switch (m) {
+    case WM_NCHITTEST: {   // (the frame the system's - WM_NCCALCSIZE left to it: its edges and title bar; a "drag" region moves it too)
+        const POINT p = pointAt(hwnd, lp, true);
+        const float s = scaleOf(hwnd), x = p.x / s, y = p.y / s;
+        if (bareFrame()) {
+            const Rect a = area();
+            return ooidget_ui::kit::hitTest(host, x, y, a.w, a.h, IsZoomed(hwnd));
+        }
+        const LRESULT hit = DefWindowProcW(hwnd, m, wp, lp);
+        return hit == HTCLIENT && host.regionAt(x, y) == "drag" ? HTCAPTION : hit;
+    }
+#if defined(_WIN32)
+    case WM_NCRBUTTONDOWN:
+    case WM_NCRBUTTONUP: {   // (a right click on a "drag" region inside the window: not the system's window menu - that is its title bar's)
+        POINT p{ GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
+        RECT client;
+        GetClientRect(hwnd, &client);
+        ScreenToClient(hwnd, &p);
+        if (wp == HTCAPTION && !bareFrame() && PtInRect(&client, p)) return 0;
+        return DefWindowProcW(hwnd, m, wp, lp);
+    }
+    case WM_DPICHANGED: {   // (moved to a display of another scale: the size Windows suggests keeps its DIPs; the stand-ins keep them themselves)
+        const RECT* r = reinterpret_cast<const RECT*>(lp);
+        SetWindowPos(hwnd, nullptr, r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOZORDER | SWP_NOACTIVATE);
+        return 0;
+    }
+#endif
+    case WM_SIZE:   // (the app told at the next paint, the drawing or not: see tellSize)
+        if (ready) canvas.resize(LOWORD(lp), HIWORD(lp));
+        sizeUntold = true;
+        InvalidateRect(hwnd, nullptr, FALSE);
+        return 0;
+    case WM_SETCURSOR:
+        if (LOWORD(lp) != HTCLIENT) return DefWindowProcW(hwnd, m, wp, lp);
+        SetCursor(LoadCursorW(nullptr, cursorFor(host.cursor())));
+        return TRUE;
+    default: return DefWindowProcW(hwnd, m, wp, lp);
+    }
+}
+
+bool OoWindow::wheel(WPARAM wp, LPARAM lp)
+{
+    const POINT p = pointAt(hwnd, lp, true);
+    const float s = scaleOf(hwnd);
+    return host.wheel(p.x / s, p.y / s, GET_WHEEL_DELTA_WPARAM(wp) / (float)WHEEL_DELTA);
+}
+
+bool OoWindow::input(UINT m, WPARAM wp, LPARAM lp)
+{
+    switch (m) {
+    case WM_MOUSEWHEEL: afterInput(intoHost([&] { return wheel(wp, lp); })); return true;
+    case WM_MOUSEMOVE:
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONUP:
+    case WM_RBUTTONUP:
+    case WM_MOUSELEAVE: afterInput(intoHost([&] { return pointer(m, lp); })); return true;
+    case WM_KEYDOWN:
+    case WM_SYSKEYDOWN:
+    case WM_KEYUP:
+    case WM_SYSKEYUP:
+    case WM_CHAR: afterInput(intoHost([&] { return keyboard(m, wp); })); return true;
+    case WM_KILLFOCUS:
+        intoHost([&] {
+            host.focusOut();
+            return true;
+        });
+        afterInput(true);
+        return true;
+    default: return false;
+    }
+}
+
+// The window held to the size its root can be laid out at (its minSize): smaller, the core shrinks the whole root to
+// fit, chrome and all, in a letterboxed window. Windows asks again as the window is resized; the Wayland and macOS
+// stand-ins ask once, as it is made, so the first root's minimum holds for them.
+void OoWindow::minimumSize(MINMAXINFO& limits) const
+{
+    const json& least = document.widget().value("minSize", json::array());
+    if (least.size() != 2) return;
+    const ooidget_app::ClientPixels client = ooidget_app::clientPixels(least[0].get<int>(), least[1].get<int>(), GetDpiForWindow(hwnd));
+    RECT r{ 0, 0, client.w, client.h };
+#if defined(_WIN32)
+    AdjustWindowRectExForDpi(&r, (DWORD)GetWindowLongPtrW(hwnd, GWL_STYLE), FALSE, 0, GetDpiForWindow(hwnd));
+#endif
+    limits.ptMinTrackSize = { r.right - r.left, r.bottom - r.top };
+}
+
+LRESULT OoWindow::message(UINT m, WPARAM wp, LPARAM lp)
+{
+    switch (m) {
+    case WM_GETMINMAXINFO: minimumSize(*reinterpret_cast<MINMAXINFO*>(lp)); return 0;
+    case WM_PAINT: paint(); return 0;
+    case WM_TIMER: afterInput(true); return 0;
+    case kPosted: app->runPosted(); return 0;
+    case WM_DESTROY: destroyed(); return 0;
+    default: return input(m, wp, lp) ? 0 : frameMessage(m, wp, lp);
+    }
+}
+
+void OoWindow::destroyed()
+{
+    if (timerMs) KillTimer(hwnd, kFrameTimer);
+    timerMs = 0;
+    app->closed(this);
+    const auto close = onClose;
+    void* const context = onCloseContext;
+    // (the app lets go of its side now: nothing it gave may be called after this)
+    onCommand = nullptr;
+    onChange = nullptr;
+    onResize = nullptr;
+    onClose = nullptr;
+    if (close) close(context);
+}
+
+LRESULT CALLBACK OoWindow::proc(HWND w, UINT m, WPARAM wp, LPARAM lp)
+{
+    if (m == WM_NCCREATE) {
+        auto* window = static_cast<OoWindow*>(reinterpret_cast<CREATESTRUCTW*>(lp)->lpCreateParams);
+        window->hwnd = w;
+        SetWindowLongPtrW(w, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(window));
+    }
+    OoWindow* window = windowOf(w);
+    try {
+        if (m == WM_NCDESTROY) {   // (its last message: no other reaches it, and it is freed at the next sweep)
+            SetWindowLongPtrW(w, GWLP_USERDATA, 0);
+            if (window) window->app->bury(window);
+            return DefWindowProcW(w, m, wp, lp);
+        }
+        return window ? window->message(m, wp, lp) : DefWindowProcW(w, m, wp, lp);
+    } catch (const std::exception& e) {   // (nothing thrown while handling a message may cross into the window system)
+        setError(e.what());
+        return 0;
+    }
+}
+
+// --- the app ---------------------------------------------------------------------------------------------------------
+
+OoApp* OoApp::current = nullptr;
+
+OoApp::OoApp(std::string appName, std::string font) : name(std::move(appName)), uiFont(std::move(font))
+{
+    WNDCLASSW wc{};
+    wc.lpfnWndProc = OoWindow::proc;
+    wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    wc.lpszClassName = kWindowClass;
+    RegisterClassW(&wc);
+    system = environment = systemEnvironment();
+    current = this;
+    // (a change of the desktop's settings, on the watch's thread: brought to the UI thread - none while no window is open,
+    //  as post has nowhere to wake then)
+    watch = std::make_unique<SettingsWatch>([this](const json& patch) { post([this, patch] { systemChanged(patch); }); });
+}
+
+void OoApp::addOverrides(const json& patch)
+{
+    overrides.merge_patch(patch);
+    environment.merge_patch(patch);
+}
+
+void OoApp::systemChanged(const json& patch)
+{
+    system.merge_patch(patch);
+    json env = system;
+    env.merge_patch(overrides);
+    if (env == environment) return;
+    environment = std::move(env);
+    for (OoWindow* window : windows) window->environmentChanged();
+    if (onEnvironment) onEnvironment(onEnvironmentContext, environment.dump(-1, ' ', false, json::error_handler_t::replace).c_str());
+}
+
+void OoApp::opened(OoWindow* window)
+{
+    std::lock_guard lock(postsLock);
+    windows.push_back(window);
+}
+
+void OoApp::closed(OoWindow* window)
+{
+    bool last;
+    {
+        std::lock_guard lock(postsLock);
+        const auto at = std::find(windows.begin(), windows.end(), window);
+        const bool was = at != windows.end();   // (one that failed while being made never was)
+        const bool woke = was && at == windows.begin();   // (post wakes the first window: its wake-up goes with it)
+        if (was) windows.erase(at);
+        last = was && windows.empty();
+        // (work still waiting: woken through the next window, so its message is not lost with this one; with none
+        //  left, oo_app_free runs it)
+        if (woke && !last && posted.size()) PostMessageW(windows.front()->hwnd, kPosted, 0, 0);
+    }
+    window->hwnd = nullptr;
+    if (last) PostQuitMessage(0);
+}
+
+void OoApp::bury(OoWindow* window) { graveyard.emplace_back(window); }
+
+void OoApp::sweep() { graveyard.clear(); }
+
+void OoApp::useModules(std::shared_ptr<ooidget_app::Modules> read)
+{
+    const std::lock_guard<std::mutex> hold(modulesLock);
+    scripted = std::move(read);
+}
+
+std::shared_ptr<ooidget_app::Modules> OoApp::modules()
+{
+    const std::lock_guard<std::mutex> hold(modulesLock);
+    return scripted;
+}
+
+bool OoApp::post(std::function<void()> work)
+{
+    std::lock_guard lock(postsLock);
+    if (windows.empty()) return false;
+    const HWND to = windows.front()->hwnd;
+    return posted.post(std::move(work), [to] { return PostMessageW(to, kPosted, 0, 0) != FALSE; });
+}
+
+void OoApp::runPosted()
+{
+    for (auto& work : posted.take()) work();
+}
+
+namespace {
+void loadFontAlias(ooidget_ui::Canvas& canvas, const std::wstring& family, const std::string& path)
+{
+    if (!canvas.addFontFile(ooidget::render::wide(path), family)) throw std::runtime_error("cannot load font file: " + path);
+}
+}
+
+void OoApp::prepare(ooidget_ui::Canvas& canvas) const
+{
+    for (const auto& file : fontFiles) canvas.addFontFile(file);
+    for (const auto& [family, path] : fontAliases) loadFontAlias(canvas, family, path);
+}
+
+void OoApp::addFontFile(std::wstring path)
+{
+    if (std::find(fontFiles.begin(), fontFiles.end(), path) != fontFiles.end()) return;
+    fontFiles.push_back(std::move(path));
+    measuring.reset();   // (made again with the new face when next asked)
+}
+
+void OoApp::addFontFace(const std::string& family, const std::string& path)
+{
+    auto name = ooidget::render::wide(family);
+    loadFontAlias(textCanvas(), name, path);
+    fontAliases.emplace_back(std::move(name), path);
+}
+
+ooidget_ui::Canvas& OoApp::textCanvas()
+{
+    if (!measuring) {
+        auto canvas = std::make_unique<ooidget_ui::Canvas>();
+        prepare(*canvas);   // (the faces first, as a snapshot's canvas has them)
+        if (!canvas->initialiseText()) throw std::runtime_error("no canvas to measure text on");
+        measuring = std::move(canvas);
+    }
+    return *measuring;
+}
+
+float ooidget_app::scriptMeasure(ooidget_ui::Canvas& c, const char* family, float size, const char* text, int weight)
+{
+    const FaceScope scope(c, family);
+    // (the weight as CanvasMeasure's style sets a run's - put back however this ends)
+    struct WeightScope {
+        ooidget_ui::Canvas& canvas;
+        ~WeightScope() { canvas.weight(0); }
+    } weighted{ c };
+    c.weight(weight);
+    // (the core's own steps: render::wide gives UTF-16 units on every platform - wchar_t 16 or 32 bits wide - so a
+    //  character outside the BMP is measured as its two surrogates everywhere, exactly as the component's script is)
+    float width = 0;
+    for (const wchar_t ch : ooidget::render::wide(text ? text : "")) width += c.ink(std::wstring_view(&ch, 1), size, false).advance;
+    return width;
+}
