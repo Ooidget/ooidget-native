@@ -347,9 +347,11 @@ float Canvas::opticalShift(float size, bool bold)
 Canvas::Ink Canvas::ink(std::wstring_view s, float size, bool bold)
 {
     Ink out;
-    if (s.size() == 1 && !familyOverride.empty() && stretchOverride == 0 && axesOverride.empty()) {   // (a face from a font file: its outlines' numbers, the page's too - GlyphInk.h)
-        const int weight = fontWeight(bold);
-        const FontAlias* alias = selectedAlias(weight);
+    // (a face from a font file: its outlines' numbers, the page's too - GlyphInk.h. The program's files are named by family
+    // and weight alone: an italic of theirs is measured as drawn)
+    const int weight = fontWeight(bold);
+    const FontAlias* alias = familyOverride.empty() ? nullptr : selectedAlias(weight);
+    if (s.size() == 1 && !familyOverride.empty() && stretchOverride == 0 && axesOverride.empty() && (alias || !italicOverride)) {
         const auto& files = alias ? *alias->outlines : ooidget::FontOutlines::files();
         const auto family = alias ? std::string() : utf8Name(familyOverride);
         if (const auto i = files.ink(family, (char32_t)s[0], size, weight)) return { i->left, i->right, i->advance };
@@ -467,8 +469,9 @@ const Canvas::FontAlias* Canvas::fontAlias(const std::wstring& name, int weight)
     const auto it = fontAliases.find(name);
     if (it == fontAliases.end()) return nullptr;
     const auto rank = [&](const FontAlias& face) {
-        // An exact static face takes precedence over a variable range covering the same weight.
-        return std::tuple(face.style != DWRITE_FONT_STYLE_NORMAL, std::abs((int64_t)weight - face.nearestWeight(weight)), face.maxWeight - face.minWeight);
+        // The slant asked first (upright faces unless italic); an exact static face then takes precedence over a variable range
+        // covering the same weight.
+        return std::tuple((face.style != DWRITE_FONT_STYLE_NORMAL) != italicOverride, std::abs((int64_t)weight - face.nearestWeight(weight)), face.maxWeight - face.minWeight);
     };
     const auto& faces = it->second;
     return &*std::min_element(faces.begin(), faces.end(), [&](const FontAlias& a, const FontAlias& b) { return rank(a) < rank(b); });
@@ -1906,7 +1909,7 @@ IDWriteTextFormat* Canvas::format(float size, bool bold, bool centred)
 {
     followInstalledFonts();
     if (IDWriteTextFormat* made = madeFormat(size, bold, centred)) return made;
-    TextStyle style{ size, bold, centred, {}, {}, weightOverride, familyOverride, stretchOverride, axesOverride };
+    TextStyle style{ size, bold, centred, {}, {}, weightOverride, familyOverride, stretchOverride, axesOverride, italicOverride };
     const std::wstring pick = firstFace(familyOverride);   // (a list - CSS font-family: its first face built in or installed)
     const int requested = fontWeight(bold);
     const FontAlias* alias = fontAlias(pick, requested);
@@ -1916,9 +1919,9 @@ IDWriteTextFormat* Canvas::format(float size, bool bold, bool centred)
     IDWriteFontCollection* from = alias ? alias->collection.Get() : formatCollection(pick, family);
     // Skia drawing can apply alias axis overrides (except on macOS); DirectWrite and Linux shim layout do not guarantee them.
 #ifdef _WIN32
-    if (!alias && axisFormat(style, pick, family, from, w)) return keepFormat(std::move(style));
+    if (!alias && !italicOverride && axisFormat(style, pick, family, from, w)) return keepFormat(std::move(style));
 #endif
-    const auto slant = alias ? alias->style : DWRITE_FONT_STYLE_NORMAL;
+    const auto slant = alias ? alias->style : italicOverride ? DWRITE_FONT_STYLE_ITALIC : DWRITE_FONT_STYLE_NORMAL;
     if (FAILED(fonts->CreateTextFormat(family.c_str(), from, w, slant, stretchOverride > 0 ? (DWRITE_FONT_STRETCH)stretchOverride : DWRITE_FONT_STRETCH_NORMAL, size, L"en-us",
                                        style.format.GetAddressOf())))
         return nullptr;
@@ -1932,7 +1935,7 @@ IDWriteTextFormat* Canvas::madeFormat(float size, bool bold, bool centred) const
 {
     for (auto& style : styles)
         if (style.size == size && style.bold == bold && style.centred == centred && style.weight == weightOverride && style.family == familyOverride && style.stretch == stretchOverride &&
-            style.axes == axesOverride)
+            style.axes == axesOverride && style.italic == italicOverride)
             return style.format.Get();
     return nullptr;
 }

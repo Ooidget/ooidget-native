@@ -845,7 +845,7 @@ void OoidgetHost::paintShape(Canvas& c, const std::string& path, const ooidget::
     s.drawEffects();
 }
 
-// a text's face set on the canvas (on) or put back (off): font or fontFile, weight, stretch, variable axes
+// a text's face set on the canvas (on) or put back (off): font or fontFile, weight, italic, stretch, variable axes
 void OoidgetHost::textStyle(Canvas& c, const json& l, bool on)
 {
     if (!on) {
@@ -853,6 +853,7 @@ void OoidgetHost::textStyle(Canvas& c, const json& l, bool on)
         c.weight(0);
         c.stretch(0);
         c.fontAxes({});
+        c.italic(false);
         return;
     }
     if (l.contains("fontFile")) {
@@ -865,6 +866,7 @@ void OoidgetHost::textStyle(Canvas& c, const json& l, bool on)
     static const std::map<std::string, int> stretches{ { "ultra-condensed", 1 }, { "extra-condensed", 2 }, { "condensed", 3 },      { "semi-condensed", 4 }, { "normal", 5 },
                                                        { "semi-expanded", 6 },   { "expanded", 7 },        { "extra-expanded", 8 }, { "ultra-expanded", 9 } };
     c.weight(l.value("weight", 0));
+    c.italic(l.contains("italic") && l["italic"] == true);
     c.stretch(st.is_number() ? st.get<int>() : st.is_string() && stretches.count(st.get<std::string>()) ? stretches.at(st.get<std::string>()) : 0);
     std::vector<std::pair<std::string, float>> axes;   // (CSS font-variation-settings: {"wght": 200, "wdth": 40})
     const json axesJ = l.value("axes", json::object());
@@ -1519,7 +1521,7 @@ uint64_t glyphsVersion(const ooidget::RunsOp& r, float opacity)
     // (of a style only its face, what textStyle reads: its box moves with the paragraph, its text and colour are the glyphs')
     uint64_t h = hashFloat(opacity);
     for (const json& style : r.styles)
-        for (const char* member : { "font", "fontFile", "weight", "stretch", "axes" }) h = hashMix(h, style.contains(member) ? hashJson(style[member]) : 0);
+        for (const char* member : { "font", "fontFile", "weight", "italic", "stretch", "axes" }) h = hashMix(h, style.contains(member) ? hashJson(style[member]) : 0);
     for (const auto& g : r.glyphs) {
         h = hashMix(hashMix(hashMix(h, (uint64_t)g.ch), g.ink), (uint64_t)g.bold << 32 | g.run);
         // (to a 64th of a unit: moved, the same places differ in a float's last bits)

@@ -1248,12 +1248,14 @@ static FT_Library library()   // (under fontLock)
     return lib;
 }
 typedef std::shared_ptr<const std::vector<BYTE>> Bytes;
-// a face in a font file: the file's bytes (held while a font of it is), its index there, its family and weight
+// a face in a font file: the file's bytes (held while a font of it is), its index there, its family, weight and whether it
+// is italic
 struct Face {
     Bytes bytes;
     int index = 0;
     std::wstring family;
     int weight = 400;
+    bool italic = false;
 };
 static std::optional<std::pair<FT_Var_Axis, FT_UInt>> weightAxis(FT_Face ft)   // (a variable face's: the axis and its index; under fontLock)
 {
@@ -1278,6 +1280,7 @@ static std::vector<Face> facesIn(const Bytes& bytes)
         Face f{ bytes, (int)i, wide(ft->family_name ? ft->family_name : "") };
         if (auto* os2 = (TT_OS2*)FT_Get_Sfnt_Table(ft, FT_SFNT_OS2)) f.weight = os2->usWeightClass;
         if (auto axis = weightAxis(ft)) f.weight = (int)std::lround(axis->first.def / 65536.0);
+        f.italic = (ft->style_flags & FT_STYLE_FLAG_ITALIC) != 0;
         FT_Done_Face(ft);
         out.push_back(std::move(f));
     }
@@ -1437,13 +1440,13 @@ static bool hasChar(FcPattern* font, uint32_t ch)
     FcCharSet* has = nullptr;
     return FcPatternGetCharSet(font, FC_CHARSET, 0, &has) == FcResultMatch && FcCharSetHasChar(has, ch);
 }
-// a family at a weight as fontconfig is asked for it (under fontLock)
-static FcPattern* wanted(FcConfig* config, const std::wstring& family, int weight)
+// a family at a weight, upright or italic, as fontconfig is asked for it (under fontLock)
+static FcPattern* wanted(FcConfig* config, const std::wstring& family, int weight, bool italic = false)
 {
     FcPattern* want = FcPatternCreate();
     FcPatternAddString(want, FC_FAMILY, (const FcChar8*)utf8(family).c_str());
     FcPatternAddInteger(want, FC_WEIGHT, FcWeightFromOpenType(weight));
-    FcPatternAddInteger(want, FC_SLANT, FC_SLANT_ROMAN);
+    FcPatternAddInteger(want, FC_SLANT, italic ? FC_SLANT_ITALIC : FC_SLANT_ROMAN);
     FcPatternAddBool(want, FC_SCALABLE, FcTrue);
     FcConfigSubstitute(config, want, FcMatchPattern);
     FcDefaultSubstitute(want);
@@ -1470,15 +1473,15 @@ static std::optional<Face> coveringFace(const std::wstring& family, int weight, 
         if (hasChar(set->fonts[i], ch)) out = faceOf(set->fonts[i], weight);
     return found[{ family, weight, ch }] = out;
 }
-// An installed face, as fontconfig matches it: the family's nearest this weight (exact: that family's alone, else what
+// An installed face, as fontconfig matches it: the family's nearest this weight and slant (exact: that family's alone, else what
 // it falls back to), or - for a character, `ch` - the face it falls back to for it (coveringFace); none when none has it.
 // The installed fonts as they are now: checked for a change first (refreshFonts)
-static std::optional<Face> systemFace(const std::wstring& family, int weight, bool exact, uint32_t ch = 0)
+static std::optional<Face> systemFace(const std::wstring& family, int weight, bool exact, uint32_t ch = 0, bool italic = false)
 {
     std::lock_guard lock(fontLock());
     refreshFonts();
     if (ch) return coveringFace(family, weight, ch);
-    FcPattern* want = wanted(fontConfig(), family, weight);
+    FcPattern* want = wanted(fontConfig(), family, weight, italic);
     FcResult result;
     std::optional<Face> out;
     if (FcPattern* got = FcFontMatch(fontConfig(), want, &result)) {
@@ -1593,20 +1596,21 @@ static Font* fontOf(const Face& from, float size, int weight)
     if (!variations.empty() && hb_variation_from_string(variations.c_str(), -1, &v)) hb_font_set_variations(f->hb, &v, 1);
     return f;
 }
-static Font* fontFor(const std::wstring& family, IDWriteFontCollection* from, int weight, float size)
+static Font* fontFor(const std::wstring& family, IDWriteFontCollection* from, int weight, float size, bool italic)
 {
     if (from && from->system) from = nullptr;   // (the system's: fontconfig's lookup below)
-    if (from) {   // a built-in face: by its family, the weight on its axis (a variable face) or the nearest of its faces
+    if (from) {   // a built-in face: by its family and slant, the weight on its axis (a variable face) or the nearest of its faces
         const Face* best = nullptr;
+        const auto apart = [&](const Face& f) { return std::pair(f.italic != italic, std::abs(f.weight - weight)); };
         for (size_t i = 0; i < from->faces.size(); ++i) {
             auto* face = (const Face*)from->faces[i];
-            if (sameName(from->families[i], family) && (!best || std::abs(face->weight - weight) < std::abs(best->weight - weight))) best = face;
+            if (sameName(from->families[i], family) && (!best || apart(*face) < apart(*best))) best = face;
         }
         if (best) return fontOf(*best, size, weight);
     }
     if (!family.empty() && !sameName(family, L"Segoe UI"))   // a system face by name (a code font)
-        if (auto face = systemFace(family, weight, true)) return fontOf(*face, size, weight);
-    if (auto face = systemFace(L"sans-serif", weight, false)) return fontOf(*face, size, weight);   // the UI's own: the system's sans serif (Segoe UI's place)
+        if (auto face = systemFace(family, weight, true, 0, italic)) return fontOf(*face, size, weight);
+    if (auto face = systemFace(L"sans-serif", weight, false, 0, italic)) return fontOf(*face, size, weight);   // the UI's own: the system's sans serif (Segoe UI's place)
     return nullptr;
 }
 // the font this one falls back to for a character it has not (the system's face for it, at its size and weight), or null
@@ -2137,14 +2141,14 @@ HRESULT IDWriteFontCollection::FindFamilyName(const wchar_t* name, UINT32* index
     return S_OK;
 }
 IDWriteTextFormat::~IDWriteTextFormat() { release((Font*)font); }
-HRESULT IDWriteFactory::CreateTextFormat(const wchar_t* family, IDWriteFontCollection* from, DWRITE_FONT_WEIGHT w, DWRITE_FONT_STYLE, DWRITE_FONT_STRETCH, float size, const wchar_t*,
+HRESULT IDWriteFactory::CreateTextFormat(const wchar_t* family, IDWriteFontCollection* from, DWRITE_FONT_WEIGHT w, DWRITE_FONT_STYLE style, DWRITE_FONT_STRETCH, float size, const wchar_t*,
                                          IDWriteTextFormat** out)
 {
     auto* f = new IDWriteTextFormat;
     f->family = family ? family : L"";
     f->size = size;
     f->weight = w;
-    f->font = fontFor(f->family, from, (int)w, size);
+    f->font = fontFor(f->family, from, (int)w, size, style != DWRITE_FONT_STYLE_NORMAL);
     if (!f->font) {
         f->Release();
         return E_FAIL;

@@ -148,6 +148,9 @@ public:
     bool keepsTextPictures();   // (whether a text group drawn now is kept as its picture: on the graphics card)
     // A font weight for the text drawn until it is set back to 0 (DirectWrite's 100..950; 0: normal / bold's semi-bold)
     void weight(int w) { weightOverride = w; }
+    // italic for the text that follows (CSS font-style: italic): a face of the family so styled - a file's added under its
+    // name, or an installed one - where there is one
+    void italic(bool on) { italicOverride = on; }
     // and its width, CSS's font-stretch as a number (1 ultra-condensed .. 3 condensed, 4 semi-condensed, 5 normal .. 9; 0: normal)
     void stretch(int s) { stretchOverride = s; }
     // A variable font's axis values (a tag as four chars - "wght", "wdth" - and its value) for the text that follows; {} for none.
@@ -528,8 +531,10 @@ protected:
         std::wstring family;
         int stretch = 0;
         std::vector<std::pair<std::string, float>> axes;
+        bool italic = false;
     };
     int weightOverride = 0, stretchOverride = 0;
+    bool italicOverride = false;
     std::vector<std::pair<std::string, float>> axesOverride;
     std::vector<std::wstring> fontFiles;   // (added by addFontFile: loaded with the built-in faces)
     struct FontAlias {
