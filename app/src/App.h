@@ -4,6 +4,7 @@
 #include <windows.h>
 #include "Canvas.h"
 #include "Document.h"
+#include "Modules.h"
 #include "OoidgetHost.h"
 #include "Platform.h"
 #include "PostQueue.h"
@@ -128,9 +129,13 @@ struct OoApp {
     void bury(OoWindow* window);
     void sweep();   // (where no window's procedure is running: the run loop between messages, the app's end)
     bool post(std::function<void()> work);   // (any thread)
+    void useModules(std::shared_ptr<ooidget_app::Modules> read);   // (oo_app_add_modules)
+    std::shared_ptr<ooidget_app::Modules> modules();   // (any thread; null: none added)
     void runPosted();
 
 private:
+    std::mutex modulesLock;   // (guards scripted against calls from other threads)
+    std::shared_ptr<ooidget_app::Modules> scripted;
     std::mutex postsLock;   // (guards windows against post)
     ooidget_app::PostQueue posted;
     std::vector<std::pair<std::wstring, std::string>> fontAliases;

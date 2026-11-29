@@ -13,7 +13,8 @@ set(OOIDGET_UI_SCRIPT ON CACHE BOOL "" FORCE)   # (components' interactions run:
 set(OOIDGET_UI_WAVEFORM OFF CACHE BOOL "" FORCE)
 add_subdirectory("${OOIDGET_NATIVE_DIR}" ooidget-native EXCLUDE_FROM_ALL)
 
-set(OOIDGET_APP_SOURCES src/App.cpp src/CApi.cpp src/Document.cpp src/ImageCache.cpp src/Png.cpp src/Assets.cpp src/Platform.cpp)
+set(OOIDGET_APP_SOURCES src/App.cpp src/CApi.cpp src/Document.cpp src/ImageCache.cpp src/Modules.cpp src/Png.cpp src/Assets.cpp
+                        src/Platform.cpp)
 add_library(ooidget_app SHARED ${OOIDGET_APP_SOURCES})
 if(UNIX AND NOT APPLE)   # (the desktop's settings portal: where it puts a window's buttons)
     find_package(PkgConfig REQUIRED)
@@ -22,7 +23,7 @@ if(UNIX AND NOT APPLE)   # (the desktop's settings portal: where it puts a windo
 endif()
 target_include_directories(ooidget_app PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 find_package(Threads REQUIRED)   # (SettingsWatch's thread: Platform.cpp)
-target_link_libraries(ooidget_app PRIVATE ooidget_ui_kit ooidget_toolkit ooidget_harfbuzz Threads::Threads)
+target_link_libraries(ooidget_app PRIVATE ooidget_ui_kit ooidget_toolkit ooidget_harfbuzz qjs Threads::Threads)
 set_target_properties(ooidget_app PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 if(UNIX AND NOT APPLE)
     target_link_options(ooidget_app PRIVATE "LINKER:--exclude-libs,ALL")   # (the libraries inside it keep their symbols to themselves)
@@ -54,12 +55,15 @@ if(OOIDGET_APP_TESTS)
     function(ooidget_app_internal name source)
         add_executable(${name} ${source} ${OOIDGET_APP_SOURCES})
         target_include_directories(${name} PRIVATE src include)
-        target_link_libraries(${name} PRIVATE ooidget_ui_kit ooidget_toolkit ooidget_harfbuzz Threads::Threads
+        target_link_libraries(${name} PRIVATE ooidget_ui_kit ooidget_toolkit ooidget_harfbuzz qjs Threads::Threads
                                                $<$<TARGET_EXISTS:PkgConfig::OOIDGET_APP_DBUS>:PkgConfig::OOIDGET_APP_DBUS>)
         target_compile_definitions(${name} PRIVATE OOIDGET_APP_FONT="${OOIDGET_NATIVE_DIR}/kit/fonts/InterVariable.ttf"
                                                     OOIDGET_APP_BUNDLE="${CMAKE_CURRENT_SOURCE_DIR}/../UI/book.bundle.json"
                                                     OOIDGET_APP_SAMPLE="${CMAKE_CURRENT_SOURCE_DIR}/../UI/samples/library.json")
     endfunction()
+    # (the Markdown grammar and other modules called through the app, from several threads)
+    ooidget_app_internal(ooidget_app_module_tests tests/ModuleTest.cpp)
+    add_test(NAME ooidget_app_module_tests COMMAND ooidget_app_module_tests)
     # (a root switched from a command's handler, mid-press)
     ooidget_app_internal(ooidget_app_reentry_tests tests/ReentryTest.cpp)
     add_test(NAME ooidget_app_reentry_tests COMMAND ooidget_app_reentry_tests)

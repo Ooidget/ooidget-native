@@ -8,7 +8,7 @@
  * The app pushes state to the root and hears its commands and the state the UI wrote. The same code
  * runs on Windows, macOS and Linux: ooidget-native draws it, its compat layer stands in for Win32 off Windows.
  *
- * Threads: every call but oo_app_post is the UI thread's (the one that called oo_app_new).
+ * Threads: every call but oo_app_post and oo_app_call is the UI thread's (the one that called oo_app_new).
  * Errors: no call throws; one that fails returns 0 / NULL and leaves the reason in oo_app_last_error().
  * Strings returned are the library's, valid until the next call on the same thread; copy what you keep.
  */
@@ -48,6 +48,15 @@ OO_APP_API int oo_app_image_in_root(OoApp* app, const char* path);
 /* members over the system's environment for every window and snapshot after: { "platform": "windows" } previews another
  * system's conventions (env.platform, env.desktop, env.windowButtons - the spec's environment) */
 OO_APP_API int oo_app_set_environment(OoApp* app, const char* env_json);
+/* The code modules of a bundle (JSON, as oo_window_new takes it), in place of any added before: what oo_app_call
+ * calls. */
+OO_APP_API int oo_app_add_modules(OoApp* app, const char* bundle_json);
+/* module's exported function fn - one of those added - called with argument_json's value: its result as JSON. Callable
+ * from any thread (not while or after oo_app_free), one call at a time: the modules run as ECMAScript modules in a
+ * QuickJS apart from the components', without their globals (measure, token) or I/O, with 512 MB and 30 s a call.
+ * NULL when there is no such module or function, the argument is not JSON, or the call failed: the reason in
+ * oo_app_last_error. */
+OO_APP_API const char* oo_app_call(OoApp* app, const char* module, const char* fn, const char* argument_json);
 OO_APP_API int oo_app_run(OoApp* app);                             /* until the last window closes, or quit */
 OO_APP_API void oo_app_quit(OoApp* app);
 /* fn(ctx) on the UI thread, soon: callable from any thread (a server's). Returns 0 (and fn is never called) when the app

@@ -438,6 +438,18 @@ void OoApp::bury(OoWindow* window) { graveyard.emplace_back(window); }
 
 void OoApp::sweep() { graveyard.clear(); }
 
+void OoApp::useModules(std::shared_ptr<ooidget_app::Modules> read)
+{
+    const std::lock_guard<std::mutex> hold(modulesLock);
+    scripted = std::move(read);
+}
+
+std::shared_ptr<ooidget_app::Modules> OoApp::modules()
+{
+    const std::lock_guard<std::mutex> hold(modulesLock);
+    return scripted;
+}
+
 bool OoApp::post(std::function<void()> work)
 {
     std::lock_guard lock(postsLock);

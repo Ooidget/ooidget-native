@@ -301,6 +301,23 @@ OO_APP_API int oo_app_set_environment(OoApp* app, const char* envJson)
         return 1;
     });
 }
+OO_APP_API int oo_app_add_modules(OoApp* app, const char* bundleJson)
+{
+    return guarded(0, [&] {
+        if (!app || !bundleJson) throw std::invalid_argument("modules need an app and a bundle");
+        app->useModules(std::make_shared<Modules>(bundleJson));
+        return 1;
+    });
+}
+OO_APP_API const char* oo_app_call(OoApp* app, const char* module, const char* fn, const char* argumentJson)
+{
+    return guarded((const char*)nullptr, [&] {
+        if (!app || !module || !fn || !argumentJson) throw std::invalid_argument("a call needs an app, a module, a function and its argument");
+        const auto modules = app->modules();
+        if (!modules) throw std::invalid_argument("no modules: oo_app_add_modules comes first");
+        return give(modules->call(module, fn, argumentJson));
+    });
+}
 OO_APP_API int oo_app_run(OoApp* app)
 {
     if (!app || app->windows.empty()) return 0;
