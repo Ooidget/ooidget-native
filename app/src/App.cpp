@@ -230,6 +230,15 @@ LRESULT OoWindow::frameMessage(UINT m, WPARAM wp, LPARAM lp)
         return hit == HTCLIENT && host.regionAt(x, y) == "drag" ? HTCAPTION : hit;
     }
 #if defined(_WIN32)
+    case WM_NCRBUTTONDOWN:
+    case WM_NCRBUTTONUP: {   // (a right click on a "drag" region inside the window: not the system's window menu - that is its title bar's)
+        POINT p{ GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
+        RECT client;
+        GetClientRect(hwnd, &client);
+        ScreenToClient(hwnd, &p);
+        if (wp == HTCAPTION && !bareFrame() && PtInRect(&client, p)) return 0;
+        return DefWindowProcW(hwnd, m, wp, lp);
+    }
     case WM_DPICHANGED: {   // (moved to a display of another scale: the size Windows suggests keeps its DIPs; the stand-ins keep them themselves)
         const RECT* r = reinterpret_cast<const RECT*>(lp);
         SetWindowPos(hwnd, nullptr, r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOZORDER | SWP_NOACTIVATE);
