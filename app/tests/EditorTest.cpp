@@ -9,6 +9,9 @@
 // - Focused by the keyboard (Tab), the text shows a focus ring round its column; clicked into, none.
 // - Its Markdown is decorated (markdown_decorate.js, run by the core: no script error, a heading's line higher),
 //   and edited it stays the source: typed into, copied to the clipboard - a fake one - and written to the state as it is.
+// - Lines made to be slow are decorated within the core's budget for a call.
+// - A fence typed at a chapter's top turns every line below into code, carried down over frames, as a chapter opened
+//   with it; taken out again, they are as before.
 // The window's messages (SendMessageW, WM_*, MAKELPARAM, GetDpiForWindow, VK_TAB) are Win32's - <windows.h> on Windows,
 // ooidget-native's compat layer (through App.h) on Linux and macOS -, so this builds wherever ooidget_app does.
 #include "App.h"
@@ -237,6 +240,74 @@ void decoratedSource(OoApp* app, const std::string& bundle)
     oo_window_close(window);
 }
 
+// Lines of 2000 units made to be slow, or dense in spans (four times the longest line of the books at hand): decorated
+// within the core's budget for a call (some 50 ms in its engine; past it, "script budget exceeded") and its other limits.
+void longLinesWithinBudget(OoApp* app, const std::string& bundle)
+{
+    for (const std::string unit : { "*a ", "[a](", "`", "> ", "- ", "**a** ", "![a", "<a:b> ", "word " }) {
+        std::string line;
+        while (line.size() < 2000) line += unit;
+        std::printf("a slow line of %-8s: ", ("\"" + unit + "\"").c_str());
+        std::printf("%.0f high\n", heightOf(app, bundle, line));
+    }
+}
+
+// frames drawn until the chapter's height stays: a state change is carried down a few paragraphs a frame
+float settledHeight(OoWindow* window, ooidget_ui::Canvas& canvas)
+{
+    float height = -1;
+    for (int frame = 0; frame < 40; ++frame) {
+        drawn(window, canvas);
+        const float now = member(window, "textHeight").get<float>();
+        if (now == height) break;
+        height = now;
+    }
+    return height;
+}
+
+constexpr int kAreaH = 600;   // (the area's design height)
+
+// the height of text's area edited with the caret at its first line's end, the window left open
+struct Edited {
+    OoWindow* window = nullptr;
+    std::unique_ptr<ooidget_ui::Canvas> canvas = std::make_unique<ooidget_ui::Canvas>();
+    float height = 0;
+};
+Edited editedArea(OoApp* app, const std::string& bundle, const std::string& text)
+{
+    Edited e;
+    e.window = oo_window_new_headless(app, kChapterW, kAreaH, bundle.c_str(), "markdown_area");
+    check(e.window && oo_window_set_state(e.window, nlohmann::json{ { "text", text } }.dump().c_str()), "an area to edit");
+    app->prepare(*e.canvas);
+    check(e.canvas->initialiseOffscreen(kChapterW, kAreaH, 96), "an offscreen canvas");
+    settledHeight(e.window, *e.canvas);
+    click(e.window, windowX(147 + 20), kAreaH * (1 - kFit) / 2 + kFit * (8 + 8));   // (8 of room above the text)
+    check(e.window->host.editing(), "the first line clicked into");
+    e.window->host.key(VK_HOME, false, true);
+    e.window->host.key(VK_END, false, false);
+    e.height = settledHeight(e.window, *e.canvas);
+    return e;
+}
+
+void fenceCarriedDown(OoApp* app, const std::string& bundle)
+{
+    std::string below;
+    for (int k = 0; k < 150; ++k) below += "\n## Heading *" + std::to_string(k) + "*";   // (more than the core asks in one update)
+    Edited typed = editedArea(app, bundle, below);
+    const float before = typed.height;
+    for (int k = 0; k < 3; ++k) typed.window->host.character(L'`');
+    const float open = settledHeight(typed.window, *typed.canvas);
+    Edited opened = editedArea(app, bundle, "```" + below);
+    std::printf("a fence typed at the top: %.0f high before, %.0f with it, %.0f opened with it\n", before, open, opened.height);
+    check(open < before * .7f, "the headings below the fence are code, smaller");
+    check(open == opened.height, "carried down to the end: as the chapter opened with the fence");
+    for (int k = 0; k < 3; ++k) typed.window->host.key(VK_BACK, false, false);
+    check(settledHeight(typed.window, *typed.canvas) == before, "the fence taken out: the headings back as they were");
+    check(typed.window->host.error.empty(), "no error while carried");
+    oo_window_close(typed.window);
+    oo_window_close(opened.window);
+}
+
 #if defined(__linux__)
 bool onCard()   // (this machine's windows draw on the GPU)
 {
@@ -311,6 +382,8 @@ int main()
     wheelScrolls(app, bundle);
     keyboardFocusRing(app, bundle);
     decoratedSource(app, bundle);
+    longLinesWithinBudget(app, bundle);
+    fenceCarriedDown(app, bundle);
 #if defined(__linux__)
     longChapterOnCard(app, bundle);
 #endif
