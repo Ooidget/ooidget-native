@@ -7,6 +7,8 @@
 //   chapter). Linux only, and skipped without a GPU.
 // - The wheel scrolls the chapter, by the height the core writes back.
 // - Focused by the keyboard (Tab), the text shows a focus ring round its column; clicked into, none.
+// - Its Markdown is decorated (markdown_decorate.js, run by the core: no script error, a heading's line higher),
+//   and edited it stays the source: typed into, copied to the clipboard - a fake one - and written to the state as it is.
 // The window's messages (SendMessageW, WM_*, MAKELPARAM, GetDpiForWindow, VK_TAB) are Win32's - <windows.h> on Windows,
 // ooidget-native's compat layer (through App.h) on Linux and macOS -, so this builds wherever ooidget_app does.
 #include "App.h"
@@ -70,7 +72,15 @@ Frame drawn(OoWindow* window, ooidget_ui::Canvas& canvas)
     return { canvas.captured, canvas.capturedW, canvas.capturedH };
 }
 
-// a press and release at x, y design units, as the window system sends them (pixels at the window's scale)
+constexpr int kChapterW = 940, kChapterH = 680;   // (its design size)
+
+// where the chapter's design place x, y is in a window of its design size: the host fits a root with no minSize inside
+// the frame, a twentieth of it left on each side
+constexpr float kFit = .9f;
+float windowX(float x) { return kChapterW * (1 - kFit) / 2 + kFit * x; }
+float windowY(float y) { return kChapterH * (1 - kFit) / 2 + kFit * y; }
+
+// a press and release at x, y in the window, as the window system sends them (pixels at the window's scale)
 void click(OoWindow* window, float x, float y)
 {
     const float s = GetDpiForWindow(window->hwnd) / 96.f;
@@ -80,7 +90,6 @@ void click(OoWindow* window, float x, float y)
 
 // a chapter (chapter_editor: its heading over its text, the area, kAreaTop down) of text, untitled
 constexpr float kAreaTop = 104;
-constexpr int kChapterW = 940, kChapterH = 680;   // (its design size: the window filled, nothing letterboxed)
 OoWindow* chapterOf(OoApp* app, const std::string& bundle, int w, int h, const std::string& text)
 {
     OoWindow* window = oo_window_new_headless(app, w, h, bundle.c_str(), "chapter_editor");
@@ -118,13 +127,14 @@ void editedInPlace(OoApp* app, const std::string& bundle)
     app->prepare(canvas);
     if (!canvas.initialiseOffscreen(kW, kH, 96)) return check(false, "an offscreen canvas");
     const Frame before = drawn(window, canvas);
-    constexpr float kX = 110 + 200, kLineTop = kAreaTop + 8 + 20.25f, kPitch = 20.25f;   // (the column 110 in at this width; its second line)
-    click(window, kX, kLineTop + kPitch / 2);
+    constexpr float kPitch = 28.5f, kColumnX = 147, kLineTop = kAreaTop + 8 + kPitch;   // (the column's left at this width; its second line)
+    const float x = windowX(kColumnX + 200);
+    click(window, x, windowY(kLineTop + kPitch / 2));
     const Frame after = drawn(window, canvas);
     check(window->host.editing(), "a click edits the text");
     check(before.w == kW && after.w == kW && before.px.size() == after.px.size(), "the frames drawn");
     constexpr float kReach = 10;   // (the caret goes to the nearest place between characters: within a glyph of the click)
-    const unsigned caret[4] = { (unsigned)(kX - kReach), (unsigned)kLineTop, (unsigned)(kX + kReach), (unsigned)(kLineTop + kPitch) };
+    const unsigned caret[4] = { (unsigned)(x - kReach), (unsigned)windowY(kLineTop), (unsigned)(x + kReach), (unsigned)windowY(kLineTop + kPitch) };
     const Changes elsewhere = changesBetween(before, after, caret), all = changesBetween(before, after);
     std::printf("edited in place: %zu pixels changed, %zu of them outside the caret's place\n", all.count, elsewhere.count);
     check(elsewhere.count == 0, "focused by a click, only the caret drawn anew: one copy of the text, where it was, and no ring");
@@ -165,6 +175,65 @@ void wheelScrolls(OoApp* app, const std::string& bundle)
     const Frame back = drawn(window, canvas);
     check(down.px != top.px, "the wheel scrolls the text");
     check(back.px == top.px, "and scrolls it back");
+    oo_window_close(window);
+}
+
+// a state member of the window's root
+nlohmann::json member(OoWindow* window, const char* key)
+{
+    const nlohmann::json state = nlohmann::json::parse(oo_window_state(window), nullptr, false);
+    return state.is_object() && state.contains(key) ? state[key] : nlohmann::json();
+}
+
+// the height the area (markdown_area, its root here) gives text, as the core writes it back; the core's error, none
+float heightOf(OoApp* app, const std::string& bundle, const std::string& text)
+{
+    OoWindow* window = oo_window_new_headless(app, kChapterW, kChapterH, bundle.c_str(), "markdown_area");
+    if (!window) return check(false, "a headless area"), 0.f;
+    check(oo_window_set_state(window, nlohmann::json{ { "text", text } }.dump().c_str()), "the area's text");
+    ooidget_ui::Canvas canvas;
+    app->prepare(canvas);
+    if (!canvas.initialiseOffscreen(kChapterW, kChapterH, 96)) return check(false, "an offscreen canvas"), 0.f;
+    drawn(window, canvas);
+    if (!window->host.error.empty()) std::fprintf(stderr, "the core: %s\n", window->host.error.c_str());
+    check(window->host.error.empty(), "the decorator runs without an error");
+    const nlohmann::json height = member(window, "textHeight");
+    oo_window_close(window);
+    return height.is_number() ? height.get<float>() : 0.f;
+}
+
+void decoratedSource(OoApp* app, const std::string& bundle)
+{
+    const std::string text = "# Title\n\nSome *old*, **bold** and `code` with a [link](https://x.org).\n\n```cpp\nint a;\n```\n\n"
+                             "- one\n- two\n\n> said\n\n![A map](map.png)\n\n| a | b |";
+    const float styled = heightOf(app, bundle, "# Title"), plain = heightOf(app, bundle, "Title");
+    std::printf("decorated: a heading %.1f high, a line %.1f\n", styled, plain);
+    check(plain > 0 && styled > plain * 1.2f, "a heading's line is higher than a line of text");
+    heightOf(app, bundle, text);
+
+    OoWindow* window = chapterOf(app, bundle, kChapterW, kChapterH, text);
+    if (!window) return;
+    std::string clip;
+    window->clipboard = { [&] { return clip; },
+                          [&](const std::string& t) {
+                              clip = t;
+                              return true;
+                          } };   // (never the desktop's)
+    ooidget_ui::Canvas canvas;
+    app->prepare(canvas);
+    if (!canvas.initialiseOffscreen(kChapterW, kChapterH, 96)) return check(false, "an offscreen canvas");
+    drawn(window, canvas);
+    click(window, windowX(147 + 20), windowY(kAreaTop + 8 + 20));   // (into the heading)
+    drawn(window, canvas);
+    check(window->host.editing(), "the heading clicked into");
+    window->host.key('A', false, true, false);
+    window->host.key('C', false, true, false);
+    check(clip == text, "all of it copied as its source, the hidden marks too");
+    window->host.key(VK_END, false, true, false);
+    for (const wchar_t c : std::wstring(L" **x**")) window->host.character(c);
+    drawn(window, canvas);
+    check(member(window, "text") == text + " **x**", "typed into, the text is the source");
+    check(window->host.error.empty(), "no error while edited");
     oo_window_close(window);
 }
 
@@ -229,11 +298,19 @@ int main()
     OoApp* app = oo_app_new("tests", OOIDGET_APP_FONT);
     check(app != nullptr, "an app");
     if (!app) return 1;
-    check(oo_app_add_font_face(app, "Inter", OOIDGET_APP_BOOK_FONTS "/InterVariable.ttf"), "the editor's face");
+    // (every face the chapter is set in, as the app adds them: a family left out is looked for among the system's at each
+    //  measure, minutes in all)
+    for (const auto& [family, file] : { std::pair{ "Inter", "InterVariable.ttf" },
+                                        { "Source Serif 4", "SourceSerif4Variable-Roman.ttf" },
+                                        { "Source Serif 4 Italic", "SourceSerif4Variable-Italic.ttf" },
+                                        { "JetBrains Mono", "JetBrainsMono-Regular.ttf" },
+                                        { "JetBrains Mono Italic", "JetBrainsMono-Italic.ttf" } })
+        check(oo_app_add_font_face(app, family, (std::string(OOIDGET_APP_BOOK_FONTS "/") + file).c_str()), "a face of the editor's");
     const std::string bundle = readText(OOIDGET_APP_BUNDLE);
     editedInPlace(app, bundle);
     wheelScrolls(app, bundle);
     keyboardFocusRing(app, bundle);
+    decoratedSource(app, bundle);
 #if defined(__linux__)
     longChapterOnCard(app, bundle);
 #endif
