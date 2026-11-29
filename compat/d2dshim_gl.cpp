@@ -32,6 +32,9 @@
 extern double d2dshim_presentMs, d2dshim_endMs;   // (the last frame's end and present, ms: an app's frame log - d2dshim_cairo.cpp's)
 
 namespace d2dshim::gpu {
+static int gForcedMaxImageSide = 0;   // (forceMaxImageSideForTests's; 0: none)
+void forceMaxImageSideForTests(int side) { gForcedMaxImageSide = side; }
+
 bool sceneSelected()
 {
     static const bool selected = [] {
@@ -106,6 +109,7 @@ struct Device {
     std::unordered_map<GlyphKey, GlyphTile, GlyphHash> glyphs;
     int atlasX = 0, atlasY = 0, atlasRow = 0;
     bool atlasFull = false;
+    GLint maxTexture = 0;   // (GL_MAX_TEXTURE_SIZE: the largest texture's side - GLES 3.0 guarantees 2048)
     GLuint diff = 0;   // (the tile comparison's program)
     GLint diffA = -1, diffB = -1, diffSize = -1;
     void use(EGLSurface s) const { eglMakeCurrent(dpy, s, s, ctx); }
@@ -159,6 +163,11 @@ bool Device::context(const char*& why)
 // CPU rather, unless asked)
 bool Device::usable(const char* ext, const char*& why)
 {
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTexture);
+    if (maxTexture <= 0) {   // (no target is made without it: maxImageSide is the card's answer, never a guess)
+        why = "OpenGL ES gives no GL_MAX_TEXTURE_SIZE";
+        return false;
+    }
     if (listed(ext, "EGL_KHR_swap_buffers_with_damage")) swapWithDamage = (PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC)eglGetProcAddress("eglSwapBuffersWithDamageKHR");
     else if (listed(ext, "EGL_EXT_swap_buffers_with_damage")) swapWithDamage = (PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC)eglGetProcAddress("eglSwapBuffersWithDamageEXT");
     const char* renderer = (const char*)glGetString(GL_RENDERER);
@@ -457,6 +466,7 @@ public:
     void stroke(const Path& p, const Stroke& st, const Brush& b, Xf xf, bool aa, int blend) override;
     void image(ID2D1Bitmap1* bmp, Rect dest, const Rect* src, float opacity, bool nearest, Xf xf, int blend) override;
     void sprites(ID2D1Bitmap1* bmp, const std::vector<Sprite>& s, bool nearest, int blend) override;
+    int maxImageSide() const override { return gForcedMaxImageSide > 0 ? gForcedMaxImageSide : dev.maxTexture; }
     bool sceneReady() const override { return sceneSelected() && inFrame && layers.empty() && !roundClipped() && dev.scene.ready(); }
     bool primitives(std::span<const ooidget_ui::prim::Primitive>, Xf) override;
     const GlyphTile* glyph(const GlyphKey&) const override;

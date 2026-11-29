@@ -689,9 +689,44 @@ struct KeptPatch {
 };
 static auto& gPatches = *new std::unordered_map<PatchKey, KeptPatch, PatchHash>;   // (never destroyed: as svgCache)
 static uint64_t gPatchFrame = 0;
+// A picture too big to keep whole, as last drawn: what was seen of it - within the clip -, in tiles the card takes, for the
+// transform and the clip it was drawn with. One a layout or document and colour: a still frame draws it again from these;
+// a scrolled or clipped one draws them anew.
+struct SeenTile {
+    Box at;   // (the frame's pixels)
+    ComPtr<ID2D1Bitmap1> bmp;
+};
+struct KeptBand {
+    cairo_matrix_t dev{};
+    Box seen;
+    double side = 0;
+    std::vector<SeenTile> tiles;
+    uint64_t used = 0;
+    bool shows(const cairo_matrix_t& m, const Box& s, double sd) const
+    {
+        const bool sameSeen = seen.l == s.l && seen.t == s.t && seen.r == s.r && seen.b == s.b;
+        return std::memcmp(&dev, &m, sizeof m) == 0 && sameSeen && side == sd;
+    }
+};
+struct BandKey {
+    const void* what;
+    uint64_t extra;
+    bool operator==(const BandKey&) const = default;
+};
+struct BandHash {
+    size_t operator()(const BandKey& k) const { return std::hash<const void*>{}(k.what) ^ (size_t)(k.extra * 0x9E3779B97F4A7C15ull); }
+};
+static auto& gBands = *new std::unordered_map<BandKey, KeptBand, BandHash>;   // (never destroyed: as gPatches)
 static void forgetPatches(const void* what)   // (what they showed is gone, or changed: its address may come again)
 {
     for (auto it = gPatches.begin(); it != gPatches.end();) it = it->first.what == what ? gPatches.erase(it) : std::next(it);
+    for (auto it = gBands.begin(); it != gBands.end();) it = it->first.what == what ? gBands.erase(it) : std::next(it);
+}
+static void prunePatches()   // (patches and bands unused for 2 s: gone)
+{
+    const auto stale = [](uint64_t used) { return gPatchFrame - used > 120; };
+    for (auto it = gPatches.begin(); it != gPatches.end();) it = stale(it->second.used) ? gPatches.erase(it) : std::next(it);
+    for (auto it = gBands.begin(); it != gBands.end();) it = stale(it->second.used) ? gBands.erase(it) : std::next(it);
 }
 static ComPtr<ID2D1Bitmap1> pixelsOf(UINT w, UINT h, D2D1_ALPHA_MODE a)   // (a bitmap of its own pixels, transparent)
 {
@@ -717,6 +752,25 @@ static ComPtr<ID2D1Bitmap1> patchOf(ID2D1DeviceContext& dc, const cairo_matrix_t
     patch->touched();
     return patch;
 }
+// (a kept picture's largest side: 4096 px, 64 MB of pixels - the cache's own bound on one picture, not a limit of Cairo's
+//  or of today's cards, and never more than the card takes, its GL_MAX_TEXTURE_SIZE: GLES 3.0 promises only 2048)
+constexpr double kMostKeptSide = 4096;
+
+// what is seen of a picture too big to keep whole - within the clip -, drawn by Cairo in tiles the card takes
+static std::vector<SeenTile> tilesOf(ID2D1DeviceContext& dc, const cairo_matrix_t& dev, const Box& seen, double side, const std::function<void(cairo_t*)>& draw)
+{
+    std::vector<SeenTile> tiles;
+    for (double t = seen.t; t < seen.b; t += side)
+        for (double l = seen.l; l < seen.r; l += side) {
+            const Box tile{ l, t, std::min(l + side, seen.r), std::min(t + side, seen.b) };
+            tiles.push_back({ tile, patchOf(dc, dev, tile, draw) });
+        }
+    return tiles;
+}
+static void drawTiles(ID2D1DeviceContext& dc, gpu::Target& g, const std::vector<SeenTile>& tiles)
+{
+    for (const SeenTile& t : tiles) g.image(t.bmp.Get(), rectOf(t.at), nullptr, 1, true, {}, blendOf(dc));
+}
 static void cpuPatch(ID2D1DeviceContext& dc, const D2D1_MATRIX_3X2_F& world, const Box& bounds, const std::function<void(cairo_t*)>& draw, const void* what = nullptr, uint64_t extra = 0)
 {
     gpu::Target* g = gpuOf(dc);
@@ -724,8 +778,8 @@ static void cpuPatch(ID2D1DeviceContext& dc, const D2D1_MATRIX_3X2_F& world, con
     if (!g || !invertible(dev)) return;
     Box whole = integral(applied(bounds, dev));
     whole = { whole.l - 2, whole.t - 2, whole.r + 2, whole.b + 2 };
-    if (what) {   // a kept one: drawn whole (the clips cut it on the card), from its pixel's place
-        if (whole.width() > 4096 || whole.height() > 4096 || whole.empty()) return;
+    const double card = g->maxImageSide(), kept = std::min(kMostKeptSide, card);   // (card > 0: a target exists only once its card was asked)
+    if (what && !whole.empty() && whole.width() <= kept && whole.height() <= kept) {   // a kept one: drawn whole (the clips cut it on the card), from its pixel's place
         PatchKey k;
         std::memset(&k, 0, sizeof k);
         k.what = what;
@@ -746,10 +800,19 @@ static void cpuPatch(ID2D1DeviceContext& dc, const D2D1_MATRIX_3X2_F& world, con
         g->image(kp.bmp.Get(), rectOf(whole), nullptr, 1, true, {}, blendOf(dc));
         return;
     }
+    // (not kept, or too big to keep whole - a long chapter's wrapped text: only what is seen, drawn in tiles; a big one's
+    //  kept while the frames are still)
     const gpu::Rect clip = g->clipBounds();
-    const Box r = intersection(whole, { clip.x, clip.y, (double)clip.x + clip.w, (double)clip.y + clip.h });
-    if (r.width() < 1 || r.height() < 1) return;
-    g->image(patchOf(dc, dev, r, draw).Get(), rectOf(r), nullptr, 1, true, {}, blendOf(dc));
+    const Box seen = intersection(whole, { clip.x, clip.y, (double)clip.x + clip.w, (double)clip.y + clip.h });
+    if (seen.width() < 1 || seen.height() < 1) return;
+    if (!what) return drawTiles(dc, *g, tilesOf(dc, dev, seen, card, draw));
+    KeptBand& band = gBands[{ what, extra }];
+    if (!band.shows(dev, seen, card)) {
+        ++::d2dshim_patchMisses;
+        band = { dev, seen, card, tilesOf(dc, dev, seen, card, draw), 0 };
+    }
+    band.used = gPatchFrame;
+    drawTiles(dc, *g, band.tiles);
 }
 
 // a path filled on c (its transform the call's), its paint's way
@@ -2500,8 +2563,7 @@ HRESULT ID2D1DeviceContext::EndDraw(void*, void*)
     for (auto& s : impl->surfaces) settle(s);
     if (auto* b = dynamic_cast<ID2D1Bitmap1*>(target.Get()); b && b->gpu && ((gpu::Target*)b->gpu)->live()) {
         ((gpu::Target*)b->gpu)->endFrame();
-        if (++gPatchFrame % 60 == 0)   // (patches unused for 2 s: gone)
-            for (auto it = gPatches.begin(); it != gPatches.end();) it = gPatchFrame - it->second.used > 120 ? gPatches.erase(it) : std::next(it);
+        if (++gPatchFrame % 60 == 0) prunePatches();
     }
     return target ? S_OK : E_FAIL;
 }

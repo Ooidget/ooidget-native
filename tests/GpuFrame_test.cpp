@@ -11,6 +11,8 @@
 #include <filesystem>
 #include "../compat/d2dshim_gl.h"
 #include <algorithm>
+#include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <functional>
@@ -251,6 +253,96 @@ TEST_CASE("GPU frames: the drawing target gone in the middle of its frame", "[gp
     n.group->endFrame();
     n.window->endFrame();
     CHECK(Nested::redPixels(*n.group) == Nested::kSide * Nested::kSide);
+}
+
+namespace {
+// a chapter's worth of prose, as one paragraph
+std::wstring chapterText(int sentences)
+{
+    std::wstring text;
+    for (int i = 0; i < sentences; ++i) text += L"The member initializer list runs before the constructor body, so use it rather than assigning. ";
+    return text;
+}
+// a white page with a chapter wrapped in a box of the given width, kTall units tall - taller than the card keeps whole at a
+// scale of 2 -, drawn on the card and by Cairo and compared: twice, the second frame from what the card kept of the first;
+// then scrolled, drawn anew
+void tallParagraphAlike(const std::string& name, float width)
+{
+    constexpr float kDpi = 192;
+    constexpr float kTall = 3000;   // (6000 px at this scale)
+    const std::wstring chapter = chapterText(300);
+    offscreen::OffscreenWindow window(W, H);
+    Canvas gpu, cpu;
+    gpu.forcedDpi = kDpi;
+    REQUIRE(gpu.initialise(&window));
+    REQUIRE(cpu.initialiseOffscreen(W, H, kDpi));
+    float top = 20;
+    const auto page = [&](Canvas& c) {
+        c.fill({ 0, 0, W * 96 / kDpi, H * 96 / kDpi }, 0xffffff);
+        c.paragraph({ 20, top, width, kTall }, chapter, 15, 0x1a1a1a, true);
+    };
+    expectAlike(name, drawn(gpu, [&] { page(gpu); }), drawn(cpu, [&] { page(cpu); }));
+    top = -37;   // (scrolled: its band drawn anew)
+    expectAlike(name + "-scrolled", drawn(gpu, [&] { page(gpu); }), drawn(cpu, [&] { page(cpu); }));
+}
+// (the card's largest image side forced for a test, the card's own again after it)
+struct ForcedImageSide {
+    explicit ForcedImageSide(int side) { d2dshim::gpu::forceMaxImageSideForTests(side); }
+    ~ForcedImageSide() { d2dshim::gpu::forceMaxImageSideForTests(0); }
+    ForcedImageSide(const ForcedImageSide&) = delete;
+    ForcedImageSide& operator=(const ForcedImageSide&) = delete;
+};
+}
+
+// The app's chapter editor at a scale of 2: a chapter wrapped in a box taller than the card's largest kept picture (4096 px a
+// side), its first lines in sight. The card keeps a text's picture whole, so one that big was not drawn at all - a blank
+// chapter; it is drawn as the CPU draws it.
+TEST_CASE("GPU frames: a wrapped text taller than the largest kept picture", "[gpu]")
+{
+    if (!onCard()) SKIP("no GPU here (no EGL / GLES 3, OOIDGET_UI_GPU=0, or a software renderer)");
+    tallParagraphAlike("tall-paragraph", 400);
+}
+
+// The same on a card that takes images only 512 px a side: what is seen of the text (1844 x 1162 px of the 1920 x 1200
+// frame) drawn in 4 x 3 tiles, each where it belongs.
+TEST_CASE("GPU frames: a wrapped text too big to keep drawn in tiles the card takes", "[gpu]")
+{
+    if (!onCard()) SKIP("no GPU here (no EGL / GLES 3, OOIDGET_UI_GPU=0, or a software renderer)");
+    const ForcedImageSide side(512);
+    tallParagraphAlike("tall-paragraph-tiled", 920);
+}
+
+// What a frame of such a text costs on the card (not run by default: a measure, its times printed): a chapter 10 000 units
+// tall - 20 000 px at a scale of 2 - in windows of 2360 x 1560, 3840 x 2160 and 5120 x 2880 px, in a column 720 wide (as
+// The app's editor) and across the window; still, and then scrolled a unit a frame.
+TEST_CASE("GPU frames: the cost of a wrapped text taller than the largest kept picture", "[.gpu-tall-cost]")
+{
+    if (!onCard()) SKIP("no GPU here (no EGL / GLES 3, OOIDGET_UI_GPU=0, or a software renderer)");
+    constexpr float kDpi = 192, kTall = 10000, kSide = 56;
+    constexpr int kFrames = 120;
+    const std::wstring chapter = chapterText(1000);
+    for (const auto [pw, ph] : { std::pair{ 2360u, 1560u }, std::pair{ 3840u, 2160u }, std::pair{ 5120u, 2880u } }) {
+        const float w = pw * 96 / kDpi, h = ph * 96 / kDpi;
+        offscreen::OffscreenWindow window(pw, ph);
+        Canvas gpu;
+        gpu.forcedDpi = kDpi;
+        REQUIRE(gpu.initialise(&window));
+        const auto msPerFrame = [&](float columnWidth, float scrollPerFrame) {
+            const auto start = std::chrono::steady_clock::now();
+            for (int f = 0; f < kFrames; ++f) {
+                REQUIRE(gpu.begin());
+                gpu.fill({ 0, 0, w, h }, 0xffffff);
+                gpu.paragraph({ (w - columnWidth) / 2, 60 - f * scrollPerFrame, columnWidth, kTall }, chapter, 15, 0x1a1a1a, true);
+                REQUIRE(gpu.end());
+            }
+            return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / kFrames;
+        };
+        for (const float column : { 720.f, w - 2 * kSide }) {
+            msPerFrame(column, 0);   // (its layout made, and the card warm)
+            const double still = msPerFrame(column, 0), scrolled = msPerFrame(column, 1);
+            std::printf("a wrapped text 20000 px tall, %u x %u px, column %.0f units: %.2f ms a frame still, %.2f ms scrolled\n", pw, ph, column, still, scrolled);
+        }
+    }
 }
 
 namespace {

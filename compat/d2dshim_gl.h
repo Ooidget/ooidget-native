@@ -101,11 +101,15 @@ public:
     virtual void pushLayer(const Path* maskDevice, const Rect* boundsDevice, float opacity) = 0;   // (null: none)
     virtual void popLayer() = 0;
     virtual Rect clipBounds() const = 0;   // what can show now, in its pixels
+    virtual int maxImageSide() const = 0;   // the largest image the card takes, a side (GL_MAX_TEXTURE_SIZE: always asked, > 0)
 };
 #if OOIDGET_UI_GL
 bool sceneSelected();
 struct SceneTextCounts { size_t drawn = 0, fallback = 0; };
 SceneTextCounts sceneTextCounts();
+// Tests: every target's maxImageSide this many px - a small side, so that what is drawn in tiles of it can be checked on any
+// card; 0: the card's own again
+void forceMaxImageSideForTests(int side);
 bool drawScene(ID2D1DeviceContext&, std::span<const ooidget_ui::prim::Primitive>);
 Target* create(HWND window, unsigned width, unsigned height);   // null: no GPU here (OOIDGET_UI_GPU=0, no EGL / GLES 3, a software renderer)
 bool alive(Target* t);   // (a window target not destroyed since)
@@ -116,5 +120,6 @@ inline Target* create(HWND, unsigned, unsigned) { return nullptr; }
 inline bool alive(Target*) { return false; }
 inline void bitmapGone(ID2D1Bitmap1*) {}
 inline void rampGone(const ID2D1GradientStopCollection*) {}
+inline void forceMaxImageSideForTests(int) {}
 #endif
 }
