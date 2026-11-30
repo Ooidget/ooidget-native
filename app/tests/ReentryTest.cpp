@@ -98,7 +98,7 @@ int main()
     check(heard.themesInside == 0, "the themes wait: none on inside the press");
     check(window->document.themes == std::vector<std::string>{ "dark" }, "the themes on once the press was done");
     const std::string state = oo_window_state(window);
-    check(state == R"({"title":"Switched"})", "the new root's state exactly as given");
+    check(state == R"({"blocks":[],"sideOpen":false,"title":"Switched"})", "the new root's state as given, its other initial members its own");
     check(heard.toldAfter.starts_with("list ") && heard.toldAfter.find("\"pressed\":true") != std::string::npos, "what the press wrote told as the list's");
     check(heard.toldAfter.find("page ") == std::string::npos, "nothing told once the page is shown");
     layOut(app, window);   // (the page draws: nothing of the list's tree held)

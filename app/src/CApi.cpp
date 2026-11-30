@@ -107,7 +107,7 @@ OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bu
         DestroyWindow(hwnd);   // (frees it)
         throw std::runtime_error("the window's canvas could not be made");
     }
-    raw->seen = raw->host.state;
+    raw->startState();
     if (!headless) ShowWindow(hwnd, SW_SHOW);
     raw->refreshEnvironment();   // (shown: whether its frame is the system's is known)
     return raw;
@@ -217,6 +217,7 @@ bool snapshot(OoApp* app, const char* bundleJson, const char* root, const char* 
     ooidget_ui::OoidgetHost host;
     host.fillArea = true;
     host.hostEnv = app ? app->environment : systemEnvironment();
+    host.hostEnv["themes"] = document.activeThemes();
     document.adopt(host);
     if (const json state = parsed(stateJson); state.is_object()) host.state = state;
     ooidget_ui::Canvas canvas;
@@ -351,7 +352,10 @@ OO_APP_API void oo_window_on_close(OoWindow* window, void (*fn)(void*), void* ct
 }
 OO_APP_API void oo_window_close(OoWindow* window)
 {
-    if (window && window->hwnd) DestroyWindow(window->hwnd);
+    guarded(0, [&] {
+        if (window) window->close();
+        return 0;
+    });
 }
 OO_APP_API void oo_window_set_title(OoWindow* window, const char* title)
 {

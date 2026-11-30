@@ -979,14 +979,9 @@ const wl_keyboard_listener kKeyboard = {
     },
     [](void*, wl_keyboard*, uint32_t serial, wl_surface* s, wl_array*) {   // enter
         gWl.serial = serial;
-        gWl.keyboardOver = windowOf(s);
-        if (Window* w = gWl.keyboardOver; w && !(W(gFocus) && W(gFocus)->parent == w)) gFocus = w;
+        win32ui::keyboardMoved(windowOf(s));
     },
-    [](void*, wl_keyboard*, uint32_t, wl_surface*) {   // leave
-        gWl.keyboardOver = nullptr;
-        gKeysDown.clear();
-        gRepeatKey = 0;
-    },
+    [](void*, wl_keyboard*, uint32_t, wl_surface*) { win32ui::keyboardMoved(nullptr); },   // leave
     [](void*, wl_keyboard*, uint32_t serial, uint32_t, uint32_t key, uint32_t state) {   // key
         gWl.serial = gWl.keyboardSerial = serial;
         Window* w = keyTarget();
@@ -1072,9 +1067,7 @@ void dropKeyboard()
     if (wl_keyboard_get_version(gWl.keyboard) >= WL_KEYBOARD_RELEASE_SINCE_VERSION) wl_keyboard_release(gWl.keyboard);
     else wl_keyboard_destroy(gWl.keyboard);
     gWl.keyboard = nullptr;
-    gWl.keyboardOver = nullptr;
-    gKeysDown.clear();
-    gRepeatKey = 0;
+    win32ui::keyboardMoved(nullptr);
     if (gWl.state) xkb_state_unref(gWl.state);
     if (gWl.keymap) xkb_keymap_unref(gWl.keymap);
     gWl.state = nullptr;
@@ -2601,6 +2594,18 @@ win32ui::WindowState win32ui::windowState(HWND h)
         s.compositorFrame = w->compositorFrame;
     }
     return s;
+}
+void win32ui::keyboardMoved(HWND to)
+{
+    Window* const had = keyTarget();
+    gWl.keyboardOver = W(to);
+    if (Window* w = gWl.keyboardOver) {
+        if (!(W(gFocus) && W(gFocus)->parent == w)) gFocus = w;
+    } else {
+        gKeysDown.clear();
+        gRepeatKey = 0;
+    }
+    if (had && had != keyTarget()) send(had, WM_KILLFOCUS, 0, 0);
 }
 void* win32ui::waylandSurface(HWND h)
 {

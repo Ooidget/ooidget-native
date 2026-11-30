@@ -60,7 +60,7 @@ void alt(OoApp* app, const std::string& bundle)
     held = false;
     SendMessageW(window->hwnd, WM_KEYUP, VK_MENU, 0);
     check(!window->host.altHeld, "Alt let go: its key message");
-    // (the window left - Alt+Tab - with no message of the key's release, and on Linux and macOS no WM_KILLFOCUS)
+    // (the window left - Alt+Tab - with no message of the key's release)
     held = true;
     SendMessageW(window->hwnd, WM_KEYDOWN, VK_MENU, 0);
     check(window->host.altHeld, "Alt held: its key message");

@@ -80,10 +80,16 @@ struct OoWindow {
     // during an input or a frame), it waits until the host returns: the host is never left holding a tree it was let go
     // of mid-call.
     void show(const std::string& root, const json& state);
-    // the bundle's themes on, the root drawn again, a press or key held let go of. Asked from inside the host it waits
-    // too: the tree the host is in the middle of reads the tokens and styles this replaces.
+    // the window closed, whoever asked - the app, its close button, a window.close command -, its root left first
+    // (leaveRoot). Asked from inside the host while an edit is under way, it waits until the host returns, as a switch.
+    void close();
+    // the bundle's themes on, the root drawn again, a press or key held let go of, an edit under way going on. Asked
+    // from inside the host it waits too: the tree the host is in the middle of reads the tokens this replaces.
     void useThemes(std::vector<std::string> themes);
-    void merge(const json& patch);   // (members into the root's state - the waiting root's, while one waits)
+    // members into the root's state - the waiting root's, while one waits -, checked against its props: all of them, or
+    // none (throws, saying why)
+    void merge(const json& patch);
+    void startState();   // (the shown root's initial members in its state from now, as the app's own: none told to it)
     const json& state() const;   // (the root's state - the waiting root's, while one waits)
     void environmentChanged();   // (the app's environment changed: its host's env with it, a paint)
     void refreshEnvironment();   // (its host's env: the app's, with windowFrame "app" while its frame is bare)
@@ -115,6 +121,7 @@ private:
     };
     std::optional<Pending> pending;   // (a root shown from inside the host: shown once it returns)
     std::optional<std::vector<std::string>> pendingThemes;   // (themes set from inside the host: on once it returns)
+    bool closeAsked = false;   // (closed from inside the host mid-edit: closed once it returns)
     int inHost = 0;   // (calls into the host under way: an input's, a frame's)
     bool intoHost(const std::function<bool()>& call);   // (call, into the host: a root or themes set meanwhile wait)
     // the shown root let go of with nothing of it lost, before another takes its place: its edit under way committed,
@@ -122,10 +129,9 @@ private:
     // one. What the app asks as it hears them waits, as from any call into the host: set state and state are the waiting
     // root's, a root asked for is the one shown instead.
     void leaveRoot();
-    bool showPending();   // (the waiting themes and root put on: true when there was either)
+    bool showPending();   // (what waited for the host done - the close, or the themes and root put on: true when any)
     void showWaitingRoot();   // (the root waiting, its predecessor left, in its place - and the app told it is shown)
     void replaceThemes(std::vector<std::string> themes);
-    void replaceRoot(const std::string& root, const json& state);
     bool wheel(WPARAM wp, LPARAM lp);
 };
 

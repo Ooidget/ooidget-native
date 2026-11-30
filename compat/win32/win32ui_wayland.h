@@ -52,6 +52,9 @@ struct WindowState {
     bool ownFrame = false, compositorFrame = false;
 };
 WindowState windowState(HWND h);
+// the keyboard moved to window `to`, or left (null): the compositor's keyboard enter and leave - a test's call, standing
+// in for them. The window that had the keys is told it lost them (WM_KILLFOCUS).
+void keyboardMoved(HWND to);
 // its app id (the toplevel's, and its menu's on the global menu bar): its desktop entry's name without ".desktop"
 // (org.ooidget.Files: org.ooidget.Files.desktop) - the desktop's dock and switcher know it by that, its icon, its pinned
 // place. Default: the program's file name. Best before its first ShowWindow; told the compositor again if later.

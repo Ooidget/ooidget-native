@@ -3,6 +3,7 @@
 #define OOIDGET_APP_BUILD
 #include "ooidget_app.h"
 #include "App.h"
+#include "SchemaCheck.h"
 #include "Clipboard.h"
 #include "Kit.h"
 #include "Platform.h"
@@ -69,6 +70,7 @@ bool OoWindow::bareFrame() const
 void OoWindow::refreshEnvironment()
 {
     json env = app->environment;
+    env["themes"] = document.activeThemes();
     if (bareFrame()) env["windowFrame"] = "app";
     if (env != host.hostEnv) host.hostEnv = std::move(env);
 }
@@ -93,24 +95,32 @@ void OoWindow::useThemes(std::vector<std::string> themes)
     if (!inHost) afterInput(false);
 }
 
+void OoWindow::close()
+{
+    if (!hwnd) return;
+    // (from inside the host with nothing under way to lose - the app closing as it hears an edit's commit among them -:
+    //  at once)
+    if (inHost && host.editing()) {
+        closeAsked = true;
+        return;
+    }
+    if (!inHost) leaveRoot();
+    if (hwnd) DestroyWindow(hwnd);   // (the app may have closed it as it heard the root's last)
+}
+
 void OoWindow::replaceThemes(std::vector<std::string> themes)
 {
-    // (the tree dropped first, while the definitions it was built from are there: a press or key held is released on it,
-    // its handlers' commands the app's to hear - from inside the host, as any)
+    // (a press or key held released first, on the tree as it is, its handlers' commands and what they wrote the app's to
+    // hear - from inside the host, as any: after a frame no input follows to tell them. The tree stays, and an edit under
+    // way with it: the next frame builds it in the new tokens)
     intoHost([&] {
-        host.forget();
+        host.tokensChanging();
+        reportChanges();
         return true;
     });
     document.themes = std::move(themes);
     document.adopt(host);
-}
-
-void OoWindow::replaceRoot(const std::string& root, const json& state)
-{
-    document.root = root;
-    host.forget();
-    host.state = state;
-    seen = host.state;   // (the app's own: not told back to it)
+    refreshEnvironment();
 }
 
 void OoWindow::leaveRoot()
@@ -129,26 +139,48 @@ bool OoWindow::showPending()
     if (inHost) return false;
     bool any = false;
     // (each taken before it is put on: what is asked meanwhile - by the handler of a press themes let go of, by the app as
-    // it hears a leaving root - waits, and is put on after it)
-    while (hwnd && (pendingThemes || pending)) {
+    // it hears a leaving root - waits, and is put on after it; a close, before the next step)
+    while (hwnd && (closeAsked || pendingThemes || pending)) {
         any = true;
         const bool switching = pending.has_value();
-        if (switching) leaveRoot();   // (before any themes: they drop the tree the edit is committed on)
-        if (auto themes = std::exchange(pendingThemes, std::nullopt)) replaceThemes(std::move(*themes));
-        if (switching) showWaitingRoot();
+        if (switching && !closeAsked) leaveRoot();   // (the old root left as it was, before any themes)
+        if (pendingThemes && !closeAsked) replaceThemes(std::move(*std::exchange(pendingThemes, std::nullopt)));
+        if (switching && !closeAsked) showWaitingRoot();
+        if (closeAsked) close();
     }
     return any;
 }
 
 void OoWindow::showWaitingRoot()
 {
+    // (what the old root still holds - a press begun as it was left - let go of first, from inside the host as any: what
+    // the app asks as it hears that waits too, a root in place of the one waiting)
+    intoHost([&] {
+        host.forget();
+        return true;
+    });
+    if (!hwnd) return;   // (the app closed the window as it heard it)
     const Pending next = std::move(*std::exchange(pending, std::nullopt));
-    replaceRoot(next.root, next.state);
+    document.root = next.root;
+    host.state = next.state;
+    startState();
     if (onRoot) onRoot(onRootContext, next.root.c_str());
+}
+
+void OoWindow::startState()
+{
+    host.startState(document.widget(), document.resolver());
+    seen = host.state;   // (the app's own and the component's: none of it told back)
 }
 
 void OoWindow::merge(const json& patch)
 {
+    const auto errors = ooidget::schema::patchErrors(document.component(pending ? pending->root : document.root), patch);
+    if (!errors.empty()) {
+        std::string why = "the state does not fit the root's props";
+        for (const auto& error : errors) why += "; " + error;
+        throw std::invalid_argument(why);
+    }
     json& into = pending ? pending->state : host.state;
     for (const auto& [key, value] : patch.items()) into[key] = value;
     if (!pending)
@@ -400,8 +432,8 @@ void OoWindow::minimumSize(MINMAXINFO& limits) const
     limits.ptMinTrackSize = { r.right - r.left, r.bottom - r.top };
 }
 
-// the window made the active one, or left: left, nothing is held that it can know of - the keys' releases go elsewhere,
-// and the macOS and Linux stand-ins send no WM_KILLFOCUS
+// the window made the active one, or left: left, nothing is held that it can know of - the keys' releases go elsewhere
+// (a window may be left active no more with the keyboard's focus still its own)
 LRESULT OoWindow::activation(WPARAM wp, LPARAM lp)
 {
     if (LOWORD(wp) == WA_INACTIVE && holding(false, false, false)) InvalidateRect(hwnd, nullptr, FALSE);
@@ -415,6 +447,7 @@ LRESULT OoWindow::message(UINT m, WPARAM wp, LPARAM lp)
     case WM_PAINT: paint(); return 0;
     case WM_TIMER: afterInput(true); return 0;
     case kPosted: app->runPosted(); return 0;
+    case WM_CLOSE: close(); return 0;
     case WM_DESTROY: destroyed(); return 0;
     case WM_ACTIVATE: return activation(wp, lp);
     default: return input(m, wp, lp) ? 0 : frameMessage(m, wp, lp);

@@ -70,14 +70,21 @@ OO_APP_API OoWindow* oo_window_new(OoApp* app, const char* title, int width, int
 /* A window that is never shown (a message-only window): its state, commands, text measures and lifetime without a
  * screen - for tests and headless hosts. */
 OO_APP_API OoWindow* oo_window_new_headless(OoApp* app, int width, int height, const char* bundle_json, const char* root);
-/* Closes (destroys) the window: on_close's fn is called, then the app frees the window - its handle must not be used
- * once on_close's fn ran, whoever closed it (this call, or the window's own close button). */
+/* Closes (destroys) the window. First its root is left, as oo_window_set_root leaves one: an edit under way is
+ * committed, and its commands and what the root wrote and on_change had not yet told are told. Then on_close's fn is
+ * called, and the app frees the window - its handle must not be used once on_close's fn ran, whoever closed it (this
+ * call, or the window's own close button). All before this returns, but when called from inside the window's input or
+ * frame (a command's handler) while an edit is under way: then once that returns. */
 OO_APP_API void oo_window_close(OoWindow* window);
 /* fn(ctx) once, as the window goes away; after it, no callback the window was given is called again. */
 OO_APP_API void oo_window_on_close(OoWindow* window, void (*fn)(void* ctx), void* ctx);
 OO_APP_API void oo_window_set_title(OoWindow* window, const char* title);
-OO_APP_API int oo_window_set_state(OoWindow* window, const char* patch_json); /* merged into the root's state; redrawn */
-OO_APP_API const char* oo_window_state(OoWindow* window); /* the root's state, JSON */
+/* Merged into the root's state; redrawn. The patch is checked against the root's interface props, when it has them: a
+ * member they do not declare, or a value that does not fit its schema, and none of it is applied (0, the reasons in
+ * oo_app_last_error). */
+OO_APP_API int oo_window_set_state(OoWindow* window, const char* patch_json);
+/* the root's state, JSON: its initial members from the moment it is shown, then what is set and what the UI writes */
+OO_APP_API const char* oo_window_state(OoWindow* window);
 /* ["dark"]: the bundle's themes on. Called from a command's handler, they are on once that returns; else before this
  * returns. A press or key held is released as they go on: its commands and what it wrote are told. */
 OO_APP_API int oo_window_set_themes(OoWindow* window, const char* themes_json);

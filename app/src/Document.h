@@ -25,6 +25,8 @@ struct Document {
     // the bundle's text: its components, the kit's under them (an app's own of the same name wins)
     Document(const char* bundleJson, const char* rootName, std::filesystem::path images = {});
     const json& widget() const;   // the root's (thrown when the bundle has none of that name)
+    const json& component(const std::string& name) const;   // (the bundle's component of that name; null: none)
+    json activeThemes() const;   // (env.themes: the themes put on; none named, the document's own active ones)
     ooidget_ui::OoidgetHost::Resolve resolver() const;
     void adopt(ooidget_ui::OoidgetHost& host) const;   // styles, the tokens of the themes on, its interactions' sources
 

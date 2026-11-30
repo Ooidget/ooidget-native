@@ -51,6 +51,20 @@ const json& Document::widget() const
     return *w;
 }
 
+const json& Document::component(const std::string& name) const
+{
+    static const json none;
+    const auto found = bundle->components.find(name);
+    return found != bundle->components.end() ? *found : none;
+}
+
+json Document::activeThemes() const
+{
+    if (!themes.empty()) return themes;
+    const json::json_pointer own("/$metadata/activeThemes");
+    return bundle->tokenFile.is_object() ? bundle->tokenFile.value(own, json::array()) : json::array();
+}
+
 ooidget_ui::OoidgetHost::Resolve Document::resolver() const
 {
     return [b = bundle](const std::string& name) { return b->widget(name); };

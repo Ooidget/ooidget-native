@@ -704,6 +704,7 @@ struct FilesObject final : IDataObject {   // the dragged files, as CF_HDROP
         gKeysDown.clear();
         send(self.win, WM_ACTIVATE, WA_INACTIVE, 0);
         send(self.win, WM_NCACTIVATE, FALSE, 0);
+        send(self.win, WM_KILLFOCUS, 0, 0);
     }
 }
 @end
