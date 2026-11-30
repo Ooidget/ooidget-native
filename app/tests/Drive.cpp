@@ -16,18 +16,34 @@
 //   "wheel": [x, y, notches]
 //   "key": "F2", "Ctrl+C", "Ctrl+Shift+R" ...         a key (names below), with Ctrl+ and then Shift+ before it or not
 //   "type": text                                      typed, a character at a time (ASCII)
-//   "onCommand": { "command", "root", "state" }       when the window sends command, another root shown from its handler
+//   "onCommand": { "command", "root", "state", "set"? }   when the window sends command, another root shown from its
+//                                                     handler, then "set" set on the window
+//                                                     (observed "accepted")
 //   "refuseClipboard": bool                           whether the clipboard takes what is copied from now on
 //   "copy": text                                      oo_window_copy_text; observed "copied" says whether it was taken
 //   "select": selection or null                       oo_window_select
-//   "loop": true                                      the run loop's turn: posted work run
+//   "loop": true                                      the run loop's turn: waiting messages dispatched, posted work run
 //   "wait": milliseconds
+//   "trySet": patch                                   oo_window_set_state; observed "accepted"
+//   "keep": name                                      oo_window_state now, kept under that name
+//   "root": { "root", "state"?, "kept"? }             oo_window_set_root, with that state or the one kept; observed
+//                                                     "accepted"
+//   "themes": [names]                                 oo_window_set_themes
+//   "environment": members                            oo_app_set_environment
+//   "resize": [width, height]                         the window's area, as the window system resizes it
+//   "paint": true                                     WM_PAINT: the size told, when it changed
+//   "measure": { "text", "size", "family"?, "weight"? }   oo_app_text_width_weight, observed in "widths"
+//   "post": label                                     oo_app_post of work that records the label in "ran"; observed "posted"
+//   "close": true                                     oo_window_close
+//   "free": true                                      oo_app_free: the last step but observations
 //   "observe": name                                   what the window is now, under that name in the output
 // The output, on stdout: { name: { "root", "state", "editing", "focused", "error", "menu" (its labels, "|" between,
-// "-" a separator), "commands" ("method params", all so far), "clipboard", "cursor" ("ibeam", "arrow" or "other"),
-// "selection", "boxes", "minTrackSize" (pixels), "scale", "copied", "onCard", "switched" ({ "accepted", "rootInside",
-// "toldAfter" (what on_change told since), "leaving" (the commands told before the new root was shown) }, once
-// onCommand's switch was asked) } }. A step that cannot be done: its reason on stderr, exit 1.
+// "-" a separator), "commands" ("method params", all so far), "changes" (on_change's patches), "roots" (on_root's),
+// "resizes" (on_resize's sizes), "ran", "widths", "clipboard", "closed", "cursor" ("ibeam", "arrow" or "other"),
+// "selection", "boxes", "size", "minTrackSize" (pixels), "scale", "copied", "accepted", "posted", "onCard", "switched"
+// ({ "accepted", "rootInside", "stateInside", "toldAfter" (what on_change told since), "leaving" (the commands told
+// before the new root was shown) }, once onCommand's switch was asked) } }. Of a window closed, only what was told of it.
+// A step that cannot be done: its reason on stderr, exit 1.
 #include "App.h"
 #include "Png.h"
 #include "ooidget_app.h"
@@ -73,10 +89,13 @@ struct Driver {
     OoWindow* window = nullptr;
     std::unique_ptr<ooidget_ui::Canvas> canvas;
     std::string bundle, clipboard;
-    bool refuses = false;
+    bool refuses = false, closed = false;
     float scale = 1;   // (the canvas's, over 96 DPI)
     json commands = json::array(), observed = json::object(), onCommand = json::object(), switched;
-    json last = json::object();   // ("copied", "onCard": of the last step that says)
+    json last = json::object();   // ("copied", "accepted", "posted", "onCard": of the last step that says)
+    // what the callbacks told, and the measures taken, all so far
+    std::map<std::string, std::string> kept;   // (states, by the names "keep" gave them)
+    json changes = json::array(), roots = json::array(), resizes = json::array(), ran = json::array(), widths = json::array();
 
     void open(const json& step)
     {
@@ -84,6 +103,9 @@ struct Driver {
         canvas.reset();
         window = oo_window_new_headless(app, step.at("width"), step.at("height"), bundle.c_str(), step.at("root").get<std::string>().c_str());
         require(window != nullptr, "a headless window");
+        closed = false;
+        oo_window_on_resize(window, resized, this);
+        oo_window_on_close(window, windowClosed, this);
         window->clipboard = { [this] { return clipboard; },
                               [this](const std::string& text) {
                                   if (!refuses) clipboard = text;
@@ -101,19 +123,77 @@ struct Driver {
         d.commands.push_back(std::string(method) + " " + params);
         if (d.onCommand.value("command", std::string()) != method) return;
         const bool accepted = oo_window_set_root(d.window, d.onCommand.at("root").get<std::string>().c_str(), d.onCommand.at("state").dump().c_str()) != 0;
-        d.switched = { { "accepted", accepted }, { "rootInside", d.window->document.root }, { "toldAfter", "" } };
+        const std::string inside = d.window->document.root;
+        if (d.onCommand.contains("set")) d.last["accepted"] = oo_window_set_state(d.window, d.onCommand["set"].dump().c_str()) != 0;
+        d.switched = { { "accepted", accepted }, { "rootInside", inside }, { "stateInside", json::parse(oo_window_state(d.window)) }, { "toldAfter", "" } };
     }
 
-    static void rootShown(void* ctx, const char*)
+    static void rootShown(void* ctx, const char* root)
     {
         auto& d = *static_cast<Driver*>(ctx);
+        d.roots.push_back(root);
         if (!d.switched.is_null()) d.switched["leaving"] = d.commands;
     }
 
     static void changed(void* ctx, const char* patch)
     {
         auto& d = *static_cast<Driver*>(ctx);
+        d.changes.push_back(json::parse(patch));
         if (!d.switched.is_null()) d.switched["toldAfter"] = d.switched["toldAfter"].get<std::string>() + patch;
+    }
+
+    static void resized(void* ctx, float width, float height) { static_cast<Driver*>(ctx)->resizes.push_back({ width, height }); }
+    static void windowClosed(void* ctx) { static_cast<Driver*>(ctx)->closed = true; }
+
+    void post(const std::string& label)
+    {
+        struct Work {
+            Driver* driver;
+            std::string label;
+        };
+        auto work = std::make_unique<Work>(Work{ this, label });
+        const bool accepted = oo_app_post(
+                                  app,
+                                  [](void* ctx) {
+                                      const std::unique_ptr<Work> run(static_cast<Work*>(ctx));
+                                      run->driver->ran.push_back(run->label);
+                                  },
+                                  work.get()) != 0;
+        if (accepted) static_cast<void>(work.release());   // (the work's, run exactly once)
+        last["posted"] = accepted;
+    }
+
+    // the run loop's turn: what waits in the window system's queue dispatched, posted work's wake-up among it
+    void turn()
+    {
+        for (MSG msg; PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE);) DispatchMessageW(&msg);
+    }
+
+    void root(const json& step)
+    {
+        std::string state = step.contains("state") ? step["state"].dump() : std::string();
+        if (step.contains("kept")) state = kept.at(step["kept"].get<std::string>());
+        last["accepted"] = oo_window_set_root(&shown(), step.at("root").get<std::string>().c_str(), state.empty() ? nullptr : state.c_str()) != 0;
+    }
+
+    void resize(const json& size)
+    {
+        const float s = GetDpiForWindow(shown().hwnd) / 96.f;
+        SetWindowPos(shown().hwnd, nullptr, 0, 0, (int)std::lround(size.at(0).get<float>() * s), (int)std::lround(size.at(1).get<float>() * s), SWP_NOMOVE | SWP_NOZORDER);
+        canvas.reset();
+    }
+
+    void measure(const json& what)
+    {
+        const std::string family = what.value("family", std::string());
+        widths.push_back(oo_app_text_width_weight(app, family.c_str(), what.at("size"), what.value("weight", 0), what.at("text").get<std::string>().c_str()));
+    }
+
+    void free()
+    {
+        canvas.reset();
+        window = nullptr;
+        oo_app_free(std::exchange(app, nullptr));
     }
 
     OoWindow& shown() const
@@ -223,8 +303,20 @@ struct Driver {
         return labels;
     }
 
+    // what the callbacks told: all there is to say of a window that is closed
+    json told() const
+    {
+        json o = {
+            { "commands", commands }, { "changes", changes }, { "roots", roots }, { "resizes", resizes }, { "ran", ran }, { "widths", widths }, { "clipboard", clipboard }, { "closed", closed }
+        };
+        if (!switched.is_null()) o["switched"] = switched;
+        o.update(last);
+        return o;
+    }
+
     json observation() const
     {
+        if (closed || !window) return told();
         OoWindow& w = shown();
         const LPCWSTR cursor = ooidget_app::cursorFor(w.host.cursor());
         MINMAXINFO limits{};
@@ -235,8 +327,6 @@ struct Driver {
                    { "focused", w.host.focusState().set },
                    { "error", w.host.error },
                    { "menu", menu() },
-                   { "commands", commands },
-                   { "clipboard", clipboard },
                    { "cursor", cursor == IDC_IBEAM ? "ibeam" :
                                cursor == IDC_ARROW ? "arrow" :
                                                      "other" },
@@ -244,8 +334,10 @@ struct Driver {
                    { "boxes", w.host.boxes() },
                    { "minTrackSize", { limits.ptMinTrackSize.x, limits.ptMinTrackSize.y } },
                    { "scale", GetDpiForWindow(w.hwnd) / 96.f } };
-        if (!switched.is_null()) o["switched"] = switched;
-        o.update(last);
+        float width = 0, height = 0;
+        require(oo_window_size(&w, &width, &height) != 0, "the window's size");
+        o["size"] = { width, height };
+        o.update(told());
         return o;
     }
 
@@ -284,7 +376,18 @@ struct Driver {
             { "refuseClipboard", [](Driver& d, const json& v) { d.refuses = v; } },
             { "copy", [](Driver& d, const json& v) { d.last["copied"] = oo_window_copy_text(&d.shown(), v.get<std::string>().c_str()) != 0; } },
             { "select", [](Driver& d, const json& v) { require(oo_window_select(&d.shown(), v.dump().c_str()), "the selection"); } },
-            { "loop", [](Driver& d, const json&) { d.app->runPosted(); } },
+            { "loop", [](Driver& d, const json&) { d.turn(); } },
+            { "trySet", [](Driver& d, const json& v) { d.last["accepted"] = oo_window_set_state(&d.shown(), v.dump().c_str()) != 0; } },
+            { "keep", [](Driver& d, const json& v) { d.kept[v.get<std::string>()] = oo_window_state(&d.shown()); } },
+            { "root", [](Driver& d, const json& v) { d.root(v); } },
+            { "themes", [](Driver& d, const json& v) { require(oo_window_set_themes(&d.shown(), v.dump().c_str()), "the themes"); } },
+            { "environment", [](Driver& d, const json& v) { require(oo_app_set_environment(d.app, v.dump().c_str()), "the environment"); } },
+            { "resize", [](Driver& d, const json& v) { d.resize(v); } },
+            { "paint", [](Driver& d, const json&) { SendMessageW(d.shown().hwnd, WM_PAINT, 0, 0); } },
+            { "measure", [](Driver& d, const json& v) { d.measure(v); } },
+            { "post", [](Driver& d, const json& v) { d.post(v); } },
+            { "close", [](Driver& d, const json&) { oo_window_close(&d.shown()); } },
+            { "free", [](Driver& d, const json&) { d.free(); } },
             { "wait", [](Driver&, const json& v) { std::this_thread::sleep_for(std::chrono::milliseconds(v.get<int>())); } },
             { "observe", [](Driver& d, const json& v) { d.observed[v.get<std::string>()] = d.observation(); } },
         };
@@ -307,8 +410,7 @@ json run(const json& script)
         if (!step.is_object() || step.size() != 1) throw std::runtime_error("a step is an object of one member: " + step.dump());
         d.step(step.begin().key(), step.begin().value());
     }
-    d.canvas.reset();
-    oo_app_free(d.app);   // (frees the window)
+    d.free();   // (the window with it)
     return d.observed;
 }
 
