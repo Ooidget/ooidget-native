@@ -4,6 +4,7 @@
 // becomes one of these before its first ShowWindow; after it, it stays what it was shown as.
 #pragma once
 #include "win32ui.h"
+#include "../FrameShape.h"
 
 namespace win32ui {
 // A layer surface (zwlr_layer_shell_v1) instead of a toplevel: its layer, the output edges it is anchored to (both of
@@ -38,6 +39,10 @@ struct FrameInsets {
     int grip = 0;
 };
 void setFrameInsets(HWND h, const FrameInsets& insets);
+// h's frame's shape (FrameShape.h), for one that draws its own: its corners cut out of its frames and its shadow given
+// the compositor (KWin's org_kde_kwin_shadow; a compositor without it draws none) while it floats - neither while it is
+// maximised, full screen or tiled, nor where the compositor draws the frame after all. Set again as it changes.
+void setFrameShape(HWND h, const FrameShape& shape);
 // full screen asked of the compositor (xdg_toplevel's set_fullscreen, on the output it chooses), or left: what it
 // grants comes back as WindowState's fullscreen, with WM_SIZE
 void setFullScreen(HWND h, bool on);
@@ -55,6 +60,9 @@ WindowState windowState(HWND h);
 // the keyboard moved to window `to`, or left (null): the compositor's keyboard enter and leave - a test's call, standing
 // in for them. The window that had the keys is told it lost them (WM_KILLFOCUS).
 void keyboardMoved(HWND to);
+// the compositor's word on h's frame - whether it draws it one (xdg-decoration's mode) and whether h is full screen: a
+// test's call, standing in for its decoration and configure events. Whether h asks to draw its own is asked of it first.
+void frameConfigured(HWND h, bool compositorFrame, bool fullscreen);
 // its app id (the toplevel's, and its menu's on the global menu bar): its desktop entry's name without ".desktop"
 // (org.ooidget.Files: org.ooidget.Files.desktop) - the desktop's dock and switcher know it by that, its icon, its pinned
 // place. Default: the program's file name. Best before its first ShowWindow; told the compositor again if later.

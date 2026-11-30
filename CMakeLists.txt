@@ -119,17 +119,17 @@ elseif(UNIX)
     endif()
     # Win32's windows, messages and shell (compat/win32/win32ui.h) on Wayland (compat/win32ui_wayland.cpp: xdg-shell,
     # wlr-layer-shell - compat/win32/win32ui_wayland.h - xkbcommon keys) and POSIX (compat/win32ui_linux.cpp). The
-    # protocols' code made by wayland-scanner: wayland-protocols', and wlr-layer-shell's, vendored (compat/wayland)
+    # protocols' code made by wayland-scanner: wayland-protocols', and wlr-layer-shell's and KWin's shadows', here (compat/wayland)
     pkg_get_variable(OOIDGET_UI_WAYLAND_PROTOCOLS wayland-protocols pkgdatadir)
     find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
     # The session bus (libdbus): a window's menu on the desktop's global menu bar - com.canonical.dbusmenu
     # (compat/win32ui_appmenu.cpp) - and the desktop's file chooser, xdg-desktop-portal's (compat/win32ui_portal.cpp)
     pkg_check_modules(OOIDGET_UI_DBUS REQUIRED IMPORTED_TARGET dbus-1)
-    add_library(ooidget_ui_win32ui ${OOIDGET_LIBRARY_KIND} compat/win32ui_wayland.cpp compat/win32ui_appmenu.cpp compat/win32ui_portal.cpp compat/win32ui_linux.cpp)
+    add_library(ooidget_ui_win32ui ${OOIDGET_LIBRARY_KIND} compat/win32ui_wayland.cpp compat/win32ui_appmenu.cpp compat/win32ui_portal.cpp compat/win32ui_linux.cpp compat/wayland/KwinShadow.cpp)
     foreach(xml stable/xdg-shell/xdg-shell.xml stable/viewporter/viewporter.xml unstable/xdg-decoration/xdg-decoration-unstable-v1.xml staging/fractional-scale/fractional-scale-v1.xml
                 staging/cursor-shape/cursor-shape-v1.xml unstable/tablet/tablet-unstable-v2.xml unstable/pointer-constraints/pointer-constraints-unstable-v1.xml
                 unstable/relative-pointer/relative-pointer-unstable-v1.xml unstable/text-input/text-input-unstable-v3.xml
-                "${CMAKE_CURRENT_SOURCE_DIR}/compat/wayland/wlr-layer-shell-unstable-v1.xml")
+                "${CMAKE_CURRENT_SOURCE_DIR}/compat/wayland/wlr-layer-shell-unstable-v1.xml" "${CMAKE_CURRENT_SOURCE_DIR}/compat/wayland/kde-shadow.xml")
         if(NOT IS_ABSOLUTE "${xml}")
             set(xml "${OOIDGET_UI_WAYLAND_PROTOCOLS}/${xml}")
         endif()

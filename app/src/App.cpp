@@ -11,7 +11,7 @@
 #include <windowsx.h>
 #include <algorithm>
 #if defined(__linux__)
-#include "win32ui_wayland.h"   // (whether the compositor draws the window's frame)
+#include "win32ui_wayland.h"   // (whether the compositor draws the window's frame; an own frame's shape)
 #endif
 
 namespace ooidget_app {
@@ -28,6 +28,21 @@ POINT pointAt(HWND w, LPARAM lp, bool screen)
     if (screen) ScreenToClient(w, &p);
     return p;
 }
+// (the cursor resizing the edge a hit names, null for any other part)
+LPCWSTR edgeCursor(LRESULT hit)
+{
+    if (hit == HTLEFT || hit == HTRIGHT) return IDC_SIZEWE;
+    if (hit == HTTOP || hit == HTBOTTOM) return IDC_SIZENS;
+    if (hit == HTTOPLEFT || hit == HTBOTTOMRIGHT) return IDC_SIZENWSE;
+    if (hit == HTTOPRIGHT || hit == HTBOTTOMLEFT) return IDC_SIZENESW;
+    return nullptr;
+}
+// (env.windowFrame for an app that asked for its own: macOS's system buttons stay, over the root)
+#if defined(__APPLE__)
+constexpr const char* kOwnFrame = "overlay";
+#else
+constexpr const char* kOwnFrame = "app";
+#endif
 }
 
 LPCWSTR cursorFor(const std::string& name)
@@ -58,10 +73,19 @@ Rect OoWindow::area() const
     return { 0, 0, rc.right / s, rc.bottom / s };
 }
 
+bool OoWindow::compositorFrame() const
+{
+#if defined(__linux__)
+    return win32ui::windowState(hwnd).compositorFrame;
+#else
+    return false;
+#endif
+}
+
 bool OoWindow::bareFrame() const
 {
 #if defined(__linux__)
-    return ready && !win32ui::windowState(hwnd).compositorFrame;
+    return (ready || app->ownTitleBar > 0) && !compositorFrame();
 #else
     return false;
 #endif
@@ -71,12 +95,29 @@ void OoWindow::refreshEnvironment()
 {
     json env = app->environment;
     env["themes"] = document.activeThemes();
-    if (bareFrame()) env["windowFrame"] = "app";
+    if (app->ownTitleBar > 0) {
+        if (compositorFrame()) env["windowFrame"] = "system";
+        env["windowActive"] = active;
+        env["windowMaximised"] = IsZoomed(hwnd) != FALSE;
+    } else if (bareFrame()) env["windowFrame"] = "app";
     if (env != host.hostEnv) host.hostEnv = std::move(env);
+}
+
+void OoWindow::dressFrame()
+{
+#if defined(__linux__)
+    if (app->ownTitleBar > 0) win32ui::setFrameShape(hwnd, app->frameShape);
+#elif defined(__APPLE__)
+    if (app->ownTitleBar > 0) win32ui_overlayTitleBar(hwnd, app->ownTitleBar);
+#elif defined(_WIN32)
+    // (the frame worked out again, without its title bar: WM_NCCALCSIZE's answer at creation is not taken as asked)
+    if (app->ownTitleBar > 0) SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+#endif
 }
 
 void OoWindow::environmentChanged()
 {
+    dressFrame();
     refreshEnvironment();
     if (hwnd) InvalidateRect(hwnd, nullptr, FALSE);
 }
@@ -220,6 +261,8 @@ void OoWindow::paint()
     BeginPaint(hwnd, &ps);
     refreshEnvironment();   // (the compositor may settle on its frame, or none, after the window was made)
     if (ready && canvas.begin()) {
+        // (an own frame's pixels keep their alpha: black under whatever the root leaves unpainted, as an opaque window's)
+        if (app->ownTitleBar > 0) canvas.clear(0);
         intoHost([&] {
             host.draw(canvas, document.widget(), area(), document.resolver());
             return true;
@@ -331,21 +374,123 @@ bool OoWindow::keyboard(UINT m, WPARAM wp)
     }
 }
 
-// (the frame the system's - WM_NCCALCSIZE left to it: its edges and title bar; a "drag" region moves it too)
+// (a bare frame's edges are the window's to report; else the frame is the system's - WM_NCCALCSIZE left to it, or an own
+//  frame's side borders on Windows: its edges and title bar; a "drag" region moves it)
 LRESULT OoWindow::frameHit(WPARAM wp, LPARAM lp)
 {
     const POINT p = pointAt(hwnd, lp, true);
     const float s = scaleOf(hwnd), x = p.x / s, y = p.y / s;
     if (bareFrame()) {
         const Rect a = area();
-        return ooidget_ui::kit::hitTest(host, x, y, a.w, a.h, IsZoomed(hwnd));
+        bool whole = IsZoomed(hwnd);
+#if defined(__linux__)
+        whole |= win32ui::windowState(hwnd).fullscreen;
+#endif
+        return ooidget_ui::kit::hitTest(host, x, y, a.w, a.h, whole);
     }
     const LRESULT hit = DefWindowProcW(hwnd, WM_NCHITTEST, wp, lp);
     return hit == HTCLIENT && host.regionAt(x, y) == "drag" ? HTCAPTION : hit;
 }
 
+bool OoWindow::resizeCursor()
+{
+    POINT at{};
+    if (!bareFrame() || !GetCursorPos(&at)) return false;
+    const LPCWSTR cursor = edgeCursor(frameHit(0, MAKELPARAM(at.x, at.y)));
+    if (cursor) SetCursor(LoadCursorW(nullptr, cursor));
+    return cursor != nullptr;
+}
+
+// An own frame's messages, those the system's frame would answer: nullopt, not one of them.
+std::optional<LRESULT> OoWindow::ownFrameMessage(UINT m, WPARAM wp, LPARAM lp)
+{
+    if (app->ownTitleBar <= 0) return std::nullopt;
+#if defined(__linux__)
+    (void)wp;
+    (void)lp;
+    if (m == WM_NCCALCSIZE) return 0;   // (the whole window the client's: the compositor asked for no frame)
+#elif defined(_WIN32)
+    switch (m) {
+    case WM_NCCALCSIZE:
+        if (wp) return withoutTitleBar(wp, lp);
+        break;
+    case WM_NCHITTEST: return ownHit(wp, lp);
+    case WM_NCMOUSEMOVE:
+    case WM_NCLBUTTONDOWN:
+    case WM_NCLBUTTONDBLCLK:
+        if (wp == HTMAXBUTTON) return maximisePointer(m, wp, lp);
+        break;
+    case WM_NCMOUSELEAVE:
+        if (GetCapture() != hwnd) fromInput([&] { return host.mouseMove(-1e6f, -1e6f); });
+        break;
+    default: break;
+    }
+#else
+    (void)m;
+    (void)wp;
+    (void)lp;
+#endif
+    return std::nullopt;
+}
+
+#if defined(_WIN32)
+// An own frame on Windows: the title bar taken into the client area, the side and bottom borders left to the system - and
+// with them its shadow and rounded corners -, the top edge still resizing; the root's "maximise" region reported as the
+// maximise button, for the system's snap layouts, and its pointer given to the root as the client's.
+int OoWindow::topBorder() const
+{
+    const UINT dpi = GetDpiForWindow(hwnd);
+    return GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+}
+
+LRESULT OoWindow::withoutTitleBar(WPARAM wp, LPARAM lp)
+{
+    RECT& client = reinterpret_cast<NCCALCSIZE_PARAMS*>(lp)->rgrc[0];
+    const LONG top = client.top;
+    const LRESULT result = DefWindowProcW(hwnd, WM_NCCALCSIZE, wp, lp);
+    client.top = top + (IsZoomed(hwnd) ? topBorder() : 0);   // (maximised: the frame hangs past the screen's edges)
+    return result;
+}
+
+LRESULT OoWindow::ownHit(WPARAM wp, LPARAM lp)
+{
+    const LRESULT hit = DefWindowProcW(hwnd, WM_NCHITTEST, wp, lp);
+    const POINT p = pointAt(hwnd, lp, true);
+    const float s = scaleOf(hwnd);
+    const int border = topBorder();
+    // (the top edge is the client's now: it and its corners reported here - the system still answers for the side borders)
+    if (p.y < border && !IsZoomed(hwnd) && (hit == HTCLIENT || hit == HTLEFT || hit == HTRIGHT)) {
+        RECT client;
+        GetClientRect(hwnd, &client);
+        if (hit == HTLEFT || p.x < border) return HTTOPLEFT;
+        if (hit == HTRIGHT || p.x >= client.right - border) return HTTOPRIGHT;
+        return HTTOP;
+    }
+    if (hit != HTCLIENT) return hit;
+    const std::string region = host.regionAt(p.x / s, p.y / s);
+    return region == "maximise" ? HTMAXBUTTON : region == "drag" ? HTCAPTION : HTCLIENT;
+}
+
+// (a press captures the pointer: its release comes as the client's, wherever it is - a click on the button, else let go)
+LRESULT OoWindow::maximisePointer(UINT m, WPARAM wp, LPARAM lp)
+{
+    const POINT p = pointAt(hwnd, lp, true);
+    const float s = scaleOf(hwnd), x = p.x / s, y = p.y / s;
+    if (m == WM_NCMOUSEMOVE) {
+        TRACKMOUSEEVENT t{ sizeof t, TME_LEAVE | TME_NONCLIENT, hwnd, 0 };
+        TrackMouseEvent(&t);
+        fromInput([&] { return host.mouseMove(x, y); });
+        return DefWindowProcW(hwnd, m, wp, lp);
+    }
+    SetCapture(hwnd);
+    fromInput([&] { return host.mouseDown(x, y); });
+    return 0;   // (the system's own button not drawn or pressed)
+}
+#endif
+
 LRESULT OoWindow::frameMessage(UINT m, WPARAM wp, LPARAM lp)
 {
+    if (const auto own = ownFrameMessage(m, wp, lp)) return *own;
     switch (m) {
     case WM_NCHITTEST: return frameHit(wp, lp);
 #if defined(_WIN32)
@@ -371,6 +516,7 @@ LRESULT OoWindow::frameMessage(UINT m, WPARAM wp, LPARAM lp)
         return 0;
     case WM_SETCURSOR:
         if (LOWORD(lp) != HTCLIENT) return DefWindowProcW(hwnd, m, wp, lp);
+        if (resizeCursor()) return TRUE;
         SetCursor(LoadCursorW(nullptr, cursorFor(host.cursor())));
         return TRUE;
     default: return DefWindowProcW(hwnd, m, wp, lp);
@@ -428,6 +574,7 @@ void OoWindow::minimumSize(MINMAXINFO& limits) const
     RECT r{ 0, 0, client.w, client.h };
 #if defined(_WIN32)
     AdjustWindowRectExForDpi(&r, (DWORD)GetWindowLongPtrW(hwnd, GWL_STYLE), FALSE, 0, GetDpiForWindow(hwnd));
+    if (app->ownTitleBar > 0) r.top = 0;   // (no title bar above the client)
 #endif
     limits.ptMinTrackSize = { r.right - r.left, r.bottom - r.top };
 }
@@ -436,7 +583,12 @@ void OoWindow::minimumSize(MINMAXINFO& limits) const
 // (a window may be left active no more with the keyboard's focus still its own)
 LRESULT OoWindow::activation(WPARAM wp, LPARAM lp)
 {
-    if (LOWORD(wp) == WA_INACTIVE && holding(false, false, false)) InvalidateRect(hwnd, nullptr, FALSE);
+    active = LOWORD(wp) != WA_INACTIVE;
+    if (!active && holding(false, false, false)) InvalidateRect(hwnd, nullptr, FALSE);
+    if (app->ownTitleBar > 0) {   // (its buttons grey while it is not)
+        refreshEnvironment();
+        InvalidateRect(hwnd, nullptr, FALSE);
+    }
     return DefWindowProcW(hwnd, WM_ACTIVATE, wp, lp);
 }
 
@@ -515,13 +667,37 @@ void OoApp::addOverrides(const json& patch)
     environment.merge_patch(patch);
 }
 
+json OoApp::composed() const
+{
+    json env = system;
+    if (ownTitleBar > 0) env["windowFrame"] = kOwnFrame;
+    env.merge_patch(overrides);
+    return env;
+}
+
+void OoApp::useOwnFrame(float titleBar)
+{
+    if (!(titleBar > 0)) throw std::invalid_argument("an own frame's title bar has a height above 0");
+    if (!windows.empty()) throw std::logic_error("an own frame is asked for before the first window is opened");
+    ownTitleBar = titleBar;
+    if (!overrides.contains("windowFrame")) environment["windowFrame"] = kOwnFrame;
+    readFrameShape();
+}
+
+void OoApp::readFrameShape()
+{
+#if defined(__linux__)
+    if (ownTitleBar > 0) frameShape = ooidget_app::frameShape(desktopFrame(system.value("desktop", std::string())));
+#endif
+}
+
 void OoApp::systemChanged(const json& patch)
 {
     system.merge_patch(patch);
-    json env = system;
-    env.merge_patch(overrides);
+    json env = composed();
     if (env == environment) return;
     environment = std::move(env);
+    readFrameShape();   // (dark or light: the desktop's colours changed with it)
     for (OoWindow* window : windows) window->environmentChanged();
     if (onEnvironment) onEnvironment(onEnvironmentContext, environment.dump(-1, ' ', false, json::error_handler_t::replace).c_str());
 }

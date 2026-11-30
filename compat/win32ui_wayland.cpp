@@ -17,6 +17,7 @@
 #include "PipeWriter.h"
 #include "win32ui_appmenu.h"
 #include "win32/win32ui_wayland.h"
+#include "wayland/KwinShadow.h"
 #include <wayland-client.h>
 #include <wayland-cursor.h>
 #include <xkbcommon/xkbcommon.h>
@@ -28,6 +29,7 @@
 #include "pointer-constraints-unstable-v1-client-protocol.h"
 #include "relative-pointer-unstable-v1-client-protocol.h"
 #include "text-input-unstable-v3-client-protocol.h"
+#include "kde-shadow-client-protocol.h"
 #define namespace namespace_   // (an argument's name there, C's: a keyword in C++)
 #include "wlr-layer-shell-unstable-v1-client-protocol.h"
 #undef namespace
@@ -118,6 +120,7 @@ struct Display {
     wl_seat* seat = nullptr;
     xdg_wm_base* wm = nullptr;
     zxdg_decoration_manager_v1* decorations = nullptr;
+    org_kde_kwin_shadow_manager* shadows = nullptr;   // (KWin's: it draws the shadows given it)
     wp_fractional_scale_manager_v1* fractional = nullptr;
     wp_viewporter* viewporter = nullptr;
     wp_cursor_shape_manager_v1* cursorShapes = nullptr;
@@ -207,7 +210,9 @@ struct Window final : HWND__ {
     bool ownFrame = false, compositorFrame = false;   // (it draws its frame - translucent frames; the compositor draws one anyway)
     unsigned tiled = 0;   // (XDG_TOPLEVEL_STATE_TILED_*'s: 1 left, 2 right, 4 top, 8 bottom)
     win32ui::FrameInsets insets;
-    bool reframed = false;   // (its insets changed: the next frame committed with them, its pixels changed or not)
+    bool reframed = false;   // (its insets, shape or state changed: the next frame committed with them, its pixels changed or not)
+    win32ui::FrameShape shape;   // (win32ui::setFrameShape's)
+    win32ui::SurfaceShadow shadow;   // (the one the compositor draws now)
     // a configure's state, applied as it is acknowledged
     double pendingW = 0, pendingH = 0;
     bool pendingMaximized = false, pendingFullscreen = false, pendingActivated = false;
@@ -233,6 +238,14 @@ struct Window final : HWND__ {
     unsigned pixelHeight() const override { return (unsigned)std::max(1L, std::lround(h * scale())); }
     float dpi() const override { return 96 * (float)scale(); }
     bool shown() const override { return visible && mapped; }
+    // (its own frame, floating: the shape's corners and shadow are its)
+    // (whether the compositor draws its frame. Full screen there is none to draw, but KWin answers a window that draws its
+    //  own with server side then: its own it stays, its title bar and buttons with it)
+    bool framedByCompositor() const { return compositorFrame && !(ownFrame && fullscreen); }
+    bool shaped() const { return toplevel && ownFrame && !framedByCompositor() && !maximized && !fullscreen && !tiled; }
+    float cornerRadius() const override { return shaped() ? shape.radius * (float)scale() : 0; }
+    void reshape();   // (the next frame committed whole, its shape's corners and shadow as they are now)
+    void reshapeForPending();   // (reshape, when the configure taken now changes what its shape depends on)
     void present(const uint32_t* px, unsigned bw, unsigned bh, size_t stride) override;
 #if OOIDGET_UI_GL
     wl_egl_window* egl = nullptr;   // (the GPU path's: made as its frames first go there, gone with its surface)
@@ -408,6 +421,7 @@ void Window::present(const uint32_t* px, unsigned bw, unsigned bh, size_t stride
         std::memcpy(&b->px[(size_t)y * bw], row, (size_t)bw * 4);
         std::memcpy(&shownPx[(size_t)y * bw], row, (size_t)bw * 4);
     }
+    win32ui::cutCorners(b->px, bw, bh, cornerRadius());
     shownW = bw;
     shownH = bh;
     wl_surface_attach(surface, b->buffer, 0, 0);
@@ -419,10 +433,20 @@ void Window::present(const uint32_t* px, unsigned bw, unsigned bh, size_t stride
 }
 // the surface's state for a frame of bw x bh about to be committed: its buffer's place, its frame's, the compositor's
 // callback once it shows it (the next paint's pace)
+void Window::reshape()
+{
+    reframed = dirty = true;
+    shownW = shownH = 0;   // (all of it damaged: its corners may differ with no pixel drawn differently)
+}
+void Window::reshapeForPending()
+{
+    if (ownFrame && (pendingMaximized != maximized || pendingFullscreen != fullscreen || pendingTiled != tiled || pendingActivated != activated)) reshape();
+}
 void Window::committing(unsigned bw, unsigned bh)
 {
     placeBuffer(bw, bh);
     placeFrame();
+    shadow.show(gWl.shadows, gWl.shm, surface, shaped() ? (activated ? shape.active : shape.inactive) : nullptr);
     if (frame) wl_callback_destroy(frame);
     frame = wl_surface_frame(surface);
     wl_callback_add_listener(frame, &kFrame, this);
@@ -869,7 +893,7 @@ void button(Window* w, uint32_t b, bool down)
     }
     // (a right click on the app's own caption: the compositor's window menu - only where the app draws the window's frame;
     // where the compositor draws it, its title bar has the menu and the app's header keeps its right click)
-    if (bit == MK_RBUTTON && w->toplevel && !w->compositorFrame && send(w, WM_NCHITTEST, 0, screenAt(w)) == HTCAPTION) {
+    if (bit == MK_RBUTTON && w->toplevel && !w->framedByCompositor() && send(w, WM_NCHITTEST, 0, screenAt(w)) == HTCAPTION) {
         gWl.buttons &= ~bit;
         xdg_toplevel_show_window_menu(w->toplevel, gWl.seat, gWl.serial, (int32_t)gWl.px, (int32_t)gWl.py);
         return;
@@ -1120,6 +1144,7 @@ const wl_registry_listener kRegistry = {
             gWl.wm = bind<xdg_wm_base>(r, name, &xdg_wm_base_interface, v, 5);
             xdg_wm_base_add_listener(gWl.wm, &kWm, nullptr);
         } else if (i == zxdg_decoration_manager_v1_interface.name) gWl.decorations = bind<zxdg_decoration_manager_v1>(r, name, &zxdg_decoration_manager_v1_interface, v, 1);
+        else if (i == org_kde_kwin_shadow_manager_interface.name) gWl.shadows = bind<org_kde_kwin_shadow_manager>(r, name, &org_kde_kwin_shadow_manager_interface, v, 2);
         else if (i == wp_fractional_scale_manager_v1_interface.name) gWl.fractional = bind<wp_fractional_scale_manager_v1>(r, name, &wp_fractional_scale_manager_v1_interface, v, 1);
         else if (i == wp_viewporter_interface.name) gWl.viewporter = bind<wp_viewporter>(r, name, &wp_viewporter_interface, v, 1);
         else if (i == wp_cursor_shape_manager_v1_interface.name) gWl.cursorShapes = bind<wp_cursor_shape_manager_v1>(r, name, &wp_cursor_shape_manager_v1_interface, v, 1);
@@ -1210,6 +1235,7 @@ void configured(Window* w)   // (a configure acknowledged: its size and states t
 {
     const bool first = !w->configured, states = w->pendingMaximized != w->maximized || w->pendingFullscreen != w->fullscreen || w->pendingTiled != w->tiled;
     const bool restored = leavesFullSize(w);
+    w->reshapeForPending();
     w->maximized = w->pendingMaximized;
     w->fullscreen = w->pendingFullscreen;
     w->tiled = w->pendingTiled;
@@ -1297,6 +1323,7 @@ const zwlr_layer_surface_v1_listener kLayer = {
 const zxdg_toplevel_decoration_v1_listener kDecoration = { [](void* data, zxdg_toplevel_decoration_v1*, uint32_t mode) {
     auto* w = (Window*)data;
     w->compositorFrame = mode == ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE;
+    if (w->ownFrame) w->reshape();
     w->dirty = true;
 } };
 bool drawsOwnFrame(Window* w);
@@ -1440,6 +1467,7 @@ void unmap(Window* w)   // (hidden: its role and surface gone, its frames with t
     if (w->fractional) wp_fractional_scale_v1_destroy(w->fractional);
     if (w->viewport) wp_viewport_destroy(w->viewport);
     w->dropFrames();
+    w->shadow.forget();
     wl_surface_destroy(w->surface);
     w->surface = nullptr;
     w->locked = nullptr;
@@ -2563,6 +2591,13 @@ void win32ui::setFrameInsets(HWND h, const FrameInsets& insets)
     w->insets = insets;
     w->reframed = w->dirty = true;   // (taken with its next frame: the geometry and its size together)
 }
+void win32ui::setFrameShape(HWND h, const FrameShape& shape)
+{
+    Window* w = W(h);
+    if (!w) return;
+    w->shape = shape;
+    w->reshape();
+}
 void win32ui::showWindowMenu(HWND h, bool keyboard)
 {
     Window* w = W(h);
@@ -2591,7 +2626,7 @@ win32ui::WindowState win32ui::windowState(HWND h)
         s.tiledTop = w->tiled & 4;
         s.tiledBottom = w->tiled & 8;
         s.ownFrame = w->ownFrame;
-        s.compositorFrame = w->compositorFrame;
+        s.compositorFrame = w->framedByCompositor();
     }
     return s;
 }
@@ -2606,6 +2641,15 @@ void win32ui::keyboardMoved(HWND to)
         gRepeatKey = 0;
     }
     if (had && had != keyTarget()) send(had, WM_KILLFOCUS, 0, 0);
+}
+void win32ui::frameConfigured(HWND h, bool compositorFrame, bool fullscreen)
+{
+    Window* w = W(h);
+    if (!w) return;
+    w->ownFrame = drawsOwnFrame(w);
+    w->compositorFrame = compositorFrame;
+    w->fullscreen = fullscreen;
+    w->reshape();
 }
 void* win32ui::waylandSurface(HWND h)
 {

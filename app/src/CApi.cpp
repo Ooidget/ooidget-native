@@ -57,16 +57,18 @@ constexpr DWORD kShownStyle = WS_OVERLAPPEDWINDOW;   // (the system's frame: its
 
 // a window's size in the system's pixels for a client area w x h design units: made at the system's DPI, the scale a
 // new window has (one moved to a display of another scale is told WM_DPICHANGED). Windows sizes a window with its frame;
-// the stand-ins (macOS, Wayland) size its client area.
-ClientPixels windowSize(int w, int h)
+// the stand-ins (macOS, Wayland) size its client area. An own frame's has no title bar above its client.
+ClientPixels windowSize(int w, int h, bool ownFrame)
 {
     const UINT dpi = GetDpiForSystem();
     const ClientPixels client = clientPixels(w, h, dpi);
 #if defined(_WIN32)
     RECT r{ 0, 0, client.w, client.h };
     AdjustWindowRectExForDpi(&r, kShownStyle, FALSE, 0, dpi);
+    if (ownFrame) r.top = 0;
     return { (int)(r.right - r.left), (int)(r.bottom - r.top) };
 #else
+    (void)ownFrame;
     return client;
 #endif
 }
@@ -95,7 +97,7 @@ OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bu
         if (!posted) std::fprintf(stderr, "ooidget_app: a refused copy could not be told to the app\n");
     };
     const std::wstring wide = ooidget::render::wide(title ? title : app->name);
-    const ClientPixels size = windowSize(w, h);
+    const ClientPixels size = windowSize(w, h, app->ownTitleBar > 0);
     const HWND hwnd =
         CreateWindowExW(0, kWindowClass, wide.c_str(), headless ? 0 : kShownStyle, CW_USEDEFAULT, CW_USEDEFAULT, size.w, size.h, headless ? HWND_MESSAGE : nullptr, nullptr, nullptr, window.get());
     if (!hwnd) throw std::runtime_error("the window could not be made");
@@ -108,6 +110,7 @@ OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bu
         throw std::runtime_error("the window's canvas could not be made");
     }
     raw->startState();
+    raw->dressFrame();
     if (!headless) ShowWindow(hwnd, SW_SHOW);
     raw->refreshEnvironment();   // (shown: whether its frame is the system's is known)
     return raw;
@@ -298,6 +301,14 @@ OO_APP_API int oo_app_set_environment(OoApp* app, const char* envJson)
         const json patch = parsed(envJson);
         if (!patch.is_object()) throw std::invalid_argument("an environment is a JSON object");
         app->addOverrides(patch);
+        return 1;
+    });
+}
+OO_APP_API int oo_app_use_own_frame(OoApp* app, float titlebar)
+{
+    return guarded(0, [&] {
+        if (!app) throw std::invalid_argument("no app");
+        app->useOwnFrame(titlebar);
         return 1;
     });
 }

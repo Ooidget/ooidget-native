@@ -3,6 +3,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "Canvas.h"
+#include "DesktopFrame.h"
 #include "Document.h"
 #include "Modules.h"
 #include "OoidgetHost.h"
@@ -92,12 +93,25 @@ struct OoWindow {
     void startState();   // (the shown root's initial members in its state from now, as the app's own: none told to it)
     const json& state() const;   // (the root's state - the waiting root's, while one waits)
     void environmentChanged();   // (the app's environment changed: its host's env with it, a paint)
-    void refreshEnvironment();   // (its host's env: the app's, with windowFrame "app" while its frame is bare)
+    // (its host's env: the app's, its windowFrame as this window's frame turned out, and what an own frame's root reads
+    //  of the window: windowActive, windowMaximised)
+    void refreshEnvironment();
+    void dressFrame();   // (its own frame: Linux's given the desktop's corners and shadow, macOS's title bar its content)
 
 private:
-    // its frame bare: on a Wayland compositor that draws none (no xdg-decoration: GNOME's) - its own buttons, its edges
-    // its own to resize; everywhere else the system draws the window's frame, title bar and buttons
+    // its frame bare, its edges its own to resize: on a Wayland compositor that draws none - it lacks xdg-decoration
+    // (GNOME's), or the app asked for its own; everywhere else the system draws the window's edges
     bool bareFrame() const;
+    bool compositorFrame() const;   // (Linux: the compositor draws it a frame, asked to or insisting)
+    bool resizeCursor();   // (the pointer on an edge of a bare frame: the cursor that resizes it set)
+    std::optional<LRESULT> ownFrameMessage(UINT m, WPARAM wp, LPARAM lp);   // (an own frame's; nullopt: not one)
+#if defined(_WIN32)
+    int topBorder() const;   // (the resizing frame's height, pixels)
+    LRESULT withoutTitleBar(WPARAM wp, LPARAM lp);   // (WM_NCCALCSIZE)
+    LRESULT ownHit(WPARAM wp, LPARAM lp);   // (WM_NCHITTEST)
+    LRESULT maximisePointer(UINT m, WPARAM wp, LPARAM lp);   // (the pointer on the root's "maximise" region)
+#endif
+    bool active = true;   // (the active window, as WM_ACTIVATE last told)
     LRESULT message(UINT m, WPARAM wp, LPARAM lp);
     void destroyed();   // (WM_DESTROY: the app told, then no callback reaches it again)
     LRESULT frameMessage(UINT m, WPARAM wp, LPARAM lp);
@@ -140,6 +154,8 @@ struct OoApp {
     std::string name, uiFont;   // (uiFont: the face's bytes)
     std::vector<std::wstring> fontFiles;
     std::filesystem::path imageRoot;
+    float ownTitleBar = 0;   // (oo_app_use_own_frame's: its windows draw their own frames; 0: the system's)
+    win32ui::FrameShape frameShape;   // (an own frame's corners and shadow, the desktop's as last read: Linux)
     nlohmann::json environment;   // (the system's, with the app's overrides: each host's env)
     std::vector<OoWindow*> windows;   // (shown, the UI thread's; postsLock guards it against post)
     void (*onEnvironment)(void*, const char*) = nullptr;   // (the environment changed: told it, as JSON)
@@ -147,6 +163,7 @@ struct OoApp {
 
     OoApp(std::string appName, std::string font);
     void addOverrides(const nlohmann::json& patch);   // (oo_app_set_environment's members, over the system's from now on)
+    void useOwnFrame(float titleBar);   // (oo_app_use_own_frame)
     // the system's settings changed (SettingsWatch's patch, on the UI thread): the environment again, and when that
     // changed it, every window's with it and redrawn, and the app told
     void systemChanged(const nlohmann::json& patch);
@@ -166,6 +183,8 @@ struct OoApp {
     void runPosted();
 
 private:
+    nlohmann::json composed() const;   // (the environment: the system's, an own frame's windowFrame, the app's overrides)
+    void readFrameShape();
     std::mutex modulesLock;   // (guards scripted against calls from other threads)
     std::shared_ptr<ooidget_app::Modules> scripted;
     std::mutex postsLock;   // (guards windows against post)

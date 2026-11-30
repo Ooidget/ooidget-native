@@ -5,7 +5,8 @@
  * window whose frame the system draws - its title bar, buttons, edges and shadow, as the user set them (env.windowFrame
  * "system") - with the kit's chrome conventions: regions named "drag" move it too, window.minimise / window.maximise /
  * window.close do so. Where the system leaves a window bare (a Wayland compositor without xdg-decoration, GNOME's) its
- * env.windowFrame is "app": the root draws the buttons, and the window's edges resize it.
+ * env.windowFrame is "app": the root draws the buttons, and the window's edges resize it. An app may ask for its windows
+ * to be so without a title bar (oo_app_use_own_frame).
  * The app pushes state to the root and hears its commands and the state the UI wrote. The same code
  * runs on Windows, macOS and Linux: ooidget-native draws it, its compat layer stands in for Win32 off Windows.
  *
@@ -49,6 +50,20 @@ OO_APP_API int oo_app_image_in_root(OoApp* app, const char* path);
 /* members over the system's environment for every window and snapshot after: { "platform": "windows" } previews another
  * system's conventions (env.platform, env.desktop, env.windowButtons - the spec's environment) */
 OO_APP_API int oo_app_set_environment(OoApp* app, const char* env_json);
+/* The app's windows without the system's title bar, their roots filling them to their edges and drawing the title bar:
+ * asked before the first window is opened (0 once one is open). titlebar: the height, in design units, of the band at a
+ * root's top that serves as it, which the system's buttons are centred in where it draws them (> 0).
+ * Their env.windowFrame, and snapshots', is
+ *   - "app" on Linux and Windows: the root draws the window's buttons (env.windowButtons: their side and order); a
+ *     region named "drag" moves the window (a double click maximises, a right click gives its menu) and its edges (and a
+ *     16-unit square at its bottom right) resize it. Linux: the corners are rounded and, on a compositor that draws a shadow given it (KWin), the shadow is the
+ *     desktop's own look (KDE: Breeze's settings) - none elsewhere; both gone while maximised, full screen or tiled; a
+ *     compositor that insists on its own frame has it ("system"). Windows: the system's shadow and corners stay, and a
+ *     region named "maximise" is the maximise button to it (its snap layouts).
+ *   - "overlay" on macOS: the system's own buttons over the root's top left, which keeps them room; its shadow and
+ *     corners.
+ * Such a window's env also has windowActive and windowMaximised. */
+OO_APP_API int oo_app_use_own_frame(OoApp* app, float titlebar);
 /* The code modules of a bundle (JSON, as oo_window_new takes it), in place of any added before: what oo_app_call
  * calls. */
 OO_APP_API int oo_app_add_modules(OoApp* app, const char* bundle_json);
@@ -121,8 +136,9 @@ OO_APP_API float oo_app_text_width(OoApp* app, const char* family, float size, c
 OO_APP_API float oo_window_text_width_weight(OoWindow* window, const char* family, float size, int weight, const char* text);
 OO_APP_API float oo_app_text_width_weight(OoApp* app, const char* family, float size, int weight, const char* text);
 /* the environment windows get (env: platform, desktop, windowFrame, windowButtons, dark when the system tells it), JSON.
- * One member is a window's own: windowFrame is "system" here, and a shown window whose compositor draws it no frame
- * (Wayland without xdg-decoration: known only once the window is shown) gets "app" in its env instead. */
+ * One member is a window's own: windowFrame is "system" here (an app's own frame's, once asked for), and a shown window
+ * may differ - "app" where its compositor draws it no frame (Wayland without xdg-decoration), "system" where it draws one
+ * the app asked not to have: known only once the window is shown. */
 OO_APP_API const char* oo_app_environment(OoApp* app);
 /* fn(ctx, the environment as JSON) on the UI thread each time it changes: the desktop's settings changed (Linux: the
  * settings portal's - dark, the window buttons), while the app runs. Every window has it already, and is redrawn. */

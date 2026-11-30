@@ -678,6 +678,11 @@ struct FilesObject final : IDataObject {   // the dragged files, as CF_HDROP
 {
     [self sized];
 }
+// (a toolbar - win32ui_overlayTitleBar's, there for its height - goes with the menu bar in full screen, off the content)
+- (NSApplicationPresentationOptions)window:(NSWindow*)window willUseFullScreenPresentationOptions:(NSApplicationPresentationOptions)proposed
+{
+    return window.toolbar ? proposed | NSApplicationPresentationAutoHideToolbar : proposed;
+}
 - (void)windowDidDeminiaturize:(NSNotification*)n
 {
     [self sized];
@@ -1919,6 +1924,27 @@ void win32ui_trafficLights(HWND h, float x, float centreY)
     w->lightsY = centreY;
     // (the title bar as tall as the buttons need, down to their centre: grown by an empty toolbar, as apps do)
     w->placeLights();
+}
+void win32ui_overlayTitleBar(HWND h, float height)
+{
+    Window* w = W(h);
+    if (!w || !w->nswin) return;
+    const NSSize content = [w->nswin contentRectForFrameRect:w->nswin.frame].size;
+    w->nswin.styleMask |= NSWindowStyleMaskFullSizeContentView;
+    w->nswin.titlebarAppearsTransparent = YES;
+    w->nswin.titleVisibility = NSWindowTitleHidden;
+    w->nswin.movable = NO;   // (it moves where the app says: WM_NCHITTEST's HTCAPTION)
+    // (the system's title bar view is about 30 points tall, the buttons clipped below it: an empty toolbar grows it - 52
+    //  points unified, about 38 compact)
+    if (!w->nswin.toolbar) {
+        w->nswin.toolbar = [[[NSToolbar alloc] initWithIdentifier:@"ooidget.titlebar"] autorelease];
+        if (@available(macOS 11.0, *)) {
+            w->nswin.toolbarStyle = height < 45 ? NSWindowToolbarStyleUnifiedCompact : NSWindowToolbarStyleUnified;
+            w->nswin.titlebarSeparatorStyle = NSTitlebarSeparatorStyleNone;
+        }
+    }
+    [w->nswin setContentSize:content];   // (the content as large as asked: the window no taller for a title bar it has none of)
+    win32ui_trafficLights(h, 20, height / 2);
 }
 HLOCAL LocalFree(HLOCAL p)
 {

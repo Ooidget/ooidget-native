@@ -5,6 +5,12 @@ ooidget-website's `routes/spec/app-host.md`): windows of Ooidget components, the
 clipboard, images, module calls and offscreen snapshots, on Windows, macOS and Linux (Wayland). The programming
 interface, in C, is [`include/ooidget_app.h`](include/ooidget_app.h).
 
+A window's frame is the system's, unless the app asks for its own (`oo_app_use_own_frame`): no system title bar, the
+root drawing it. On Linux the corners are cut and the shadow is the compositor's to draw
+([`../compat/FrameShape.h`](../compat/FrameShape.h), [`src/DesktopFrame.h`](src/DesktopFrame.h): Breeze's look on KDE),
+through KWin's `org_kde_kwin_shadow`; compositors without it draw none. macOS keeps the traffic lights over the root;
+Windows its shadow, corners and snap layouts (both unverified: not built or run there).
+
 From ooidget-native's folder, with ooidget-core beside it:
 
 ```sh

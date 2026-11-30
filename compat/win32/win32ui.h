@@ -498,6 +498,10 @@ void win32ui_setArgs(int argc, char** argv);
 // macOS's close / minimise / zoom buttons in a frameless (WS_POPUP) window, the first at x, centred on y (DIPs, the
 // window's top left): they post WM_CLOSE, minimise, and maximise / restore as ShowWindow does
 void win32ui_trafficLights(HWND h, float x, float centreY);
+// h's title bar taken into its content, which fills the window: transparent and untitled, the system's window buttons over
+// the content, centred in its top `height` points, x 20 from the left - its shadow and corners the system's. A "caption" the
+// app reports (WM_NCHITTEST) moves it.
+void win32ui_overlayTitleBar(HWND h, float height);
 #endif   // (main()'s arguments: GetCommandLineW / CommandLineToArgvW)
 WINBOOL OpenClipboard(HWND);
 WINBOOL CloseClipboard();

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="shadow">
+  <description summary="KWin's window shadows (org_kde_kwin_shadow)">
+    A client gives KWin eight pictures of a surface's shadow - four edges, four corners - and how far they reach past
+    each edge; KWin draws them behind and around the surface. This file is ooidget-native's own description of the wire
+    protocol (plasma-wayland-protocols names it "shadow"), written for wayland-scanner: the interfaces, their requests
+    in order and their argument types, checked against the tables built into KWin and KWayland 6.8. A pixel of a tile
+    is a surface unit. A shadow's requests take effect at its commit, and then with the surface's next commit.
+  </description>
+
+  <interface name="org_kde_kwin_shadow_manager" version="2">
+    <request name="create">
+      <arg name="id" type="new_id" interface="org_kde_kwin_shadow"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+    <request name="unset">
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+    <request name="destroy" type="destructor" since="2"/>
+  </interface>
+
+  <interface name="org_kde_kwin_shadow" version="2">
+    <request name="commit"/>
+    <request name="attach_left">
+      <arg name="buffer" type="object" interface="wl_buffer"/>
+    </request>
+    <request name="attach_top_left">
+      <arg name="buffer" type="object" interface="wl_buffer"/>
+    </request>
+    <request name="attach_top">
+      <arg name="buffer" type="object" interface="wl_buffer"/>
+    </request>
+    <request name="attach_top_right">
+      <arg name="buffer" type="object" interface="wl_buffer"/>
+    </request>
+    <request name="attach_right">
+      <arg name="buffer" type="object" interface="wl_buffer"/>
+    </request>
+    <request name="attach_bottom_right">
+      <arg name="buffer" type="object" interface="wl_buffer"/>
+    </request>
+    <request name="attach_bottom">
+      <arg name="buffer" type="object" interface="wl_buffer"/>
+    </request>
+    <request name="attach_bottom_left">
+      <arg name="buffer" type="object" interface="wl_buffer"/>
+    </request>
+    <request name="set_left_offset">
+      <arg name="offset" type="fixed"/>
+    </request>
+    <request name="set_top_offset">
+      <arg name="offset" type="fixed"/>
+    </request>
+    <request name="set_right_offset">
+      <arg name="offset" type="fixed"/>
+    </request>
+    <request name="set_bottom_offset">
+      <arg name="offset" type="fixed"/>
+    </request>
+    <request name="destroy" type="destructor" since="2"/>
+  </interface>
+</protocol>

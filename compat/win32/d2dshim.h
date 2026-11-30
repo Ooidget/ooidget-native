@@ -91,6 +91,8 @@ struct HWND__ {
         return nullptr;
     }
     virtual bool presenting(unsigned, unsigned, bool changed) { return changed; }
+    // the radius (pixels) its frames' corners are cut to before they are shown (a window drawing its own frame; 0: none)
+    virtual float cornerRadius() const { return 0; }
 #endif
 };
 typedef HWND__* HWND;

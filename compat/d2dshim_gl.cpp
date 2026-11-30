@@ -503,6 +503,7 @@ private:
     void paintPath(const Brush& b, const NVGpaint& paint, bool fill);
     void composite(const Layer& l);
     void readPixels(const Fb& f, int w, int h, std::vector<uint8_t>& into);
+    void cutCorners(float radius);
     bool surfaceFor(unsigned serial, void* win, bool alpha);
     void dropSurface();
     std::vector<EGLint> damage();
@@ -832,6 +833,26 @@ void GlTarget::read(uint32_t* out)
             out[(size_t)y * w + x] = (q(3) << 24) | (q(0) << 16) | (q(1) << 8) | q(2);
         }
 }
+// the frame's corners outside a circle of radius (its pixels) taken out: a window drawing its own frame, rounded
+void GlTarget::cutCorners(float radius)
+{
+    const float r = std::min({ radius, w / 2.f, h / 2.f });
+    if (!(r > 0)) return;
+    beginFrame();
+    // each corner's square painted over with a gradient round its circle's centre - nothing inside, opaque outside, a
+    // pixel across the edge (cutCorners' coverage, FrameShape.h) - which takes that much of the frame out
+    const float side = std::ceil(r);
+    for (const bool right : { false, true })
+        for (const bool bottom : { false, true }) {
+            setup({}, false, 0);
+            nvgGlobalCompositeOperation(vg, NVG_DESTINATION_OUT);
+            nvgBeginPath(vg);
+            nvgRect(vg, right ? w - side : 0.f, bottom ? h - side : 0.f, side, side);
+            nvgFillPaint(vg, nvgRadialGradient(vg, right ? w - r : r, bottom ? h - r : r, r - .5f, r + .5f, nvgRGBA(0, 0, 0, 0), nvgRGBA(0, 0, 0, 255)));
+            nvgFill(vg);
+        }
+    endFrame();
+}
 // the tiles changed since the frame shown last, as damage (all of it: a new surface or size)
 std::vector<EGLint> GlTarget::damage()
 {
@@ -938,6 +959,7 @@ bool GlTarget::present()
         say("EGL makes no surface for the window");
         return false;
     }
+    cutCorners(window->cornerRadius());
     const std::vector<EGLint> rects = damage();
     if (!window->presenting(w, h, !rects.empty())) return true;   // (nothing new, or not to be shown now)
     fresh = false;
