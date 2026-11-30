@@ -35,12 +35,15 @@
 //   "measure": { "text", "size", "family"?, "weight"? }   oo_app_text_width_weight, observed in "widths"
 //   "post": label                                     oo_app_post of work that records the label in "ran"; observed "posted"
 //   "close": true                                     oo_window_close
+//   "addModules": bundle                              oo_app_add_modules; observed "accepted"
+//   "moduleCall": { "module", "function", "argument" }   oo_app_call; observed "answered", and "result" (null when not)
 //   "free": true                                      oo_app_free: the last step but observations
 //   "observe": name                                   what the window is now, under that name in the output
 // The output, on stdout: { name: { "root", "state", "editing", "focused", "error", "menu" (its labels, "|" between,
 // "-" a separator), "commands" ("method params", all so far), "changes" (on_change's patches), "roots" (on_root's),
 // "resizes" (on_resize's sizes), "ran", "widths", "clipboard", "closed", "cursor" ("ibeam", "arrow" or "other"),
-// "selection", "boxes", "size", "minTrackSize" (pixels), "scale", "copied", "accepted", "posted", "onCard", "switched"
+// "selection", "boxes", "size", "minTrackSize" (pixels), "scale", "copied", "accepted", "posted", "answered", "result",
+// "onCard", "switched"
 // ({ "accepted", "rootInside", "stateInside", "toldAfter" (what on_change told since), "leaving" (the commands told
 // before the new root was shown) }, once onCommand's switch was asked) } }. Of a window closed, only what was told of it.
 // A step that cannot be done: its reason on stderr, exit 1.
@@ -92,7 +95,7 @@ struct Driver {
     bool refuses = false, closed = false;
     float scale = 1;   // (the canvas's, over 96 DPI)
     json commands = json::array(), observed = json::object(), onCommand = json::object(), switched;
-    json last = json::object();   // ("copied", "accepted", "posted", "onCard": of the last step that says)
+    json last = json::object();   // ("copied", "accepted", "posted", "answered", "result", "onCard": of the last step that says)
     // what the callbacks told, and the measures taken, all so far
     std::map<std::string, std::string> kept;   // (states, by the names "keep" gave them)
     json changes = json::array(), roots = json::array(), resizes = json::array(), ran = json::array(), widths = json::array();
@@ -187,6 +190,13 @@ struct Driver {
     {
         const std::string family = what.value("family", std::string());
         widths.push_back(oo_app_text_width_weight(app, family.c_str(), what.at("size"), what.value("weight", 0), what.at("text").get<std::string>().c_str()));
+    }
+
+    void moduleCall(const json& what)
+    {
+        const char* result = oo_app_call(app, what.at("module").get<std::string>().c_str(), what.at("function").get<std::string>().c_str(), what.value("argument", json()).dump().c_str());
+        last["answered"] = result != nullptr;
+        last["result"] = result ? json::parse(result) : json();
     }
 
     void free()
@@ -386,6 +396,8 @@ struct Driver {
             { "paint", [](Driver& d, const json&) { SendMessageW(d.shown().hwnd, WM_PAINT, 0, 0); } },
             { "measure", [](Driver& d, const json& v) { d.measure(v); } },
             { "post", [](Driver& d, const json& v) { d.post(v); } },
+            { "addModules", [](Driver& d, const json& v) { d.last["accepted"] = oo_app_add_modules(d.app, v.dump().c_str()) != 0; } },
+            { "moduleCall", [](Driver& d, const json& v) { d.moduleCall(v); } },
             { "close", [](Driver& d, const json&) { oo_window_close(&d.shown()); } },
             { "free", [](Driver& d, const json&) { d.free(); } },
             { "wait", [](Driver&, const json& v) { std::this_thread::sleep_for(std::chrono::milliseconds(v.get<int>())); } },
