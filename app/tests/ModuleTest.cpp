@@ -54,6 +54,19 @@ void threads(OoApp* app)
     for (const int n : good) check(n == 5, "calls from several threads at once");
 }
 
+// a call that takes its time holds up no other module's: each module runs in a runtime of its own
+void others(OoApp* app)
+{
+    constexpr int kBusy = 2000;
+    std::thread busy([app] { check(oo_app_call(app, "busy", "wait", std::to_string(kBusy).c_str()) != nullptr, "the long call"); });
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));   // (under way)
+    const auto start = std::chrono::steady_clock::now();
+    parses(app);
+    const auto took = std::chrono::steady_clock::now() - start;
+    check(took < std::chrono::milliseconds(kBusy / 2), "a call while another module's runs");
+    busy.join();
+}
+
 // more than the memory limit holds: told as such, and the next call works
 void tooLarge(OoApp* app)
 {
@@ -84,6 +97,7 @@ int main()
     check(oo_app_add_modules(app, bundle.c_str()), "the bundle's modules");
     parses(app);
     threads(app);
+    others(app);
     largeText(app);
     tooLarge(app);
     check(fails(app, "nothing", "parse", "\"x\"", "no module nothing"), "an unknown module");

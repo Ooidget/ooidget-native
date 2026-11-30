@@ -507,6 +507,32 @@ TEST_CASE("Canvas svg: an <image>'s PNG drawn in its box, under its group's tran
     CHECK(v.at(21, 22) == kGround);
     CHECK(v.at(10, 30) == kGround);   // (the picture too wide: not drawn)
 }
+
+// A nested <svg> (Linux's renderer): a viewport of its own - its content mapped by its viewBox into its box and clipped
+// to it, as a formula's stretched delimiters are written (MathJax's)
+TEST_CASE("Canvas svg: a nested svg's content drawn in its viewport by its viewBox, clipped to it", "[canvas][svg]")
+{
+    const std::string doc = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 40 40\">"
+                            "<g transform=\"translate(5 0)\"><svg x=\"5\" y=\"10\" width=\"20\" height=\"10\" viewBox=\"100 0 10 10\" preserveAspectRatio=\"none\">"
+                            "<rect x=\"0\" y=\"0\" width=\"1000\" height=\"5\" fill=\"#ff0000\"/></svg></g>"
+                            "<svg x=\"0\" y=\"20\" width=\"20\" height=\"5\" viewBox=\"0 0 10 10\"><rect width=\"10\" height=\"10\" fill=\"#00ff00\"/>"
+                            "<svg x=\"0\" y=\"0\" width=\"5\" height=\"10\"><rect width=\"20\" height=\"10\" fill=\"#0000ff\"/></svg></svg>"
+                            "<rect x=\"0\" y=\"30\" width=\"40\" height=\"10\" fill=\"#ff00ff\"/></svg>";
+    Canvas c;
+    REQUIRE(c.initialiseOffscreen(80, 80, 96));
+    const Shot s = shoot(c, 80, 80, [&](Canvas& c) { c.svg({ 0, 0, 80, 80 }, L"svg-nested", doc, 40, 40); });
+    CHECK(s.at(22, 22) == 0xff0000);   // (its box from 10, 10 to 30, 20, twice the size: the viewBox's top half red)
+    CHECK(s.at(58, 28) == 0xff0000);
+    CHECK(s.at(18, 22) == kGround);   // (clipped at its left and right, however wide the content)
+    CHECK(s.at(62, 22) == kGround);
+    CHECK(s.at(30, 32) == kGround);   // (below the half drawn)
+    CHECK(s.at(4, 45) == kGround);
+    CHECK(s.at(44, 45) == kGround);
+    CHECK(s.at(17, 45) == 0x0000ff);   // (the inner one's, its half of the outer's viewBox)
+    CHECK(s.at(23, 45) == 0x00ff00);
+    CHECK(s.at(2, 62) == 0xff00ff);   // (what follows: neither moved nor clipped)
+    CHECK(s.at(78, 78) == 0xff00ff);
+}
 #endif
 
 TEST_CASE("a kept picture's version is its place's too: the same drawing moved is recorded again where it is", "[canvas][kept]")

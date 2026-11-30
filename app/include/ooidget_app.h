@@ -68,8 +68,9 @@ OO_APP_API int oo_app_use_own_frame(OoApp* app, float titlebar);
  * calls. */
 OO_APP_API int oo_app_add_modules(OoApp* app, const char* bundle_json);
 /* module's exported function fn - one of those added - called with argument_json's value: its result as JSON. Callable
- * from any thread (not while or after oo_app_free), one call at a time: the modules run as ECMAScript modules in a
- * QuickJS apart from the components', without their globals (measure, token) or I/O, with 512 MB and 30 s a call.
+ * from any thread (not while or after oo_app_free). The modules run as ECMAScript modules apart from the components',
+ * without their globals (measure, token) or I/O, each module called in a QuickJS of its own with 512 MB and 30 s a
+ * call: calls of one module run one at a time, those of different modules may run at once, and none shares its state.
  * NULL when there is no such module or function, the argument is not JSON, or the call failed: the reason in
  * oo_app_last_error. */
 OO_APP_API const char* oo_app_call(OoApp* app, const char* module, const char* fn, const char* argument_json);

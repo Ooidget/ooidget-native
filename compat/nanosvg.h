@@ -492,6 +492,8 @@ typedef struct NSVGparser
 	char clipFlag;				// ooidget-ui: inside a <clipPath> (its id in clipId): its shapes go to the image's clips
 	char clipId[64];
 	NSVGshape* clipsTail;
+	int svgDepth;				// ooidget-ui: the <svg> elements open: past the first, each a nested viewport
+	int viewports;				// ooidget-ui: the nested viewports so far, which names each one's clip
 } NSVGparser;
 
 static void nsvg__xformIdentity(float* t)
@@ -2518,6 +2520,69 @@ static void nsvg__parseSVG(NSVGparser* p, const char** attr)
 	}
 }
 
+// ooidget-ui: a nested <svg>'s viewport clipped to: its rectangle, in the coordinates now in force, kept as a clipPath's
+// shape under a name no document's id has (an id cannot hold a space, which separates a shape's clips)
+static void nsvg__clipViewport(NSVGparser* p, float x, float y, float w, float h)
+{
+	NSVGattrib* attr = nsvg__getAttr(p);
+	char id[32], chain[sizeof attr->clipPath];
+	int used = (int)strlen(attr->clipPath), n;
+	n = snprintf(id, sizeof id, "\001viewport%d", p->viewports++);
+	if (used + 1 + n >= (int)sizeof attr->clipPath) return;
+	memcpy(chain, attr->clipPath, sizeof chain);
+	attr->clipPath[0] = '\0';	// (the rectangle itself: unclipped)
+	p->clipFlag = 1;
+	memcpy(p->clipId, id, (size_t)n + 1);
+	nsvg__resetPath(p);
+	nsvg__moveTo(p, x, y);
+	nsvg__lineTo(p, x + w, y);
+	nsvg__lineTo(p, x + w, y + h);
+	nsvg__lineTo(p, x, y + h);
+	nsvg__addPath(p, 1);
+	nsvg__addShape(p);
+	p->clipFlag = 0;
+	snprintf(attr->clipPath, sizeof attr->clipPath, "%s%s%s", chain, used ? " " : "", id);
+}
+
+// ooidget-ui: a nested <svg> - a viewport of its own: its content moved to x, y, mapped by its viewBox into width by
+// height (preserveAspectRatio: xMidYMid meet unless it says otherwise) and clipped to that box unless overflow is
+// "visible". Without a width or height: the root viewBox's.
+static void nsvg__parseViewport(NSVGparser* p, const char** attr)
+{
+	float x = 0.0f, y = 0.0f, w = p->viewWidth, h = p->viewHeight;
+	float view[4] = { 0.0f, 0.0f, 0.0f, 0.0f }, t[6], scale[2], align[2] = { 0.5f, 0.5f };
+	const char* ratio = "";
+	int i, visible = 0, viewed = 0;
+	for (i = 0; attr[i]; i += 2) {
+		if (strcmp(attr[i], "x") == 0) x = nsvg__parseCoordinate(p, attr[i + 1], 0.0f, nsvg__actualWidth(p));
+		else if (strcmp(attr[i], "y") == 0) y = nsvg__parseCoordinate(p, attr[i + 1], 0.0f, nsvg__actualHeight(p));
+		else if (strcmp(attr[i], "width") == 0) w = nsvg__parseCoordinate(p, attr[i + 1], 0.0f, nsvg__actualWidth(p));
+		else if (strcmp(attr[i], "height") == 0) h = nsvg__parseCoordinate(p, attr[i + 1], 0.0f, nsvg__actualHeight(p));
+		else if (strcmp(attr[i], "viewBox") == 0) viewed = sscanf(attr[i + 1], "%f%*[ ,\t\r\n]%f%*[ ,\t\r\n]%f%*[ ,\t\r\n]%f", &view[0], &view[1], &view[2], &view[3]) == 4;
+		else if (strcmp(attr[i], "preserveAspectRatio") == 0) ratio = attr[i + 1];
+		else if (strcmp(attr[i], "overflow") == 0) visible = strcmp(attr[i + 1], "visible") == 0;
+		else nsvg__parseAttr(p, attr[i], attr[i + 1]);
+	}
+	if (!visible || w <= 0.0f || h <= 0.0f) nsvg__clipViewport(p, x, y, w > 0.0f ? w : 0.0f, h > 0.0f ? h : 0.0f);
+	nsvg__xformSetTranslation(t, x, y);
+	nsvg__xformPremultiply(nsvg__getAttr(p)->xform, t);
+	if (!viewed || view[2] <= 0.0f || view[3] <= 0.0f || w <= 0.0f || h <= 0.0f) return;
+	scale[0] = w / view[2];
+	scale[1] = h / view[3];
+	if (strstr(ratio, "none") == NULL) {
+		const float one = strstr(ratio, "slice") ? nsvg__maxf(scale[0], scale[1]) : nsvg__minf(scale[0], scale[1]);
+		scale[0] = scale[1] = one;
+		if (strstr(ratio, "xMin")) align[0] = 0.0f; else if (strstr(ratio, "xMax")) align[0] = 1.0f;
+		if (strstr(ratio, "YMin")) align[1] = 0.0f; else if (strstr(ratio, "YMax")) align[1] = 1.0f;
+	}
+	nsvg__xformSetTranslation(t, (w - view[2] * scale[0]) * align[0], (h - view[3] * scale[1]) * align[1]);
+	nsvg__xformPremultiply(nsvg__getAttr(p)->xform, t);
+	nsvg__xformSetScale(t, scale[0], scale[1]);
+	nsvg__xformPremultiply(nsvg__getAttr(p)->xform, t);
+	nsvg__xformSetTranslation(t, -view[0], -view[1]);
+	nsvg__xformPremultiply(nsvg__getAttr(p)->xform, t);
+}
+
 static void nsvg__parseGradient(NSVGparser* p, const char** attr, signed char type)
 {
 	int i;
@@ -2731,7 +2796,11 @@ static void nsvg__startElement(void* ud, const char* el, const char** attr)
 	} else if (strcmp(el, "defs") == 0) {
 		p->defsFlag = 1;
 	} else if (strcmp(el, "svg") == 0) {
-		nsvg__parseSVG(p, attr);
+		if (p->svgDepth++ == 0) nsvg__parseSVG(p, attr);
+		else {	// ooidget-ui
+			nsvg__pushAttr(p);
+			nsvg__parseViewport(p, attr);
+		}
 	} else if (strcmp(el, "style") == 0) {
 		p->styleFlag = 1;
 	}
@@ -2745,6 +2814,8 @@ static void nsvg__endElement(void* ud, const char* el)
 		p->clipFlag = 0; nsvg__popAttr(p);
 	} else if (strcmp(el, "g") == 0) {
 		nsvg__popAttr(p);
+	} else if (strcmp(el, "svg") == 0 && !p->defsFlag) {	// ooidget-ui: a nested viewport's end (one in <defs> opened none)
+		if (p->svgDepth > 0 && --p->svgDepth > 0) nsvg__popAttr(p);
 	} else if (strcmp(el, "path") == 0) {
 		p->pathFlag = 0;
 	} else if (strcmp(el, "defs") == 0) {
