@@ -1,0 +1,16 @@
+{
+  "about": "A multi-line text, committed as its edit ends.",
+  "widget": {
+    "size": [300, 120],
+    "state": { "notes": "" },
+    "focusable": true,
+    "role": "textbox",
+    "label": "'Notes'",
+    "aria": { "multiline": "true" },
+    "layers": [
+      { "name": "face", "shape": "rect", "radius": 6, "effects": [{ "type": "fill", "color": "#e5e5ea" }] },
+      { "name": "notes", "text": "s.notes", "box": [8, 8, 284, 104], "font": "Inter", "size": 13, "color": "#1d1d1f", "lineHeight": 1.5, "align": "left", "valign": "top",
+        "input": { "text": true, "multiline": true, "value": "s.notes", "commit": "v !== s.notes ? { notes: v, $cmd: 'noted', $args: { value: v } } : undefined", "caret": "#1d1d1f" } }
+    ]
+  }
+}

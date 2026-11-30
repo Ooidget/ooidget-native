@@ -276,11 +276,14 @@ LRESULT send(HWND h, UINT m, WPARAM w, LPARAM l)
     Window* win = W(h);
     return win && win->proc ? win->proc(h, m, w, l) : DefWindowProcW(h, m, w, l);
 }
-WPARAM mouseKeys()
+// (as the compositor last told it - held as the keyboard came to a window too, with no key event here -, and none while no
+// window of ours has the keyboard: it tells no changes then)
+bool modifier(const char* name) { return gWl.keyboardOver && gWl.state && xkb_state_mod_name_is_active(gWl.state, name, XKB_STATE_MODS_EFFECTIVE) > 0; }
+WPARAM mouseKeys()   // (a pointer message's MK_ bits)
 {
     WPARAM k = gWl.buttons;
-    if (gKeysDown.count(VK_SHIFT)) k |= MK_SHIFT;
-    if (gKeysDown.count(VK_CONTROL)) k |= MK_CONTROL;
+    if (modifier(XKB_MOD_NAME_SHIFT)) k |= MK_SHIFT;
+    if (modifier(XKB_MOD_NAME_CTRL)) k |= MK_CONTROL;
     return k;
 }
 LPARAM at(Window* w)   // (the pointer in its client area, pixels)
@@ -531,7 +534,6 @@ int vkOf(xkb_keycode_t key)   // (by the key's unshifted symbol, as Windows' vir
     const xkb_keysym_t s = xkb_keymap_key_get_syms_by_level(gWl.keymap, key, layout == XKB_LAYOUT_INVALID ? 0 : layout, 0, &syms) > 0 ? syms[0] : xkb_state_key_get_one_sym(gWl.state, key);
     return win32ui::vkOfKeysym(s);
 }
-bool modifier(const char* name) { return gWl.state && xkb_state_mod_name_is_active(gWl.state, name, XKB_STATE_MODS_EFFECTIVE) > 0; }
 void keyEvent(Window* w, xkb_keycode_t key, bool down, bool repeat)
 {
     if (!gWl.state) return;

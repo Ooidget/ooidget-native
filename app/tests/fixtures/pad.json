@@ -1,0 +1,8 @@
+{
+  "about": "A pad writing the modifiers each pointer event finds held (pad.js).",
+  "widget": {
+    "size": [200, 200],
+    "state": { "held": "" },
+    "layers": [{ "name": "face", "shape": "rect", "effects": [{ "type": "fill", "color": "#d1d1d6" }] }]
+  }
+}

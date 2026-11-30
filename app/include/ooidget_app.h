@@ -82,11 +82,16 @@ OO_APP_API const char* oo_window_state(OoWindow* window); /* the root's state, J
 OO_APP_API int oo_window_set_themes(OoWindow* window, const char* themes_json);
 /* Another root of the window's bundle in the same window (a screen replacing another), with its whole state (state_json:
  * a JSON object - what oo_window_state gave when it was last shown, to come back to it as it was - or NULL: its
- * defaults). What the last root had laid out, focused or pressed is let go of; nothing is told back to on_change. Called
- * from a command's handler (while the window's input or frame is under way), the root is replaced once that returns;
- * oo_window_state and oo_window_set_state meanwhile read and write the waiting root's state. State the old root wrote
- * in that same input, not yet told through on_change, is not told: the switch replaces it. */
+ * defaults). Called from a command's handler (while the window's input or frame is under way), the root is replaced once
+ * that returns; else before this returns. First the old root is left, nothing of it lost: an edit under way is committed,
+ * and its commands (on_command) and what the old root wrote and on_change had not yet told are told, in that order.
+ * oo_window_state and oo_window_set_state, from the call on and in those callbacks, read and write the waiting root's
+ * state; a root asked for in them is shown instead. Then what the old root had laid out, focused or pressed is let go of,
+ * the new root is shown and on_root is told. Nothing of the new root's state is told back to on_change. */
 OO_APP_API int oo_window_set_root(OoWindow* window, const char* root, const char* state_json);
+/* fn(ctx, root) once a root asked for by oo_window_set_root is shown: what on_command and on_change told before it was
+ * the old root's, what they tell after it is this one's - for an app whose roots send commands of the same name. */
+OO_APP_API void oo_window_on_root(OoWindow* window, void (*fn)(void* ctx, const char* root), void* ctx);
 /* commands the root sends: fn(ctx, method, params as JSON) - a window.* command is done to the window first */
 OO_APP_API void oo_window_on_command(OoWindow* window, void (*fn)(void* ctx, const char* method, const char* params_json), void* ctx);
 /* state the UI wrote (typing, a toggle): fn(ctx, the changed root members as a JSON object) after each input */

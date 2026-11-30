@@ -408,6 +408,12 @@ OO_APP_API void oo_window_on_resize(OoWindow* window, void (*fn)(void*, float, f
     window->onResize = fn;
     window->onResizeContext = ctx;
 }
+OO_APP_API void oo_window_on_root(OoWindow* window, void (*fn)(void*, const char*), void* ctx)
+{
+    if (!window) return;
+    window->onRoot = fn;
+    window->onRootContext = ctx;
+}
 OO_APP_API int oo_window_size(OoWindow* window, float* width, float* height)
 {
     return guarded(0, [&] {

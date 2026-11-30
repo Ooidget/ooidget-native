@@ -1,0 +1,18 @@
+{
+  "about": "A form: a field and a multi-line text, each committed only as its edit ends (named, noted); a button sending new; a pad that writes the modifiers its pointer events find held (form.js). The wheel over the page sends go.",
+  "widget": {
+    "size": [800, 600],
+    "minSize": [640, 480],
+    "state": { "name": "Ada", "notes": "", "pressed": false, "held": "" },
+    "focusable": true,
+    "role": "application",
+    "label": "'Form'",
+    "layers": [{ "name": "page", "shape": "rect", "effects": [{ "type": "fill", "color": "#ffffff" }] }],
+    "children": [
+      { "use": "field", "frame": { "l": 20, "t": 20, "w": 300, "h": 28 }, "bind": { "name": "name" } },
+      { "use": "notes", "frame": { "l": 20, "t": 60, "w": 300, "h": 120 }, "bind": { "notes": "notes" } },
+      { "use": "button", "frame": { "l": 660, "t": 12, "w": 104, "h": 28 }, "bind": { "pressed": "pressed" } },
+      { "use": "pad", "frame": { "l": 400, "t": 200, "w": 200, "h": 200 }, "bind": { "held": "held" } }
+    ]
+  }
+}

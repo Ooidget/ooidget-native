@@ -52,6 +52,8 @@ struct OoWindow {
     void* onChangeContext = nullptr;
     void (*onResize)(void*, float, float) = nullptr;
     void* onResizeContext = nullptr;
+    void (*onRoot)(void*, const char*) = nullptr;
+    void* onRootContext = nullptr;
     void (*onClose)(void*) = nullptr;
     void* onCloseContext = nullptr;
     bool measures = false;   // (its canvas measures text: a shown window's, or a headless one's text-only canvas)
@@ -66,10 +68,14 @@ struct OoWindow {
     static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp);
     Rect area() const;   // (the client, in DIPs)
     void command(const json& cmd);
+    // an input given to the host by call: what it asks of the window meanwhile waits, then the window follows it (a root
+    // or themes put on, redrawn when call says something changed, the app told what was written)
+    void fromInput(const std::function<bool()>& call);
     void afterInput(bool changed);
-    // another root of the same bundle in this window, with its state (null: its own defaults) - what the last one had
-    // laid out, focused or pressed let go of. Asked from inside the host (a command's handler, during an input or a
-    // frame), it waits until the host returns: the host is never left holding a tree it was let go of mid-call.
+    // another root of the same bundle in this window, with its state (null: its own defaults) - the last one left first
+    // (leaveRoot), what it had laid out, focused or pressed let go of. Asked from inside the host (a command's handler,
+    // during an input or a frame), it waits until the host returns: the host is never left holding a tree it was let go
+    // of mid-call.
     void show(const std::string& root, const json& state);
     // the bundle's themes on, the root drawn again. Asked from inside the host it waits too: the tree the host is in the
     // middle of reads the tokens and styles this replaces.
@@ -92,8 +98,12 @@ private:
     void paint();
     void keepFrames();   // (frames on a timer while something moves, slower while a caret blinks, none otherwise)
     void reportChanges();
-    bool pointer(UINT m, LPARAM lp);
+    bool pointer(UINT m, WPARAM wp, LPARAM lp);   // (the modifiers held with it given first, then its event)
+    bool pointerEvent(UINT m, LPARAM lp);
+    bool holding(bool shiftDown, bool controlDown, bool altDown);   // (the modifiers held, the host's: true when they changed)
+    bool holdingWith(WORD keys);   // (a pointer message's: its MK_ bits, and Alt as the system has it)
     bool keyboard(UINT m, WPARAM wp);
+    bool keyChanged(UINT m, WPARAM wp);   // (a key down or up: true when it or its modifiers changed anything)
     bool input(UINT m, WPARAM wp, LPARAM lp);   // (a pointer, wheel, key or focus message handled; false: not one)
     struct Pending {
         std::string root;
@@ -103,6 +113,11 @@ private:
     std::optional<std::vector<std::string>> pendingThemes;   // (themes set from inside the host: on once it returns)
     int inHost = 0;   // (calls into the host under way: an input's, a frame's)
     bool intoHost(const std::function<bool()>& call);   // (call, into the host: a root or themes set meanwhile wait)
+    // the shown root let go of with nothing of it lost, before another takes its place: its edit under way committed,
+    // and that commit's command and what was written and not yet told, told to the app - the window's root still this
+    // one. What the app asks as it hears them waits, as from any call into the host: set state and state are the waiting
+    // root's, a root asked for is the one shown instead.
+    void leaveRoot();
     bool showPending();   // (the waiting themes and root put on: true when there was either)
     void replaceThemes(std::vector<std::string> themes);
     void replaceRoot(const std::string& root, const json& state);

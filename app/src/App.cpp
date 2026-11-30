@@ -27,6 +27,7 @@ POINT pointAt(HWND w, LPARAM lp, bool screen)
     if (screen) ScreenToClient(w, &p);
     return p;
 }
+// (the modifiers as the system has them: a key message carries none, and a pointer message only Shift and Control)
 bool shift() { return GetKeyState(VK_SHIFT) < 0; }
 bool control() { return GetKeyState(VK_CONTROL) < 0; }
 bool alt() { return GetKeyState(VK_MENU) < 0; }
@@ -86,12 +87,8 @@ void OoWindow::show(const std::string& root, const json& state)
 {
     if (!document.bundle->widget(root)) throw std::invalid_argument("the bundle has no component " + root);
     const json given = state.is_object() ? state : json::object();
-    if (inHost) {
-        pending = Pending{ root, given };
-        return;
-    }
-    replaceRoot(root, given);
-    afterInput(true);
+    pending = Pending{ root, given };
+    if (!inHost) afterInput(false);
 }
 
 void OoWindow::useThemes(std::vector<std::string> themes)
@@ -114,15 +111,27 @@ void OoWindow::replaceThemes(std::vector<std::string> themes)
 void OoWindow::replaceRoot(const std::string& root, const json& state)
 {
     document.root = root;
-    host.focusOut();
     host.forget();
     host.state = state;
     seen = host.state;   // (the app's own: not told back to it)
 }
 
+void OoWindow::leaveRoot()
+{
+    intoHost([&] {
+        host.focusOut();
+        reportChanges();
+        return true;
+    });
+}
+
 bool OoWindow::showPending()
 {
+    // (a message sent from inside the host - a callback's call that sends one, a focus lost on Windows - ends here too: the
+    // host it is inside of still reads what this replaces)
+    if (inHost) return false;
     const bool any = pendingThemes || pending;
+    if (pending) leaveRoot();   // (before any themes: they drop the tree the edit is committed on)
     if (pendingThemes) {
         replaceThemes(std::move(*pendingThemes));
         pendingThemes.reset();
@@ -131,6 +140,7 @@ bool OoWindow::showPending()
         const Pending next = std::move(*pending);
         pending.reset();
         replaceRoot(next.root, next.state);
+        if (onRoot) onRoot(onRootContext, next.root.c_str());
     }
     return any;
 }
@@ -183,7 +193,7 @@ void OoWindow::paint()
         canvas.end();
     }
     EndPaint(hwnd, &ps);
-    if (showPending()) InvalidateRect(hwnd, nullptr, FALSE);
+    if (showPending() && hwnd) InvalidateRect(hwnd, nullptr, FALSE);
     keepFrames();   // (a frame may start a motion with no input - a resize, a root shown: its frames must follow)
 }
 
@@ -191,7 +201,8 @@ void OoWindow::paint()
 void OoWindow::afterInput(bool changed)
 {
     if (!hwnd) return;   // (the input closed the window: nothing to draw or tell)
-    changed |= showPending();   // (a root its command showed: now the host has returned - before its writes are told)
+    changed |= showPending();   // (a root or themes asked for: now the host has returned)
+    if (!hwnd) return;   // (the app closed the window as it heard the old root's last)
     if (changed) InvalidateRect(hwnd, nullptr, FALSE);
     reportChanges();
     keepFrames();
@@ -230,7 +241,23 @@ void OoWindow::command(const json& cmd)
     onCommand(onCommandContext, method.c_str(), params.dump(-1, ' ', false, json::error_handler_t::replace).c_str());
 }
 
-bool OoWindow::pointer(UINT m, LPARAM lp)
+bool OoWindow::holding(bool shiftDown, bool controlDown, bool altDown)
+{
+    const bool changed = shiftDown != host.shiftHeld || controlDown != host.ctrlHeld || altDown != host.altHeld;
+    host.setModifiers(shiftDown, controlDown, altDown);
+    return changed;
+}
+
+bool OoWindow::holdingWith(WORD keys) { return holding(keys & MK_SHIFT, keys & MK_CONTROL, alt()); }
+
+bool OoWindow::pointer(UINT m, WPARAM wp, LPARAM lp)
+{
+    // (the pointer leaving says nothing of the keys: what was held stands)
+    const bool held = m != WM_MOUSELEAVE && holdingWith(LOWORD(wp));
+    return pointerEvent(m, lp) || held;
+}
+
+bool OoWindow::pointerEvent(UINT m, LPARAM lp)
 {
     const POINT p = pointAt(hwnd, lp, m == WM_MOUSEWHEEL);
     const float s = scaleOf(hwnd), x = p.x / s, y = p.y / s;
@@ -248,13 +275,22 @@ bool OoWindow::pointer(UINT m, LPARAM lp)
     }
 }
 
+bool OoWindow::keyChanged(UINT m, WPARAM wp)
+{
+    const bool shiftDown = shift(), controlDown = control(), altDown = alt();
+    const bool held = holding(shiftDown, controlDown, altDown);   // (what ui shows held: with a modifier's own key too)
+    const bool down = m == WM_KEYDOWN || m == WM_SYSKEYDOWN;
+    const bool used = down ? host.key((int)wp, shiftDown, controlDown, altDown) : host.keyUp((int)wp, shiftDown, controlDown, altDown);
+    return used || held;
+}
+
 bool OoWindow::keyboard(UINT m, WPARAM wp)
 {
     switch (m) {
     case WM_KEYDOWN:
-    case WM_SYSKEYDOWN: return host.key((int)wp, shift(), control(), alt());
+    case WM_SYSKEYDOWN:
     case WM_KEYUP:
-    case WM_SYSKEYUP: return host.keyUp((int)wp, shift(), control(), alt());
+    case WM_SYSKEYUP: return keyChanged(m, wp);
     case WM_CHAR:   // (typed text: a control character is the key's, already given as WM_KEYDOWN - Return, Tab, Backspace)
         return wp >= 0x20 && wp != 0x7f && host.character((wchar_t)wp);
     default: return false;
@@ -311,29 +347,32 @@ bool OoWindow::wheel(WPARAM wp, LPARAM lp)
 {
     const POINT p = pointAt(hwnd, lp, true);
     const float s = scaleOf(hwnd);
-    return host.wheel(p.x / s, p.y / s, GET_WHEEL_DELTA_WPARAM(wp) / (float)WHEEL_DELTA);
+    const bool held = holdingWith(LOWORD(wp));
+    return host.wheel(p.x / s, p.y / s, GET_WHEEL_DELTA_WPARAM(wp) / (float)WHEEL_DELTA) || held;
 }
+
+void OoWindow::fromInput(const std::function<bool()>& call) { afterInput(intoHost(call)); }
 
 bool OoWindow::input(UINT m, WPARAM wp, LPARAM lp)
 {
     switch (m) {
-    case WM_MOUSEWHEEL: afterInput(intoHost([&] { return wheel(wp, lp); })); return true;
+    case WM_MOUSEWHEEL: fromInput([&] { return wheel(wp, lp); }); return true;
     case WM_MOUSEMOVE:
     case WM_LBUTTONDOWN:
     case WM_LBUTTONUP:
     case WM_RBUTTONUP:
-    case WM_MOUSELEAVE: afterInput(intoHost([&] { return pointer(m, lp); })); return true;
+    case WM_MOUSELEAVE: fromInput([&] { return pointer(m, wp, lp); }); return true;
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:
     case WM_KEYUP:
     case WM_SYSKEYUP:
-    case WM_CHAR: afterInput(intoHost([&] { return keyboard(m, wp); })); return true;
+    case WM_CHAR: fromInput([&] { return keyboard(m, wp); }); return true;
     case WM_KILLFOCUS:
-        intoHost([&] {
+        fromInput([&] {
+            holding(false, false, false);   // (nothing held that the window could know of, as it lets its inputs go)
             host.focusOut();
             return true;
         });
-        afterInput(true);
         return true;
     default: return false;
     }
@@ -377,6 +416,7 @@ void OoWindow::destroyed()
     onCommand = nullptr;
     onChange = nullptr;
     onResize = nullptr;
+    onRoot = nullptr;
     onClose = nullptr;
     if (close) close(context);
 }

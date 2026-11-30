@@ -1,0 +1,15 @@
+{
+  "about": "A name field, committed as its edit ends.",
+  "widget": {
+    "size": [300, 28],
+    "state": { "name": "" },
+    "focusable": true,
+    "role": "textbox",
+    "label": "'Name'",
+    "layers": [
+      { "name": "face", "shape": "rect", "radius": 6, "effects": [{ "type": "fill", "color": "#e5e5ea" }] },
+      { "name": "name", "runs": [{ "text": "s.name" }], "box": [8, 5, 284, 18], "size": 13, "color": "#1d1d1f", "align": "left", "clip": true, "alignBy": "advance",
+        "input": { "text": true, "value": "s.name", "commit": "v !== s.name ? { name: v, $cmd: 'named', $args: { value: v } } : undefined", "caret": "#1d1d1f" } }
+    ]
+  }
+}

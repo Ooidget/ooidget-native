@@ -12,9 +12,9 @@
 //   "dropCanvas": true                                the canvas drawn on let go of
 //   "drawOnCard": { "png", "scale" }                  a frame on the graphics card at that scale; observed "onCard"
 //                                                     says whether there is one (Linux)
-//   "click", "rightClick", "down", "move", "up": [x, y]     the pointer, in design units
+//   "click", "shiftClick" (with Shift held), "rightClick", "down", "move", "up": [x, y]     the pointer, in design units
 //   "wheel": [x, y, notches]
-//   "key": "F2", "Ctrl+C", "Ctrl+End" ...             a key (names below), with Ctrl+ before it or not
+//   "key": "F2", "Ctrl+C", "Ctrl+Shift+R" ...         a key (names below), with Ctrl+ and then Shift+ before it or not
 //   "type": text                                      typed, a character at a time (ASCII)
 //   "onCommand": { "command", "root", "state" }       when the window sends command, another root shown from its handler
 //   "refuseClipboard": bool                           whether the clipboard takes what is copied from now on
@@ -26,7 +26,8 @@
 // The output, on stdout: { name: { "root", "state", "editing", "focused", "error", "menu" (its labels, "|" between,
 // "-" a separator), "commands" ("method params", all so far), "clipboard", "cursor" ("ibeam", "arrow" or "other"),
 // "selection", "boxes", "minTrackSize" (pixels), "scale", "copied", "onCard", "switched" ({ "accepted", "rootInside",
-// "toldAfter" }, once onCommand's switch was asked) } }. A step that cannot be done: its reason on stderr, exit 1.
+// "toldAfter" (what on_change told since), "leaving" (the commands told before the new root was shown) }, once
+// onCommand's switch was asked) } }. A step that cannot be done: its reason on stderr, exit 1.
 #include "App.h"
 #include "Png.h"
 #include "ooidget_app.h"
@@ -90,6 +91,7 @@ struct Driver {
                               } };
         oo_window_on_command(window, command, this);
         oo_window_on_change(window, changed, this);
+        oo_window_on_root(window, rootShown, this);
         if (step.contains("state")) require(oo_window_set_state(window, step["state"].dump().c_str()), "the window's state");
     }
 
@@ -100,6 +102,12 @@ struct Driver {
         if (d.onCommand.value("command", std::string()) != method) return;
         const bool accepted = oo_window_set_root(d.window, d.onCommand.at("root").get<std::string>().c_str(), d.onCommand.at("state").dump().c_str()) != 0;
         d.switched = { { "accepted", accepted }, { "rootInside", d.window->document.root }, { "toldAfter", "" } };
+    }
+
+    static void rootShown(void* ctx, const char*)
+    {
+        auto& d = *static_cast<Driver*>(ctx);
+        if (!d.switched.is_null()) d.switched["leaving"] = d.commands;
     }
 
     static void changed(void* ctx, const char* patch)
@@ -177,12 +185,12 @@ struct Driver {
 #endif
     }
 
-    void pointer(const json& at, std::initializer_list<UINT> messages)
+    void pointer(const json& at, std::initializer_list<UINT> messages, WPARAM keys = 0)   // (keys: the MK_ bits held)
     {
         HWND hwnd = shown().hwnd;
         const float s = GetDpiForWindow(hwnd) / 96.f;
         const LPARAM lp = MAKELPARAM((int)std::lround(at.at(0).get<float>() * s), (int)std::lround(at.at(1).get<float>() * s));
-        for (const UINT m : messages) SendMessageW(hwnd, m, 0, lp);
+        for (const UINT m : messages) SendMessageW(hwnd, m, keys, lp);
     }
 
     void key(std::string name)
@@ -191,13 +199,19 @@ struct Driver {
             { "Tab", VK_TAB },   { "Enter", VK_RETURN }, { "Escape", VK_ESCAPE }, { "Backspace", VK_BACK }, { "Home", VK_HOME }, { "End", VK_END },
             { "Left", VK_LEFT }, { "Right", VK_RIGHT },  { "Up", VK_UP },         { "Down", VK_DOWN },      { "F2", VK_F2 },     { "Menu", 0x5D }
         };   // (VK_APPS: the context menu key)
-        const bool ctrl = name.starts_with("Ctrl+");
-        if (ctrl) name.erase(0, 5);
+        const auto held = [&name](std::string_view modifier) {
+            const bool is = name.starts_with(modifier);
+            if (is) name.erase(0, modifier.size());
+            return is;
+        };
+        const bool ctrl = held("Ctrl+"), shift = held("Shift+");
         const auto named = kKeys.find(name);
         if (named == kKeys.end() && name.size() != 1) throw std::runtime_error("unknown key " + name);
         const int code = named != kKeys.end() ? named->second : name[0];
-        if (ctrl) shown().host.key(code, false, true, false);   // (a message carries no modifiers: the host asked as the window asks it)
-        else SendMessageW(shown().hwnd, WM_KEYDOWN, (WPARAM)code, 0);
+        // (a message carries no modifiers, and a headless window can hold none: the host asked as the window asks it)
+        OoWindow& w = shown();
+        if (ctrl || shift) w.fromInput([&] { return w.host.key(code, shift, ctrl, false); });
+        else SendMessageW(w.hwnd, WM_KEYDOWN, (WPARAM)code, 0);
     }
 
     std::string menu() const
@@ -255,6 +269,7 @@ struct Driver {
             { "dropCanvas", [](Driver& d, const json&) { d.canvas.reset(); } },
             { "drawOnCard", [](Driver& d, const json& v) { d.drawOnCard(v); } },
             { "click", [](Driver& d, const json& v) { d.pointer(v, { WM_MOUSEMOVE, WM_LBUTTONDOWN, WM_LBUTTONUP }); } },
+            { "shiftClick", [](Driver& d, const json& v) { d.pointer(v, { WM_MOUSEMOVE, WM_LBUTTONDOWN, WM_LBUTTONUP }, MK_SHIFT); } },
             { "rightClick", [](Driver& d, const json& v) { d.pointer(v, { WM_MOUSEMOVE, WM_RBUTTONUP }); } },
             { "down", [](Driver& d, const json& v) { d.pointer(v, { WM_LBUTTONDOWN }); } },
             { "move", [](Driver& d, const json& v) { d.pointer(v, { WM_MOUSEMOVE }); } },

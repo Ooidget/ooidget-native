@@ -27,7 +27,7 @@ struct Heard {
     size_t themesInside = 0;
     int news = 0;
     bool switched = false;
-    std::string toldAfter;   // (what on_change told once the switch was asked)
+    std::string toldAfter;   // (what on_change told once the switch was asked, each with the root the window had then)
     std::string rootInside;   // (the window's root right after the switch was asked, still inside the press)
 };
 
@@ -47,7 +47,7 @@ void command(void* ctx, const char* method, const char*)
 void changed(void* ctx, const char* patch)
 {
     auto& heard = *static_cast<Heard*>(ctx);
-    if (heard.switched) heard.toldAfter += patch;
+    if (heard.switched) heard.toldAfter += heard.window->document.root + " " + patch + "\n";
 }
 
 // a frame of the window's root, offscreen: laid out, so a press finds what is under it
@@ -99,7 +99,8 @@ int main()
     check(window->document.themes == std::vector<std::string>{ "dark" }, "the themes on once the press was done");
     const std::string state = oo_window_state(window);
     check(state == R"({"title":"Switched"})", "the new root's state exactly as given");
-    check(heard.toldAfter.find("items") == std::string::npos && heard.toldAfter.find("pressed") == std::string::npos, "nothing of the list's told as the page's");
+    check(heard.toldAfter.starts_with("list ") && heard.toldAfter.find("\"pressed\":true") != std::string::npos, "what the press wrote told as the list's");
+    check(heard.toldAfter.find("page ") == std::string::npos, "nothing told once the page is shown");
     layOut(app, window);   // (the page draws: nothing of the list's tree held)
     oo_window_close(window);
     oo_app_free(app);
