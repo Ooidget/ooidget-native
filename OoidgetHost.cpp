@@ -1430,13 +1430,15 @@ Rect fittedPicture(Rect box, float w, float h, const std::string& fit)
     const float k = fit == "cover" ? std::max(box.w / w, box.h / h) : std::min(box.w / w, box.h / h);
     return { box.x + (box.w - w * k) / 2, box.y + (box.h - h * k) / 2, w * k, h * k };
 }
-// (a picture covering its box clipped to it: what is past the box not drawn)
+// (a picture clipped to its box rounded - rounded: that box's outline, empty when square -, or, covering its box, to the
+// box: what is past it not drawn)
 struct ClippedTo {
     Canvas& c;
     bool on;
-    ClippedTo(Canvas& canvas, Rect box, bool clip) : c(canvas), on(clip)
+    ClippedTo(Canvas& canvas, Rect box, const std::vector<float>& rounded, bool cover) : c(canvas), on(cover || !rounded.empty())
     {
-        if (on) c.clip(box);
+        if (!rounded.empty()) c.clipPath(rounded);
+        else if (cover) c.clip(box);
     }
     ~ClippedTo()
     {
@@ -1453,7 +1455,7 @@ void OoidgetHost::paintImageOp(Canvas& c, const ooidget::ImageOp& i, Rect box)
     const std::vector<unsigned char>* bytes = asset && !i.name.empty() ? asset(i.name) : nullptr;
     if (!bytes || bytes->empty()) return;
     const SvgAsset* a = i.frames <= 1 ? svgAsset(i.name, *bytes) : nullptr;
-    const ClippedTo clipped(c, box, i.fit == "cover");
+    const ClippedTo clipped(c, box, i.outline, i.fit == "cover");
     if (!a) {
         const std::wstring key = L"asset|" + wide(i.name);
         float w = 0, h = 0;
