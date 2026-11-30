@@ -27,10 +27,6 @@ POINT pointAt(HWND w, LPARAM lp, bool screen)
     if (screen) ScreenToClient(w, &p);
     return p;
 }
-// (the modifiers as the system has them: a key message carries none, and a pointer message only Shift and Control)
-bool shift() { return GetKeyState(VK_SHIFT) < 0; }
-bool control() { return GetKeyState(VK_CONTROL) < 0; }
-bool alt() { return GetKeyState(VK_MENU) < 0; }
 }
 
 LPCWSTR cursorFor(const std::string& name)
@@ -93,19 +89,20 @@ void OoWindow::show(const std::string& root, const json& state)
 
 void OoWindow::useThemes(std::vector<std::string> themes)
 {
-    if (inHost) {
-        pendingThemes = std::move(themes);
-        return;
-    }
-    replaceThemes(std::move(themes));
-    if (hwnd) InvalidateRect(hwnd, nullptr, FALSE);
+    pendingThemes = std::move(themes);
+    if (!inHost) afterInput(false);
 }
 
 void OoWindow::replaceThemes(std::vector<std::string> themes)
 {
+    // (the tree dropped first, while the definitions it was built from are there: a press or key held is released on it,
+    // its handlers' commands the app's to hear - from inside the host, as any)
+    intoHost([&] {
+        host.forget();
+        return true;
+    });
     document.themes = std::move(themes);
     document.adopt(host);
-    host.forget();
 }
 
 void OoWindow::replaceRoot(const std::string& root, const json& state)
@@ -130,19 +127,24 @@ bool OoWindow::showPending()
     // (a message sent from inside the host - a callback's call that sends one, a focus lost on Windows - ends here too: the
     // host it is inside of still reads what this replaces)
     if (inHost) return false;
-    const bool any = pendingThemes || pending;
-    if (pending) leaveRoot();   // (before any themes: they drop the tree the edit is committed on)
-    if (pendingThemes) {
-        replaceThemes(std::move(*pendingThemes));
-        pendingThemes.reset();
-    }
-    if (pending) {
-        const Pending next = std::move(*pending);
-        pending.reset();
-        replaceRoot(next.root, next.state);
-        if (onRoot) onRoot(onRootContext, next.root.c_str());
+    bool any = false;
+    // (each taken before it is put on: what is asked meanwhile - by the handler of a press themes let go of, by the app as
+    // it hears a leaving root - waits, and is put on after it)
+    while (hwnd && (pendingThemes || pending)) {
+        any = true;
+        const bool switching = pending.has_value();
+        if (switching) leaveRoot();   // (before any themes: they drop the tree the edit is committed on)
+        if (auto themes = std::exchange(pendingThemes, std::nullopt)) replaceThemes(std::move(*themes));
+        if (switching) showWaitingRoot();
     }
     return any;
+}
+
+void OoWindow::showWaitingRoot()
+{
+    const Pending next = std::move(*std::exchange(pending, std::nullopt));
+    replaceRoot(next.root, next.state);
+    if (onRoot) onRoot(onRootContext, next.root.c_str());
 }
 
 void OoWindow::merge(const json& patch)
@@ -248,7 +250,7 @@ bool OoWindow::holding(bool shiftDown, bool controlDown, bool altDown)
     return changed;
 }
 
-bool OoWindow::holdingWith(WORD keys) { return holding(keys & MK_SHIFT, keys & MK_CONTROL, alt()); }
+bool OoWindow::holdingWith(WORD keys) { return holding(keys & MK_SHIFT, keys & MK_CONTROL, keyDown(VK_MENU)); }
 
 bool OoWindow::pointer(UINT m, WPARAM wp, LPARAM lp)
 {
@@ -277,7 +279,7 @@ bool OoWindow::pointerEvent(UINT m, LPARAM lp)
 
 bool OoWindow::keyChanged(UINT m, WPARAM wp)
 {
-    const bool shiftDown = shift(), controlDown = control(), altDown = alt();
+    const bool shiftDown = keyDown(VK_SHIFT), controlDown = keyDown(VK_CONTROL), altDown = keyDown(VK_MENU);
     const bool held = holding(shiftDown, controlDown, altDown);   // (what ui shows held: with a modifier's own key too)
     const bool down = m == WM_KEYDOWN || m == WM_SYSKEYDOWN;
     const bool used = down ? host.key((int)wp, shiftDown, controlDown, altDown) : host.keyUp((int)wp, shiftDown, controlDown, altDown);
@@ -347,8 +349,13 @@ bool OoWindow::wheel(WPARAM wp, LPARAM lp)
 {
     const POINT p = pointAt(hwnd, lp, true);
     const float s = scaleOf(hwnd);
-    const bool held = holdingWith(LOWORD(wp));
-    return host.wheel(p.x / s, p.y / s, GET_WHEEL_DELTA_WPARAM(wp) / (float)WHEEL_DELTA) || held;
+    // (a wheel message's keys are its notch's alone: a pinch comes as one with Control, which nothing holds - macOS's, and
+    // Windows' precision touchpads')
+    const bool shiftWas = host.shiftHeld, controlWas = host.ctrlHeld, altWas = host.altHeld;
+    holdingWith(LOWORD(wp));
+    const bool used = host.wheel(p.x / s, p.y / s, GET_WHEEL_DELTA_WPARAM(wp) / (float)WHEEL_DELTA);
+    holding(shiftWas, controlWas, altWas);
+    return used;
 }
 
 void OoWindow::fromInput(const std::function<bool()>& call) { afterInput(intoHost(call)); }
@@ -393,6 +400,14 @@ void OoWindow::minimumSize(MINMAXINFO& limits) const
     limits.ptMinTrackSize = { r.right - r.left, r.bottom - r.top };
 }
 
+// the window made the active one, or left: left, nothing is held that it can know of - the keys' releases go elsewhere,
+// and the macOS and Linux stand-ins send no WM_KILLFOCUS
+LRESULT OoWindow::activation(WPARAM wp, LPARAM lp)
+{
+    if (LOWORD(wp) == WA_INACTIVE && holding(false, false, false)) InvalidateRect(hwnd, nullptr, FALSE);
+    return DefWindowProcW(hwnd, WM_ACTIVATE, wp, lp);
+}
+
 LRESULT OoWindow::message(UINT m, WPARAM wp, LPARAM lp)
 {
     switch (m) {
@@ -401,6 +416,7 @@ LRESULT OoWindow::message(UINT m, WPARAM wp, LPARAM lp)
     case WM_TIMER: afterInput(true); return 0;
     case kPosted: app->runPosted(); return 0;
     case WM_DESTROY: destroyed(); return 0;
+    case WM_ACTIVATE: return activation(wp, lp);
     default: return input(m, wp, lp) ? 0 : frameMessage(m, wp, lp);
     }
 }

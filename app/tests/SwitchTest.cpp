@@ -10,8 +10,8 @@
 using namespace headless;
 
 namespace {
-// (the middles of the fixtures' form's field and notes, and a point of its page - form.json)
-constexpr float kFieldX = 300, kFieldY = 34, kNotesX = 300, kNotesY = 76, kPageX = 700, kPageY = 500;
+// (the middles of the fixtures' form's field, notes and pad, and a point of its page - form.json)
+constexpr float kFieldX = 300, kFieldY = 34, kNotesX = 300, kNotesY = 76, kPadX = 500, kPadY = 300, kPageX = 700, kPageY = 500;
 constexpr const char* kPage = R"({"title":"Next"})";
 
 // what a window told the app, in order, each with the root the window had then
@@ -88,10 +88,14 @@ void fromOutside(OoApp* app, const std::string& bundle)
     expectName(heard, "from outside");
     expectPage(window, "from outside");
     check(!window->host.editing(), "no edit on the page");
-    const size_t told = heard.told.size();
+    // (before the page's first frame, which adds its own members: nothing is told with the page shown - neither as it
+    // was shown, its state the app's own, nor at an input after)
+    send(window, WM_MOUSEMOVE, kPageX, kPageY);
     type(window, "?");
-    layOut(app, window);
-    check(heard.told.size() == told || heard.told.back().find("name") == std::string::npos, "nothing of the form's told later");
+    bool asThePage = false;
+    for (const auto& line : heard.told) asThePage |= line.starts_with("page: ");
+    check(!asThePage, "nothing told once the page is shown");
+    if (asThePage) heard.print();
     oo_window_close(window);
 }
 
@@ -190,6 +194,34 @@ void answering(OoApp* app, const std::string& bundle)
     oo_window_close(window);
 }
 
+// themes set while a press is held let go of it first: its release writes and sends, and may ask for a root or other
+// themes, each put on after
+void themes(OoApp* app, const std::string& bundle, bool duringInput, const char* answer)
+{
+    const std::string when = std::string(duringInput ? "themes during input" : "themes from outside") + ", answered by " + answer;
+    Heard heard;
+    OoWindow* window = openForm(app, bundle, heard);
+    send(window, WM_LBUTTONDOWN, kPadX, kPadY);
+    heard.then = [&](const std::string& what) {
+        if (what == "go {}") check(oo_window_set_themes(window, R"(["dark"])"), "themes from the command");
+        if (what != "released {}") return;
+        if (std::strcmp(answer, "a root") == 0) check(oo_window_set_root(window, "page", kPage), "a root from the release");
+        if (std::strcmp(answer, "themes") == 0) check(oo_window_set_themes(window, R"(["light"])"), "themes from the release");
+    };
+    if (duringInput) send(window, WM_MOUSEWHEEL, kPageX, kPageY, MAKEWPARAM(0, WHEEL_DELTA));
+    else check(oo_window_set_themes(window, R"(["dark"])"), "themes from outside");
+    check(heard.has("form: released {}"), (when + ": the held press released, told for the form").c_str());
+    bool written = false;
+    for (const auto& line : heard.told) written |= line.rfind("form: change ", 0) == 0 && line.find(R"("held":"release")") != std::string::npos;
+    check(written, (when + ": what the release wrote told").c_str());
+    const std::string on = std::strcmp(answer, "themes") == 0 ? "light" : "dark";
+    check(window->document.themes == std::vector<std::string>{ on }, (when + ": the themes asked last on").c_str());
+    if (std::strcmp(answer, "a root") == 0) expectPage(window, when.c_str());
+    else check(window->document.root == "form", (when + ": still the form").c_str());
+    layOut(app, window);
+    oo_window_close(window);
+}
+
 // the window closed by the app as it hears the old root's last: nothing after it
 void closing(OoApp* app, const std::string& bundle, bool fromCommand)
 {
@@ -220,6 +252,8 @@ int main()
     answering(app, bundle);
     closing(app, bundle, false);
     closing(app, bundle, true);
+    for (const bool duringInput : { false, true })
+        for (const char* answer : { "nothing", "a root", "themes" }) themes(app, bundle, duringInput, answer);
     oo_app_free(app);
     if (!failures) std::printf("switch: all passed\n");
     return failures ? 1 : 0;

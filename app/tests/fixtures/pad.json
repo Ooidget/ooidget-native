@@ -1,5 +1,5 @@
 {
-  "about": "A pad writing the modifiers each pointer event finds held (pad.js).",
+  "about": "A pad writing the modifiers each pointer event finds held, its release sending released (pad.js).",
   "widget": {
     "size": [200, 200],
     "state": { "held": "" },

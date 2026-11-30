@@ -1,7 +1,7 @@
-// The modifiers held during pointer input reach the components and the runtime: ui.shift and ui.ctrl in each pointer
-// handler of the fixtures' pad, as the window system's messages carry them (MK_SHIFT, MK_CONTROL; Alt is asked of the
-// system, which a headless window cannot hold), and Shift with a press on a page's text extending its selection.
-// Headless windows: nothing shown.
+// The modifiers held during pointer input reach the components and the runtime: ui.shift, ui.ctrl and ui.alt in the
+// handlers of the fixtures' pad, as the window system's messages carry them (MK_SHIFT, MK_CONTROL) and as the system has
+// Alt (the test's own keys: a headless window can hold none), nothing of them left held once the window is left, and
+// Shift with a press on a page's text extending its selection. Headless windows: nothing shown.
 #include "Headless.h"
 #include <string>
 
@@ -40,6 +40,49 @@ void pad(OoApp* app, const std::string& bundle)
     check(window->host.shiftHeld, "a leave says nothing of the modifiers");
     SendMessageW(window->hwnd, WM_KILLFOCUS, 0, 0);
     check(!window->host.shiftHeld && !window->host.ctrlHeld && !window->host.altHeld, "the focus lost: nothing held");
+    oo_window_close(window);
+}
+
+// Alt, which no pointer message carries: asked of the system with each
+void alt(OoApp* app, const std::string& bundle)
+{
+    OoWindow* window = oo_window_new_headless(app, 800, 600, bundle.c_str(), "form");
+    check(window != nullptr, "a headless form");
+    if (!window) return;
+    layOut(app, window);
+    bool held = true;
+    window->keyDown = [&](int vk) { return held && vk == VK_MENU; };
+    send(window, WM_LBUTTONDOWN, kPadX, kPadY, MK_SHIFT);
+    check(::held(window) == "press shift alt", "Alt held at a press");
+    send(window, WM_LBUTTONUP, kPadX, kPadY);
+    check(::held(window) == "release alt", "Alt held at the release");
+    SendMessageW(window->hwnd, WM_KEYUP, VK_MENU, 0);
+    held = false;
+    SendMessageW(window->hwnd, WM_KEYUP, VK_MENU, 0);
+    check(!window->host.altHeld, "Alt let go: its key message");
+    // (the window left - Alt+Tab - with no message of the key's release, and on Linux and macOS no WM_KILLFOCUS)
+    held = true;
+    SendMessageW(window->hwnd, WM_KEYDOWN, VK_MENU, 0);
+    check(window->host.altHeld, "Alt held: its key message");
+    SendMessageW(window->hwnd, WM_ACTIVATE, WA_ACTIVE, 0);
+    check(window->host.altHeld, "activated: what is held stands");
+    SendMessageW(window->hwnd, WM_ACTIVATE, WA_INACTIVE, 0);
+    check(!window->host.altHeld, "the window left: nothing held");
+    oo_window_close(window);
+}
+
+// a wheel message's keys are that notch's: a pinch comes as a notch with Control, which is not held (macOS, and Windows'
+// precision touchpads)
+void pinch(OoApp* app, const std::string& bundle)
+{
+    OoWindow* window = oo_window_new_headless(app, 800, 600, bundle.c_str(), "form");
+    check(window != nullptr, "a headless form");
+    if (!window) return;
+    layOut(app, window);
+    send(window, WM_MOUSEMOVE, kPadX, kPadY, MK_SHIFT);
+    send(window, WM_MOUSEWHEEL, kPadX, kPadY, MAKEWPARAM(MK_CONTROL, WHEEL_DELTA));
+    check(held(window) == "wheel ctrl", "the notch's own keys while it is given");
+    check(!window->host.ctrlHeld && window->host.shiftHeld, "after it, what was held before");
     oo_window_close(window);
 }
 
@@ -91,6 +134,8 @@ int main()
     check(app != nullptr, "an app");
     const std::string bundle = fixtures::bundle();
     pad(app, bundle);
+    alt(app, bundle);
+    pinch(app, bundle);
     shiftClick(app, bundle);
     oo_app_free(app);
     if (!failures) std::printf("modifiers: all passed\n");

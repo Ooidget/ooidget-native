@@ -78,7 +78,8 @@ OO_APP_API void oo_window_on_close(OoWindow* window, void (*fn)(void* ctx), void
 OO_APP_API void oo_window_set_title(OoWindow* window, const char* title);
 OO_APP_API int oo_window_set_state(OoWindow* window, const char* patch_json); /* merged into the root's state; redrawn */
 OO_APP_API const char* oo_window_state(OoWindow* window); /* the root's state, JSON */
-/* ["dark"]: the bundle's themes on. Called from a command's handler, they are on once that returns. */
+/* ["dark"]: the bundle's themes on. Called from a command's handler, they are on once that returns; else before this
+ * returns. A press or key held is released as they go on: its commands and what it wrote are told. */
 OO_APP_API int oo_window_set_themes(OoWindow* window, const char* themes_json);
 /* Another root of the window's bundle in the same window (a screen replacing another), with its whole state (state_json:
  * a JSON object - what oo_window_state gave when it was last shown, to come back to it as it was - or NULL: its

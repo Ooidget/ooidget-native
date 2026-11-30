@@ -60,6 +60,9 @@ struct OoWindow {
     bool sizeUntold = false;   // (resized since the app was last told: told at the next paint, once)
     // what its host's copy and paste reach: the system's clipboard for this window once it is made; a test's own
     ooidget_app::TextClipboard clipboard;
+    // whether a key is down as the system has it, asked for what a message does not carry (Alt, and a key message's
+    // modifiers); a test's own: a headless window can hold none
+    std::function<bool(int vk)> keyDown = [](int vk) { return GetKeyState(vk) < 0; };
     // (alive while the window is: work posted for it later - a refused copy told - holds it weakly, and does nothing
     //  once the window is freed)
     std::shared_ptr<int> alive = std::make_shared<int>(0);
@@ -77,8 +80,8 @@ struct OoWindow {
     // during an input or a frame), it waits until the host returns: the host is never left holding a tree it was let go
     // of mid-call.
     void show(const std::string& root, const json& state);
-    // the bundle's themes on, the root drawn again. Asked from inside the host it waits too: the tree the host is in the
-    // middle of reads the tokens and styles this replaces.
+    // the bundle's themes on, the root drawn again, a press or key held let go of. Asked from inside the host it waits
+    // too: the tree the host is in the middle of reads the tokens and styles this replaces.
     void useThemes(std::vector<std::string> themes);
     void merge(const json& patch);   // (members into the root's state - the waiting root's, while one waits)
     const json& state() const;   // (the root's state - the waiting root's, while one waits)
@@ -93,6 +96,7 @@ private:
     void destroyed();   // (WM_DESTROY: the app told, then no callback reaches it again)
     LRESULT frameMessage(UINT m, WPARAM wp, LPARAM lp);
     LRESULT frameHit(WPARAM wp, LPARAM lp);   // (WM_NCHITTEST: what of the window is at that point)
+    LRESULT activation(WPARAM wp, LPARAM lp);   // (WM_ACTIVATE: left, its modifiers let go)
     void minimumSize(MINMAXINFO& limits) const;   // (WM_GETMINMAXINFO: no smaller than its root's minSize)
     void tellSize();   // (the app told the window's size, when it changed since: once a frame)
     void paint();
@@ -119,6 +123,7 @@ private:
     // root's, a root asked for is the one shown instead.
     void leaveRoot();
     bool showPending();   // (the waiting themes and root put on: true when there was either)
+    void showWaitingRoot();   // (the root waiting, its predecessor left, in its place - and the app told it is shown)
     void replaceThemes(std::vector<std::string> themes);
     void replaceRoot(const std::string& root, const json& state);
     bool wheel(WPARAM wp, LPARAM lp);

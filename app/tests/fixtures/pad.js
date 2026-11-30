@@ -8,7 +8,7 @@ export const interaction = {
     return held("drag", ui);
   },
   release(s, ui) {
-    return held("release", ui);
+    return { ...held("release", ui), $cmd: "released" };
   },
   wheel(s, notches, ui) {
     return held("wheel", ui);
