@@ -107,6 +107,8 @@ if(OOIDGET_APP_TESTS)
     ooidget_app_internal_test(ooidget_app_module_tests tests/ModuleTest.cpp)
     # (a root switched from a command's handler, mid-press)
     ooidget_app_internal_test(ooidget_app_reentry_tests tests/ReentryTest.cpp)
+    # (the app and a headless window on a thread not the main one, the main thread in its run loop)
+    ooidget_app_internal_test(ooidget_app_ui_thread_tests tests/UiThreadTest.cpp)
     # (a decorated text drawn as a window draws it: edited in place, and a long one on the graphics card - Linux's GPU
     #  path through the library's tests' offscreen window, skipped without a GPU)
     ooidget_app_internal_test(ooidget_app_editor_tests tests/EditorTest.cpp)
