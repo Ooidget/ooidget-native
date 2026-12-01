@@ -533,6 +533,100 @@ TEST_CASE("Canvas svg: a nested svg's content drawn in its viewport by its viewB
     CHECK(s.at(2, 62) == 0xff00ff);   // (what follows: neither moved nor clipped)
     CHECK(s.at(78, 78) == 0xff00ff);
 }
+
+// A clip-path's shapes are in the coordinates of the element that refers to it (SVG's userSpaceOnUse): its transforms
+// move the clip with it, those around the <clipPath> do not
+TEST_CASE("Canvas svg: a clip-path in the referring element's coordinates", "[canvas][svg]")
+{
+    const std::string doc = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\">"
+                            // (defined at the root, referred to under a translate: at 30..50 across)
+                            "<clipPath id=\"a\"><rect x=\"10\" y=\"10\" width=\"20\" height=\"20\"/></clipPath>"
+                            "<g transform=\"translate(20 0)\"><g clip-path=\"url(#a)\"><rect width=\"100\" height=\"100\" fill=\"#ff0000\"/></g></g>"
+                            // (defined under a transform of its own groups', referred to outside them: where it says, at 60..80, 10..30)
+                            "<g transform=\"translate(0 50)\"><clipPath id=\"b\"><rect x=\"60\" y=\"10\" width=\"20\" height=\"20\"/></clipPath></g>"
+                            "<rect clip-path=\"url(#b)\" width=\"100\" height=\"100\" fill=\"#00ff00\"/>"
+                            // (the referring shape's own transform, after the attribute; the clipPath's own too; defined after use)
+                            "<rect clip-path=\"url(#c)\" transform=\"translate(0 40)\" width=\"100\" height=\"60\" fill=\"#0000ff\"/>"
+                            "<defs><clipPath id=\"c\" transform=\"translate(5 0)\"><rect x=\"5\" y=\"10\" width=\"20\" height=\"20\"/></clipPath></defs>"
+                            // (a group's clip stays where the group's coordinates put it, whatever its children's transforms)
+                            "<g clip-path=\"url(#a)\" transform=\"translate(60 60)\"><rect transform=\"translate(-60 -60)\" width=\"100\" height=\"100\" fill=\"#ff00ff\"/></g></svg>";
+    Canvas c;
+    REQUIRE(c.initialiseOffscreen(100, 100, 96));
+    const Shot s = shoot(c, 100, 100, [&](Canvas& c) { c.svg({ 0, 0, 100, 100 }, L"svg-clip-space", doc, 100, 100); });
+    CHECK(s.at(40, 20) == 0xff0000);
+    CHECK(s.at(20, 20) == kGround);
+    CHECK(s.at(70, 20) == 0x00ff00);
+    CHECK(s.at(70, 65) == kGround);
+    CHECK(s.at(20, 60) == 0x0000ff);   // (10..30 across, 50..70 down)
+    CHECK(s.at(7, 60) == kGround);
+    CHECK(s.at(20, 20) == kGround);
+    CHECK(s.at(80, 80) == 0xff00ff);   // (70..90 both ways)
+    CHECK(s.at(65, 65) == kGround);
+}
+
+// ... and the clip goes with the viewBox, as what it clips does
+TEST_CASE("Canvas svg: a clip path scaled and moved with the viewBox", "[canvas][svg]")
+{
+    const std::string doc = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewBox=\"10 10 20 20\"><clipPath id=\"a\"><rect x=\"20\" y=\"10\" "
+                            "width=\"10\" height=\"10\"/></clipPath><rect clip-path=\"url(#a)\" width=\"100\" height=\"100\" fill=\"#ff0000\"/></svg>";
+    Canvas c;
+    REQUIRE(c.initialiseOffscreen(40, 40, 96));
+    const Shot s = shoot(c, 40, 40, [&](Canvas& c) { c.svg({ 0, 0, 40, 40 }, L"svg-clip-viewbox", doc, 40, 40); });
+    CHECK(s.at(30, 10) == 0xff0000);   // (the right half's top)
+    CHECK(s.at(22, 18) == 0xff0000);
+    CHECK(s.at(10, 10) == kGround);
+    CHECK(s.at(30, 30) == kGround);
+}
+
+// A clip on the root holds whatever its children are clipped to besides, and stays in the root's coordinates
+TEST_CASE("Canvas svg: the root's clip path holds with its children's own", "[canvas][svg]")
+{
+    const std::string doc = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 40 40\" clip-path=\"url(#top)\"><clipPath id=\"top\"><rect width=\"40\" height=\"20\"/></clipPath>"
+                            "<clipPath id=\"left\"><rect width=\"20\" height=\"40\"/></clipPath><g clip-path=\"url(#left)\"><rect width=\"40\" height=\"40\" fill=\"#ff0000\"/></g>"
+                            "<g transform=\"translate(20 0)\"><rect y=\"10\" width=\"20\" height=\"30\" fill=\"#00ff00\"/></g></svg>";
+    Canvas c;
+    REQUIRE(c.initialiseOffscreen(40, 40, 96));
+    const Shot s = shoot(c, 40, 40, [&](Canvas& c) { c.svg({ 0, 0, 40, 40 }, L"svg-clip-root", doc, 40, 40); });
+    CHECK(s.at(10, 10) == 0xff0000);
+    CHECK(s.at(10, 30) == kGround);
+    CHECK(s.at(30, 15) == 0x00ff00);
+    CHECK(s.at(30, 30) == kGround);
+}
+
+// A clip referred to under thousands of transforms is kept once, placed as it is drawn
+TEST_CASE("Canvas svg: a clip path referred to under many transforms", "[canvas][svg]")
+{
+    std::string doc = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 40 40\"><clipPath id=\"a\">";
+    for (int i = 0; i < 2000; ++i) doc += "<rect width=\"20\" height=\"1\"/>";
+    doc += "</clipPath>";
+    for (int i = 0; i < 2000; ++i) doc += "<g transform=\"translate(" + std::to_string(i % 20) + " " + std::to_string(i % 37) + ")\" clip-path=\"url(#a)\"/>";
+    doc += "<g transform=\"translate(10 10)\" clip-path=\"url(#a)\"><rect width=\"40\" height=\"40\" fill=\"#ff0000\"/></g>"
+           "<g transform=\"scale(0)\" clip-path=\"url(#a)\"><rect width=\"40\" height=\"40\" fill=\"#00ff00\"/></g>"
+           "<rect y=\"30\" width=\"10\" height=\"10\" fill=\"#0000ff\"/></svg>";
+    Canvas c;
+    REQUIRE(c.initialiseOffscreen(40, 40, 96));
+    const Shot s = shoot(c, 40, 40, [&](Canvas& c) { c.svg({ 0, 0, 40, 40 }, L"svg-clip-many", doc, 40, 40); });
+    CHECK(s.at(15, 10) == 0xff0000);
+    CHECK(s.at(15, 12) == kGround);
+    CHECK(s.at(5, 35) == 0x0000ff);   // (a clip flattened to nothing leaves the rest drawn)
+}
+
+// A <use> draws the element it refers to where it says, with its own paint - nanosvg has none, so they are expanded first
+TEST_CASE("Canvas svg: a use draws what it refers to, in its place, with what it passes on", "[canvas][svg]")
+{
+    const std::string doc = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 60 40\">"
+                            "<defs><rect id=\"r\" width=\"10\" height=\"10\"/><g id='pair'><use href='#r'/><use xlink:href='#r' x='10' fill='#0000ff'/></g></defs>"
+                            "<use href=\"#r\" x=\"5\" y=\"5\" fill=\"#ff0000\"/>"
+                            "<use xlink:href='#pair' transform='translate(30 20)' fill='#00ff00'/>"
+                            "<use href=\"#none\"/></svg>";
+    Canvas c;
+    REQUIRE(c.initialiseOffscreen(60, 40, 96));
+    const Shot s = shoot(c, 60, 40, [&](Canvas& c) { c.svg({ 0, 0, 60, 40 }, L"svg-use", doc, 60, 40); });
+    CHECK(s.at(10, 10) == 0xff0000);
+    CHECK(s.at(2, 2) == kGround);   // (the definition itself is not drawn)
+    CHECK(s.at(35, 25) == 0x00ff00);
+    CHECK(s.at(45, 25) == 0x0000ff);
+}
 #endif
 
 TEST_CASE("a kept picture's version is its place's too: the same drawing moved is recorded again where it is", "[canvas][kept]")

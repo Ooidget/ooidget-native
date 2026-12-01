@@ -335,6 +335,36 @@ TEST_CASE("ooidget host: svg markup's token references and tspans drawn in their
     CHECK(rightOf(wide, 0x0000ff) - blue >= 3 * 4 - 2);   // (three gaps, 4 each, before the last glyph; glyphs on whole pixels)
 }
 
+// A given fragment's text, which no SVG renderer here draws: the canvas's, as a computed fragment's
+TEST_CASE("ooidget host: a given svg fragment's text drawn, at its layer's opacity; a definition's not", "[ooidget][svg]")
+{
+    const json def = json::parse(R"J({ "size": [120, 40], "layers": [
+        { "svg": "<defs><text x='2' y='30' font-size='30' fill='#0000ff'>HHH</text></defs><g transform='translate(10 0)'><text x='0' y='30' font-size='30' font-weight='800' fill='#ff0000'>H</text></g>" },
+        { "svg": "<text x='70' y='30' font-size='30' font-weight='800' fill='#00ff00'>H</text>", "opacity": 0.5 } ] })J");
+    const auto px = draw(def, true, 120, 40);
+    const auto has = [&](unsigned from, unsigned to, uint32_t rgb) {
+        for (unsigned y = 0; y < 40; ++y)
+            for (unsigned x = from; x < to; ++x)
+                if (apart(px[y * 120 + x], rgb) < 40) return true;
+        return false;
+    };
+    CHECK(has(10, 40, 0xff0000));
+    CHECK_FALSE(has(0, 120, 0x0000ff));
+    CHECK(has(70, 100, 0x008000));   // (half over black)
+    CHECK_FALSE(has(70, 100, 0x00ff00));
+}
+
+TEST_CASE("ooidget host: a given svg fragment's text reached through a use drawn", "[ooidget][svg]")
+{
+    const json def = json::parse(R"J({ "size": [60, 40], "layers": [
+        { "svg": "<defs><text id='t' font-size='30' font-weight='800' fill='#ff0000'>H</text></defs><use href='#t' x='10' y='30'/>" } ] })J");
+    const auto px = draw(def, true, 60, 40);
+    bool red = false;
+    for (unsigned y = 0; y < 40; ++y)
+        for (unsigned x = 10; x < 40; ++x) red = red || apart(px[y * 60 + x], 0xff0000) < 40;
+    CHECK(red);
+}
+
 TEST_CASE("compiled expressions write numbers as JavaScript does", "[ooidget][expr]")
 {
     // (String(n) and 'x' + n: plain digits from 1e-7 up to 1e21, an exponent only beyond - a sidebar's count 10, not 1e+01)

@@ -21,6 +21,7 @@
 #include <unordered_map>
 #define NANOSVG_IMPLEMENTATION
 #include "nanosvg.h"
+#include "SvgUses.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -612,7 +613,7 @@ static std::string withRootAttribute(std::string text, const char* name, const s
 }
 static std::shared_ptr<Svg> parse(const ID2D1SvgDocument& d)
 {
-    std::string text = withRootAttribute(withRootAttribute(d.text, "stroke", d.stroke), "fill", d.fill);
+    std::string text = ooidget::render::expandUses(withRootAttribute(withRootAttribute(d.text, "stroke", d.stroke), "fill", d.fill));   // (nanosvg draws no <use>)
     auto s = std::make_shared<Svg>();
     std::vector<char> buf(text.begin(), text.end());
     buf.push_back(0);
@@ -635,11 +636,17 @@ static std::shared_ptr<Svg> parsedOf(ID2D1SvgDocument& d)
     if (mine.size() > 32) mine.clear();
     return mine[key] = parse(d);
 }
-// A clipPath's area as one path to fill non-zero (its shapes, nanosvg's clips, those of `id`): an even-odd shape's figures
-// within an odd number of its others turned round - holes (a ring: two circles) - as non-zero takes them.
-static CGPathRef svgClipArea(NSVGimage* im, const char* id, size_t idLen, const CGAffineTransform* t)
+// A clip's area as one path to fill non-zero (the shapes of the clipPath it refers to, nanosvg's clips, placed as it
+// says, then by t): an even-odd shape's figures within an odd number of its others turned round - holes (a ring: two
+// circles) - as non-zero takes them. Empty for no such clip.
+static CGPathRef svgClipArea(NSVGimage* im, const char* number, size_t len, const CGAffineTransform* t)
 {
     CGMutablePathRef area = CGPathCreateMutable();
+    const NSVGclipRef* ref = nsvgClipRef(im, number, len);
+    if (!ref) return area;
+    const float* x = ref->xform;
+    const CGAffineTransform own = CGAffineTransformMake(x[0], x[1], x[2], x[3], x[4], x[5]);
+    const CGAffineTransform place = t ? CGAffineTransformConcat(own, *t) : own;
     auto figure = [](CGMutablePathRef to, NSVGpath* p, const CGAffineTransform* t, bool reversed) {
         const int n = (p->npts - 1) / 3;
         const float* q = p->pts;
@@ -659,7 +666,7 @@ static CGPathRef svgClipArea(NSVGimage* im, const char* id, size_t idLen, const 
         CGPathCloseSubpath(to);
     };
     for (NSVGshape* k = im->clips; k; k = k->next) {
-        if (std::strlen(k->clipOwner) != idLen || std::strncmp(k->clipOwner, id, idLen) != 0) continue;
+        if (std::strcmp(k->clipOwner, ref->id) != 0) continue;
         std::vector<NSVGpath*> figs;
         for (NSVGpath* p = k->paths; p; p = p->next)
             if (p->npts >= 4) figs.push_back(p);
@@ -681,13 +688,13 @@ static CGPathRef svgClipArea(NSVGimage* im, const char* id, size_t idLen, const 
                 for (int m = 0; m + 1 < p->npts; ++m) sum += (double)p->pts[m * 2] * p->pts[m * 2 + 3] - (double)p->pts[m * 2 + 2] * p->pts[m * 2 + 1];
                 return sum >= 0;
             };
-            figure(area, figs[i], t, !alone.empty() && positive(figs[i]) != (depth % 2 == 0));
+            figure(area, figs[i], &place, !alone.empty() && positive(figs[i]) != (depth % 2 == 0));
         }
         for (CGPathRef a : alone) CGPathRelease(a);
     }
     return area;
 }
-// a shape's clip-path chain ("outer inner ..."): each id's start and length
+// a shape's clip chain ("outer inner ...", the clips' numbers): each one's start and length
 static std::vector<std::pair<const char*, size_t>> svgClipIds(const char* chain)
 {
     std::vector<std::pair<const char*, size_t>> ids;

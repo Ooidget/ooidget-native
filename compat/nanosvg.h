@@ -162,8 +162,8 @@ typedef struct NSVGshape
 	char fillGradient[64];		// Optional 'id' of fill gradient
 	char strokeGradient[64];	// Optional 'id' of stroke gradient
 	float xform[6];				// Root transformation for fill/stroke gradient
-	char clipPath[256];			// ooidget-ui: the 'id's of the clipPaths it is clipped to (clip-path="url(#id)", its groups' and its own, outermost
-								// first, space-separated: all of them at once), or none
+	char clipPath[256];			// ooidget-ui: the clips it is cut by (clip-path="url(#id)", its groups' and its own, outermost first): the
+								// image's clipRefs' numbers, space-separated, all of them at once; or none
 	char clipOwner[64];			// ooidget-ui: a clipPath's own shape: that clipPath's 'id'
 	char* image;				// ooidget-ui: an <image>'s href (a data: URL - the renderer's to decode -, or none: NULL); its box
 	float imageBox[4];			// (x, y, width, height before xform), its outline the shape's path, its fill and stroke none
@@ -171,12 +171,21 @@ typedef struct NSVGshape
 	struct NSVGshape* next;		// Pointer to next shape, or NULL if last element.
 } NSVGshape;
 
+// ooidget-ui: a clipPath as referred to: the shapes whose clipOwner is `id`, placed by `xform` as they are drawn
+typedef struct NSVGclipRef
+{
+	char id[64];
+	float xform[6];
+} NSVGclipRef;
+
 typedef struct NSVGimage
 {
 	float width;				// Width of the image.
 	float height;				// Height of the image.
 	NSVGshape* shapes;			// Linked list of shapes in the image.
-	NSVGshape* clips;			// ooidget-ui: the clipPaths' shapes (each its clipOwner), never drawn themselves
+	NSVGshape* clips;			// ooidget-ui: the clipPaths' shapes (each its clipOwner), never drawn themselves, in their own coordinates
+	NSVGclipRef* clipRefs;		// ooidget-ui
+	int nclipRefs;
 } NSVGimage;
 
 // Parses SVG file from a file, returns SVG image as paths.
@@ -191,6 +200,9 @@ NSVGpath* nsvgDuplicatePath(NSVGpath* p);
 
 // Deletes an image.
 void nsvgDelete(NSVGimage* image);
+
+// ooidget-ui: the clip a number of a shape's clipPath chain names (`len` of `at` its digits), or NULL.
+const NSVGclipRef* nsvgClipRef(const NSVGimage* image, const char* at, size_t len);
 
 #ifndef NANOSVG_CPLUSPLUS
 #ifdef __cplusplus
@@ -446,6 +458,7 @@ typedef struct NSVGattrib
 	char fillGradient[64];
 	char strokeGradient[64];
 	char clipPath[256];			// ooidget-ui: clip-path, the groups' it is in and its own (space-separated)
+	char pendingClip[64];		// ooidget-ui: this element's clip-path, taken into clipPath once its transform is known
 	float strokeWidth;
 	float strokeDashOffset;
 	float strokeDashArray[NSVG_MAX_DASHES];
@@ -494,6 +507,7 @@ typedef struct NSVGparser
 	NSVGshape* clipsTail;
 	int svgDepth;				// ooidget-ui: the <svg> elements open: past the first, each a nested viewport
 	int viewports;				// ooidget-ui: the nested viewports so far, which names each one's clip
+	int cclipRefs;				// ooidget-ui: the image's clipRefs' room
 } NSVGparser;
 
 static void nsvg__xformIdentity(float* t)
@@ -1000,6 +1014,43 @@ static void nsvg__getLocalBounds(float* bounds, NSVGshape *shape, float* xform)
 	}
 }
 
+// ooidget-ui: a clip's reference - the clipPath `id` placed by `xform` - joined to those of the element in force; the
+// last one made serves again for the same
+static void nsvg__addClip(NSVGparser* p, const char* id, const float* xform)
+{
+	NSVGattrib* attr = nsvg__getAttr(p);
+	NSVGimage* im = p->image;
+	NSVGclipRef* ref = im->nclipRefs > 0 ? &im->clipRefs[im->nclipRefs - 1] : NULL;
+	char number[16];
+	int at = (int)strlen(attr->clipPath), n;
+	if (ref == NULL || strcmp(ref->id, id) != 0 || memcmp(ref->xform, xform, sizeof ref->xform) != 0) {
+		if (im->nclipRefs == p->cclipRefs) {
+			const int room = p->cclipRefs ? p->cclipRefs * 2 : 8;
+			NSVGclipRef* more = (NSVGclipRef*)realloc(im->clipRefs, (size_t)room * sizeof(NSVGclipRef));
+			if (more == NULL) return;
+			im->clipRefs = more;
+			p->cclipRefs = room;
+		}
+		ref = &im->clipRefs[im->nclipRefs++];
+		snprintf(ref->id, sizeof ref->id, "%s", id);
+		memcpy(ref->xform, xform, sizeof ref->xform);
+	}
+	n = snprintf(number, sizeof number, "%d", (int)(ref - im->clipRefs));
+	if (at + (at > 0) + n >= (int)sizeof attr->clipPath) return;
+	if (at > 0) attr->clipPath[at++] = ' ';
+	memcpy(attr->clipPath + at, number, (size_t)n + 1);
+}
+
+// ooidget-ui: the element's own clip-path joined to those it is in, its shapes in the element's user space (called when
+// its transform is whole)
+static void nsvg__takeClip(NSVGparser* p)
+{
+	NSVGattrib* attr = nsvg__getAttr(p);
+	if (attr->pendingClip[0] == '\0') return;
+	nsvg__addClip(p, attr->pendingClip, attr->xform);
+	attr->pendingClip[0] = '\0';
+}
+
 static void nsvg__addShape(NSVGparser* p)
 {
 	NSVGattrib* attr = nsvg__getAttr(p);
@@ -1008,6 +1059,7 @@ static void nsvg__addShape(NSVGparser* p)
 	NSVGpath* path;
 	int i;
 
+	nsvg__takeClip(p);
 	if (p->plist == NULL)
 		return;
 
@@ -1715,11 +1767,11 @@ static int nsvg__parseAttr(NSVGparser* p, const char* name, const char* value)
 	} else if (strcmp(name, "paint-order") == 0) {
 		attr->paintOrder = nsvg__parsePaintOrder(value);
 	} else if (strcmp(name, "clip-path") == 0) {	// ooidget-ui: url(#id)
-		const char* h = strchr(value, '#'); int n = 0, at = (int)strlen(attr->clipPath);	// (within a clipped group: both)
+		const char* h = strchr(value, '#'); int n = 0;
 		if (h) {
 			++h; while (h[n] && h[n] != ')' && h[n] != '\'' && h[n] != '"') n++;
-			if (at > 0 && at + 1 + n < (int)sizeof attr->clipPath) { attr->clipPath[at++] = ' '; memcpy(attr->clipPath + at, h, n); attr->clipPath[at + n] = '\0'; }
-			else if (at == 0 && n < (int)sizeof attr->clipPath) { memcpy(attr->clipPath, h, n); attr->clipPath[n] = '\0'; }
+			if (n >= (int)sizeof attr->pendingClip) n = (int)sizeof attr->pendingClip - 1;	// (as a clipPath's id is kept)
+			memcpy(attr->pendingClip, h, n); attr->pendingClip[n] = '\0';
 		}
 	} else if (strcmp(name, "id") == 0) {
 		strncpy(attr->id, value, 63);
@@ -2521,18 +2573,18 @@ static void nsvg__parseSVG(NSVGparser* p, const char** attr)
 }
 
 // ooidget-ui: a nested <svg>'s viewport clipped to: its rectangle, in the coordinates now in force, kept as a clipPath's
-// shape under a name no document's id has (an id cannot hold a space, which separates a shape's clips)
+// shape under a name no document's id has (an id cannot hold a control character)
 static void nsvg__clipViewport(NSVGparser* p, float x, float y, float w, float h)
 {
 	NSVGattrib* attr = nsvg__getAttr(p);
-	char id[32], chain[sizeof attr->clipPath];
-	int used = (int)strlen(attr->clipPath), n;
-	n = snprintf(id, sizeof id, "\001viewport%d", p->viewports++);
-	if (used + 1 + n >= (int)sizeof attr->clipPath) return;
+	char chain[sizeof attr->clipPath];
+	float xform[6];
 	memcpy(chain, attr->clipPath, sizeof chain);
-	attr->clipPath[0] = '\0';	// (the rectangle itself: unclipped)
+	memcpy(xform, attr->xform, sizeof xform);
+	attr->clipPath[0] = '\0';	// (the rectangle itself: unclipped, in its own coordinates)
+	nsvg__xformIdentity(attr->xform);
 	p->clipFlag = 1;
-	memcpy(p->clipId, id, (size_t)n + 1);
+	snprintf(p->clipId, sizeof p->clipId, "\001viewport%d", p->viewports++);
 	nsvg__resetPath(p);
 	nsvg__moveTo(p, x, y);
 	nsvg__lineTo(p, x + w, y);
@@ -2541,7 +2593,9 @@ static void nsvg__clipViewport(NSVGparser* p, float x, float y, float w, float h
 	nsvg__addPath(p, 1);
 	nsvg__addShape(p);
 	p->clipFlag = 0;
-	snprintf(attr->clipPath, sizeof attr->clipPath, "%s%s%s", chain, used ? " " : "", id);
+	memcpy(attr->clipPath, chain, sizeof chain);
+	memcpy(attr->xform, xform, sizeof xform);
+	nsvg__addClip(p, p->clipId, xform);
 }
 
 // ooidget-ui: a nested <svg> - a viewport of its own: its content moved to x, y, mapped by its viewBox into width by
@@ -2563,6 +2617,7 @@ static void nsvg__parseViewport(NSVGparser* p, const char** attr)
 		else if (strcmp(attr[i], "overflow") == 0) visible = strcmp(attr[i + 1], "visible") == 0;
 		else nsvg__parseAttr(p, attr[i], attr[i + 1]);
 	}
+	nsvg__takeClip(p);
 	if (!visible || w <= 0.0f || h <= 0.0f) nsvg__clipViewport(p, x, y, w > 0.0f ? w : 0.0f, h > 0.0f ? h : 0.0f);
 	nsvg__xformSetTranslation(t, x, y);
 	nsvg__xformPremultiply(nsvg__getAttr(p)->xform, t);
@@ -2734,6 +2789,10 @@ static void nsvg__startElement(void* ud, const char* el, const char** attr)
 		for (i = 0; attr[i]; i += 2) if (strcmp(attr[i], "id") == 0) { strncpy(p->clipId, attr[i + 1], 63); p->clipId[63] = '\0'; }
 		nsvg__pushAttr(p);
 		nsvg__getAttr(p)->clipPath[0] = '\0';	// (its own shapes: unclipped)
+		nsvg__getAttr(p)->pendingClip[0] = '\0';
+		// (its shapes in its own coordinates, by its transform: where it stands says nothing, where it is referred to does)
+		nsvg__xformIdentity(nsvg__getAttr(p)->xform);
+		for (i = 0; attr[i]; i += 2) if (strcmp(attr[i], "transform") == 0) nsvg__parseAttr(p, attr[i], attr[i + 1]);
 		return;
 	}
 	if (p->defsFlag && !p->clipFlag) {
@@ -2753,6 +2812,7 @@ static void nsvg__startElement(void* ud, const char* el, const char** attr)
 	if (strcmp(el, "g") == 0) {
 		nsvg__pushAttr(p);
 		nsvg__parseAttribs(p, attr);
+		nsvg__takeClip(p);	// ooidget-ui
 	} else if (strcmp(el, "path") == 0) {
 		if (p->pathFlag)	// Do not allow nested paths.
 			return;
@@ -2796,8 +2856,10 @@ static void nsvg__startElement(void* ud, const char* el, const char** attr)
 	} else if (strcmp(el, "defs") == 0) {
 		p->defsFlag = 1;
 	} else if (strcmp(el, "svg") == 0) {
-		if (p->svgDepth++ == 0) nsvg__parseSVG(p, attr);
-		else {	// ooidget-ui
+		if (p->svgDepth++ == 0) {
+			nsvg__parseSVG(p, attr);
+			nsvg__takeClip(p);	// ooidget-ui: the root's own, which its children's join
+		} else {	// ooidget-ui
 			nsvg__pushAttr(p);
 			nsvg__parseViewport(p, attr);
 		}
@@ -2960,13 +3022,34 @@ static void nsvg__scaleGradient(NSVGgradient* grad, float tx, float ty, float sx
 	nsvg__xformMultiply (grad->xform, t);
 }
 
+// ooidget-ui: a shape's outline moved and scaled with the viewBox
+static void nsvg__scaleOutline(NSVGshape* shape, float tx, float ty, float sx, float sy)
+{
+	NSVGpath* path;
+	float* pt;
+	int i;
+	shape->bounds[0] = (shape->bounds[0] + tx) * sx;
+	shape->bounds[1] = (shape->bounds[1] + ty) * sy;
+	shape->bounds[2] = (shape->bounds[2] + tx) * sx;
+	shape->bounds[3] = (shape->bounds[3] + ty) * sy;
+	for (path = shape->paths; path != NULL; path = path->next) {
+		path->bounds[0] = (path->bounds[0] + tx) * sx;
+		path->bounds[1] = (path->bounds[1] + ty) * sy;
+		path->bounds[2] = (path->bounds[2] + tx) * sx;
+		path->bounds[3] = (path->bounds[3] + ty) * sy;
+		for (i =0; i < path->npts; i++) {
+			pt = &path->pts[i*2];
+			pt[0] = (pt[0] + tx) * sx;
+			pt[1] = (pt[1] + ty) * sy;
+		}
+	}
+}
+
 static void nsvg__scaleToViewbox(NSVGparser* p, const char* units)
 {
 	NSVGshape* shape;
-	NSVGpath* path;
 	float tx, ty, sx, sy, us, bounds[4], t[6], avgs;
 	int i;
-	float* pt;
 
 	// Guess image size if not set completely.
 	nsvg__imageBounds(p, bounds);
@@ -3017,21 +3100,7 @@ static void nsvg__scaleToViewbox(NSVGparser* p, const char* units)
 	sy *= us;
 	avgs = (sx+sy) / 2.0f;
 	for (shape = p->image->shapes; shape != NULL; shape = shape->next) {
-		shape->bounds[0] = (shape->bounds[0] + tx) * sx;
-		shape->bounds[1] = (shape->bounds[1] + ty) * sy;
-		shape->bounds[2] = (shape->bounds[2] + tx) * sx;
-		shape->bounds[3] = (shape->bounds[3] + ty) * sy;
-		for (path = shape->paths; path != NULL; path = path->next) {
-			path->bounds[0] = (path->bounds[0] + tx) * sx;
-			path->bounds[1] = (path->bounds[1] + ty) * sy;
-			path->bounds[2] = (path->bounds[2] + tx) * sx;
-			path->bounds[3] = (path->bounds[3] + ty) * sy;
-			for (i =0; i < path->npts; i++) {
-				pt = &path->pts[i*2];
-				pt[0] = (pt[0] + tx) * sx;
-				pt[1] = (pt[1] + ty) * sy;
-			}
-		}
+		nsvg__scaleOutline(shape, tx, ty, sx, sy);
 
 		if (shape->fill.type == NSVG_PAINT_LINEAR_GRADIENT || shape->fill.type == NSVG_PAINT_RADIAL_GRADIENT) {
 			nsvg__scaleGradient(shape->fill.gradient, tx,ty, sx,sy);
@@ -3053,6 +3122,10 @@ static void nsvg__scaleToViewbox(NSVGparser* p, const char* units)
 		shape->strokeDashOffset *= avgs;
 		for (i = 0; i < shape->strokeDashCount; i++)
 			shape->strokeDashArray[i] *= avgs;
+	}
+	for (i = 0; i < p->image->nclipRefs; i++) {	// ooidget-ui: the clips with what they clip
+		float view[6] = { sx, 0.0f, 0.0f, sy, tx * sx, ty * sy };
+		nsvg__xformMultiply(p->image->clipRefs[i].xform, view);
 	}
 }
 
@@ -3143,6 +3216,14 @@ error:
 	return NULL;
 }
 
+const NSVGclipRef* nsvgClipRef(const NSVGimage* image, const char* at, size_t len)	// ooidget-ui
+{
+	int n = 0;
+	size_t i;
+	for (i = 0; i < len && at[i] >= '0' && at[i] <= '9' && n < image->nclipRefs; i++) n = n * 10 + (at[i] - '0');
+	return len > 0 && i == len && n < image->nclipRefs ? &image->clipRefs[n] : NULL;
+}
+
 NSVGpath* nsvgDuplicatePath(NSVGpath* p)
 {
     NSVGpath* res = NULL;
@@ -3187,7 +3268,8 @@ void nsvgDelete(NSVGimage* image)
 		free(shape);
 		shape = snext;
 	}
-	shape = image->clips;	// ooidget-ui
+	free(image->clipRefs);	// ooidget-ui
+	shape = image->clips;
 	while (shape != NULL) {
 		snext = shape->next;
 		nsvg__deletePaths(shape->paths);

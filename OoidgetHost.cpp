@@ -93,6 +93,21 @@ const SvgAsset* svgAsset(const std::string& name, const std::vector<unsigned cha
     if (read.size() > 64) read.clear();
     return &read.emplace(hash, std::move(a)).first->second;
 }
+// a given fragment's document with its texts taken out, as the core gives a computed one's: the SVG renderer draws none
+struct TextlessSvg {
+    std::string doc;
+    std::vector<ooidget::SvgOp::Text> texts;
+};
+const TextlessSvg& textsTaken(const std::string& doc)
+{
+    thread_local std::unordered_map<size_t, TextlessSvg> read;   // (by content)
+    const size_t hash = std::hash<std::string>{}(doc);
+    if (const auto it = read.find(hash); it != read.end()) return it->second;
+    TextlessSvg taken{ ooidget::render::expandUses(doc), {} };   // (a text reached through a <use> too, as a computed one's)
+    taken.texts = takeTexts(taken.doc);
+    if (read.size() > 64) read.clear();
+    return read.emplace(hash, std::move(taken)).first->second;
+}
 // the caret's blink, on and off (ms): the one set, else the system's - as its text boxes blink (0: it does not blink)
 unsigned blinkMs(unsigned set)
 {
@@ -319,8 +334,13 @@ struct SvgTextPen {
         c.fontAxes({});
     }
 };
-void drawSvgTexts(Canvas& c, float x0, float y0, float zx, float zy, const std::vector<SvgText>& texts)
+void drawSvgTexts(Canvas& c, float x0, float y0, float zx, float zy, float opacity, const std::vector<SvgText>& texts)
 {
+    if (opacity < 1) {   // (faded with the drawing it is part of)
+        auto faded = texts;
+        for (auto& t : faded) t.alpha *= opacity;
+        return drawSvgTexts(c, x0, y0, zx, zy, 1, faded);
+    }
     const SvgTextPen pen{ c, x0, y0, zx, zy };
     for (size_t i = 0; i < texts.size();) {
         size_t end = i + 1;
@@ -1178,6 +1198,18 @@ void drawSnappedSvg(Canvas& c, Rect rect, Rect dev, const ooidget::SvgOp& v)
     svgLayer(c, at, (v.computed ? L"widgetx|" : L"widget|") + std::to_wstring(hashText(doc)), doc, (float)vw, (float)vh, v.opacity);
 }
 
+// a drawing's document, its texts apart, in `at`
+void paintDrawing(Canvas& c, Rect at, float zoom, const ooidget::SvgOp& v)
+{
+    if (!v.doc.empty()) {
+        Rect dev;
+        const bool snapped = v.hairline && v.w > 0 && at.w > 0 && c.deviceRect(at, dev);   // (its strokes on the device's pixels - Snap.h, as the page's)
+        if (!snapped) svgLayer(c, at, (v.computed ? L"widgetx|" : L"widget|") + std::to_wstring(hashText(v.doc)), v.doc, v.w, v.h, v.opacity);
+        else drawSnappedSvg(c, at, dev, v);
+    }
+    drawSvgTexts(c, at.x, at.y, zoom, zoom, v.opacity, v.texts);
+}
+
 // a slot with no host to draw it: the placeholder naming it - SlotPlaceholder.h, the page's the same
 void drawSlotPlaceholder(Canvas& c, const json& l, Rect at, const ooidget::HostOp& h)
 {
@@ -1354,13 +1386,12 @@ void OoidgetHost::paintOp(Canvas& c, const ooidget::DrawNode& n, const ooidget::
 // a drawing: its document in its node's box - on the device's pixels when its strokes are hairlines - then its texts
 void OoidgetHost::paintSvgOp(Canvas& c, const ooidget::DrawNode& n, const ooidget::SvgOp& v)
 {
-    if (!v.doc.empty()) {
-        Rect dev;
-        const bool snapped = v.hairline && v.w > 0 && n.rect.w > 0 && c.deviceRect(n.rect, dev);   // (its strokes on the device's pixels - Snap.h, as the page's)
-        if (!snapped) svgLayer(c, n.rect, (v.computed ? L"widgetx|" : L"widget|") + std::to_wstring(hashText(v.doc)), v.doc, v.w, v.h, v.opacity);
-        else drawSnappedSvg(c, n.rect, dev, v);
-    }
-    drawSvgTexts(c, n.rect.x, n.rect.y, n.zoom, n.zoom, v.texts);
+    if (v.computed || v.doc.find("<text") == std::string::npos) return paintDrawing(c, n.rect, n.zoom, v);
+    const TextlessSvg& taken = textsTaken(v.doc);   // (a given fragment's text is in its document)
+    ooidget::SvgOp drawn = v;
+    drawn.doc = taken.doc;
+    drawn.texts = taken.texts;
+    paintDrawing(c, n.rect, n.zoom, drawn);
 }
 
 // the host's: a painter's layer, a primitive, a slot - its placeholder when no host draws it - or another component
@@ -1466,12 +1497,7 @@ void OoidgetHost::paintImageOp(Canvas& c, const ooidget::ImageOp& i, Rect box)
     const Rect at = fittedPicture(box, a->w, a->h, i.fit);
     c.svg(at, a->key, { reinterpret_cast<const char*>(bytes->data()), bytes->size() }, a->w, a->h, 0, i.opacity);
     const float zx = at.w / a->w, zy = at.h / a->h;
-    if (i.opacity >= 1) drawSvgTexts(c, at.x - a->x * zx, at.y - a->y * zy, zx, zy, a->texts);
-    else {
-        auto texts = a->texts;
-        for (auto& t : texts) t.alpha *= i.opacity;
-        drawSvgTexts(c, at.x - a->x * zx, at.y - a->y * zy, zx, zy, texts);
-    }
+    drawSvgTexts(c, at.x - a->x * zx, at.y - a->y * zy, zx, zy, i.opacity, a->texts);
 }
 
 // a shape: clipped to its clip, turned about its box's centre, painted

@@ -53,6 +53,7 @@
 #pragma GCC visibility push(hidden)
 #define NANOSVG_IMPLEMENTATION
 #include "nanosvg.h"
+#include "SvgUses.h"
 #pragma GCC visibility pop
 #define STB_IMAGE_STATIC
 #define STB_IMAGE_IMPLEMENTATION
@@ -1030,7 +1031,7 @@ static cairo_surface_t* decodedPicture(const char* href)
 }
 static std::shared_ptr<Svg> parse(const ID2D1SvgDocument& d)
 {
-    std::string text = withRootAttribute(withRootAttribute(d.text, "stroke", d.stroke), "fill", d.fill);
+    std::string text = ooidget::render::expandUses(withRootAttribute(withRootAttribute(d.text, "stroke", d.stroke), "fill", d.fill));   // (nanosvg draws no <use>)
     auto s = std::make_shared<Svg>();
     std::vector<char> buf(text.begin(), text.end());
     buf.push_back(0);
@@ -1098,18 +1099,25 @@ static void addSvgClipShape(Path& area, const NSVGshape* k)
         svgFigure(area, figs[i], !alone.empty() && svgPositive(figs[i]) != (depth % 2 == 0));
     }
 }
-// A clipPath's area as one path to fill non-zero (its shapes, nanosvg's clips, those of `id`): an even-odd shape's figures
-// within an odd number of its others turned round - holes (a ring: two circles) - as non-zero takes them.
-static Path svgClipArea(NSVGimage* im, const char* id, size_t idLen)
+// A clip's area as one path to fill non-zero (the shapes of the clipPath it refers to, nanosvg's clips, placed as it
+// says): an even-odd shape's figures within an odd number of its others turned round - holes (a ring: two circles) - as
+// non-zero takes them. Empty for no such clip.
+static Path svgClipArea(NSVGimage* im, const char* number, size_t len)
 {
     Path area;
-    for (NSVGshape* k = im->clips; k; k = k->next) {
-        if (std::strlen(k->clipOwner) != idLen || std::strncmp(k->clipOwner, id, idLen) != 0) continue;
-        addSvgClipShape(area, k);
+    const NSVGclipRef* ref = nsvgClipRef(im, number, len);
+    if (!ref) return area;
+    for (NSVGshape* k = im->clips; k; k = k->next)
+        if (std::strcmp(k->clipOwner, ref->id) == 0) addSvgClipShape(area, k);
+    const float* t = ref->xform;
+    for (size_t i = 0; i + 1 < area.pts.size(); i += 2) {
+        const double x = area.pts[i], y = area.pts[i + 1];
+        area.pts[i] = t[0] * x + t[2] * y + t[4];
+        area.pts[i + 1] = t[1] * x + t[3] * y + t[5];
     }
     return area;
 }
-// a shape's clip-path chain ("outer inner ..."): each id's start and length
+// a shape's clip chain ("outer inner ...", the clips' numbers): each one's start and length
 static std::vector<std::pair<const char*, size_t>> svgClipIds(const char* chain)
 {
     std::vector<std::pair<const char*, size_t>> ids;
@@ -3279,9 +3287,7 @@ static void addSample(const SpriteDraw& d, const SpriteTap& x, const SpriteTap& 
     dst = out;
 }
 static void addSpritePixel(const SpriteDraw& d, const Box& src, double u, double v, const uint32_t tint[4], uint32_t& dst)
-{
-    addSample(d, spriteTap(u, src.l, src.r, d.bw), spriteTap(v, src.t, src.b, d.bh), tint, dst);
-}
+{ addSample(d, spriteTap(u, src.l, src.r, d.bw), spriteTap(v, src.t, src.b, d.bh), tint, dst); }
 // A sprite's place: its rectangle, its part of the bitmap, and the device's pixels to its rectangle's space
 struct SpriteGeometry {
     Box r, src;
