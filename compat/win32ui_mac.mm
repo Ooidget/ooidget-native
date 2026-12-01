@@ -136,6 +136,8 @@ struct Window final : HWND__ {
     HCURSOR cursor = nullptr;
     NSRect restoreFrame{};
     bool lights = false;
+    bool messageOnly = false;   // (HWND_MESSAGE's: its procedure, messages and timers - never shown)
+    RECT place{};               // a message-only window's screen place and client size, in pixels: kept as Windows keeps them
     float lightsX = 0, lightsY = 0;   // macOS's own buttons shown, the first at x, centred on y (DIPs)
     void placeLights();
     CGFloat scale() const
@@ -147,11 +149,13 @@ struct Window final : HWND__ {
     // HWND__: the canvas's swap chain on the window's view
     unsigned pixelWidth() const override
     {
+        if (messageOnly) return (unsigned)(place.right - place.left);
         NSView* v = view ? (NSView*)view : (NSView*)field;
         return v ? (unsigned)std::lround(v.bounds.size.width * scale()) : 0;
     }
     unsigned pixelHeight() const override
     {
+        if (messageOnly) return (unsigned)(place.bottom - place.top);
         NSView* v = view ? (NSView*)view : (NSView*)field;
         return v ? (unsigned)std::lround(v.bounds.size.height * scale()) : 0;
     }
@@ -808,6 +812,9 @@ HWND CreateWindowExW(DWORD exStyle, LPCWSTR cls, LPCWSTR title, DWORD style, int
     win->cursor = it->second.hCursor;
     if (parent == HWND_MESSAGE) {   // message-only: its procedure, messages and timers, nothing on screen (nor in the Dock, if the app has no other window)
         win->parent = nullptr;
+        win->messageOnly = true;   // (its place kept, as Windows keeps a message-only window's: GetClientRect gives it)
+        const LONG left = x == CW_USEDEFAULT ? 100 : x, top = y == CW_USEDEFAULT ? 100 : y;
+        win->place = { left, top, left + std::max(1, w == CW_USEDEFAULT ? 800 : w), top + std::max(1, h == CW_USEDEFAULT ? 600 : h) };
         bool shown = false;
         for (Window* o : gWindows) shown |= o->nswin != nil;
         if (!shown) [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
@@ -1126,6 +1133,10 @@ WINBOOL ShowWindow(HWND h, int cmd)
     Window* w = W(h);
     if (!w) return FALSE;
     const bool was = w->visible;
+    if (w->messageOnly) {   // (never on screen: only its state)
+        w->visible = cmd != SW_HIDE;
+        return was;
+    }
     if (w->field) {
         w->field.hidden = cmd == SW_HIDE;
         w->visible = cmd != SW_HIDE;
@@ -1210,10 +1221,28 @@ WINBOOL UpdateWindow(HWND h)
     }
     return TRUE;
 }
+// A message-only window's SetWindowPos: its kept place moved and sized, a new size told as a shown window's is.
+static WINBOOL placeMessageOnly(HWND h, int x, int y, int cx, int cy, UINT flags)
+{
+    Window* w = W(h);
+    RECT& r = w->place;
+    if (!(flags & SWP_NOMOVE)) r = { x, y, x + (r.right - r.left), y + (r.bottom - r.top) };
+    const LONG width = std::max(1, cx), height = std::max(1, cy);
+    if (!(flags & SWP_NOSIZE) && (r.right - r.left != width || r.bottom - r.top != height)) {
+        r.right = r.left + width;
+        r.bottom = r.top + height;
+        w->dirty = true;
+        send(w, WM_SIZE, SIZE_RESTORED, MAKELPARAM(width, height));
+    }
+    if (flags & SWP_SHOWWINDOW) ShowWindow(h, SW_SHOWNA);
+    if (flags & SWP_HIDEWINDOW) ShowWindow(h, SW_HIDE);
+    return TRUE;
+}
 WINBOOL SetWindowPos(HWND h, HWND after, int x, int y, int cx, int cy, UINT flags)
 {
     Window* w = W(h);
     if (!w) return FALSE;
+    if (w->messageOnly) return placeMessageOnly(h, x, y, cx, cy, flags);
     if (w->field) {   // in its parent's pixels
         Window* p = W(w->parent);
         const CGFloat s = p ? p->scale() : 1;
@@ -1313,6 +1342,10 @@ WINBOOL GetWindowRect(HWND h, RECT* r)
 {
     Window* w = W(h);
     if (!w || !r) return FALSE;
+    if (w->messageOnly) {
+        *r = w->place;
+        return TRUE;
+    }
     NSRect f = w->nswin ? w->nswin.frame : [w->field convertRect:w->field.bounds toView:nil];
     if (!w->nswin && w->field.window) f = [w->field.window convertRectToScreen:f];
     const NSPoint tl = toScreenPx(NSMakePoint(f.origin.x, f.origin.y + f.size.height)), br = toScreenPx(NSMakePoint(f.origin.x + f.size.width, f.origin.y));
@@ -1482,6 +1515,11 @@ WINBOOL ClientToScreen(HWND h, POINT* p)
 {
     Window* w = W(h);
     if (!w || !p) return FALSE;
+    if (w->messageOnly) {
+        p->x += w->place.left;
+        p->y += w->place.top;
+        return TRUE;
+    }
     NSView* v = w->view ? (NSView*)w->view : (NSView*)w->field;
     if (!v.window) return FALSE;
     const CGFloat s = w->scale();
@@ -1494,6 +1532,11 @@ WINBOOL ScreenToClient(HWND h, POINT* p)
 {
     Window* w = W(h);
     if (!w || !p) return FALSE;
+    if (w->messageOnly) {
+        p->x -= w->place.left;
+        p->y -= w->place.top;
+        return TRUE;
+    }
     NSView* v = w->view ? (NSView*)w->view : (NSView*)w->field;
     if (!v.window) return FALSE;
     const CGFloat s = w->scale();
