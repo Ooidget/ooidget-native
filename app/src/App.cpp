@@ -20,7 +20,6 @@ constexpr UINT kPosted = WM_APP + 1;   // (oo_app_post's work waiting: run it)
 constexpr UINT_PTR kFrameTimer = 1;   // (a motion running, or a caret blinking: frames on a timer)
 constexpr UINT kFrameMs = 16, kBlinkMs = 500;
 
-float scaleOf(HWND w) { return GetDpiForWindow(w) / 96.f; }
 OoWindow* windowOf(HWND w) { return reinterpret_cast<OoWindow*>(GetWindowLongPtrW(w, GWLP_USERDATA)); }
 POINT pointAt(HWND w, LPARAM lp, bool screen)
 {
@@ -65,12 +64,20 @@ using namespace ooidget_app;
 
 // --- a window's frame and input --------------------------------------------------------------------------------------
 
+Rect OoWindow::client() const
+{
+    RECT rc;
+    GetClientRect(hwnd, &rc);
+    const float s = scale();
+    return { 0, 0, rc.right / s, rc.bottom / s };
+}
+
 Rect OoWindow::area() const
 {
     RECT rc;
     GetClientRect(hwnd, &rc);
-    const float s = scaleOf(hwnd);
-    return { 0, 0, rc.right / s, rc.bottom / s };
+    const auto units = ooidget_app::coveringUnits({ (int)rc.right, (int)rc.bottom }, dpi());
+    return { 0, 0, (float)units.w, (float)units.h };
 }
 
 bool OoWindow::compositorFrame() const
@@ -258,6 +265,16 @@ void OoWindow::tellSize()
     onResize(onResizeContext, a.w, a.h);
 }
 
+void OoWindow::drawFrame(ooidget_ui::Canvas& c)
+{
+    // (an own frame's pixels keep their alpha: black under whatever the root leaves unpainted, as an opaque window's)
+    if (app->ownTitleBar > 0) c.clear(0);
+    intoHost([&] {
+        host.draw(c, document.widget(), area(), document.resolver());
+        return true;
+    });
+}
+
 void OoWindow::paint()
 {
     tellSize();
@@ -266,12 +283,7 @@ void OoWindow::paint()
     BeginPaint(hwnd, &ps);
     refreshEnvironment();   // (the compositor may settle on its frame, or none, after the window was made)
     if (ready && canvas.begin()) {
-        // (an own frame's pixels keep their alpha: black under whatever the root leaves unpainted, as an opaque window's)
-        if (app->ownTitleBar > 0) canvas.clear(0);
-        intoHost([&] {
-            host.draw(canvas, document.widget(), area(), document.resolver());
-            return true;
-        });
+        drawFrame(canvas);
         canvas.end();
     }
     EndPaint(hwnd, &ps);
@@ -342,7 +354,7 @@ bool OoWindow::pointer(UINT m, WPARAM wp, LPARAM lp)
 bool OoWindow::pointerEvent(UINT m, LPARAM lp)
 {
     const POINT p = pointAt(hwnd, lp, m == WM_MOUSEWHEEL);
-    const float s = scaleOf(hwnd), x = p.x / s, y = p.y / s;
+    const float s = scale(), x = p.x / s, y = p.y / s;
     switch (m) {
     case WM_MOUSEMOVE: {
         TRACKMOUSEEVENT t{ sizeof t, TME_LEAVE, hwnd, 0 };
@@ -384,14 +396,14 @@ bool OoWindow::keyboard(UINT m, WPARAM wp)
 LRESULT OoWindow::frameHit(WPARAM wp, LPARAM lp)
 {
     const POINT p = pointAt(hwnd, lp, true);
-    const float s = scaleOf(hwnd), x = p.x / s, y = p.y / s;
+    const float s = scale(), x = p.x / s, y = p.y / s;
     if (bareFrame()) {
-        const Rect a = area();
+        const Rect c = client();   // (its edges where they are, not the area's)
         bool whole = IsZoomed(hwnd);
 #if defined(__linux__)
         whole |= win32ui::windowState(hwnd).fullscreen;
 #endif
-        return ooidget_ui::kit::hitTest(host, x, y, a.w, a.h, whole);
+        return ooidget_ui::kit::hitTest(host, x, y, c.w, c.h, whole);
     }
     const LRESULT hit = DefWindowProcW(hwnd, WM_NCHITTEST, wp, lp);
     return hit == HTCLIENT && host.regionAt(x, y) == "drag" ? HTCAPTION : hit;
@@ -442,11 +454,7 @@ std::optional<LRESULT> OoWindow::ownFrameMessage(UINT m, WPARAM wp, LPARAM lp)
 // An own frame on Windows: the title bar taken into the client area, the side and bottom borders left to the system - and
 // with them its shadow and rounded corners -, the top edge still resizing; the root's "maximise" region reported as the
 // maximise button, for the system's snap layouts, and its pointer given to the root as the client's.
-int OoWindow::topBorder() const
-{
-    const UINT dpi = GetDpiForWindow(hwnd);
-    return GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-}
+int OoWindow::topBorder() const { return GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi()) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi()); }
 
 LRESULT OoWindow::withoutTitleBar(WPARAM wp, LPARAM lp)
 {
@@ -461,7 +469,7 @@ LRESULT OoWindow::ownHit(WPARAM wp, LPARAM lp)
 {
     const LRESULT hit = DefWindowProcW(hwnd, WM_NCHITTEST, wp, lp);
     const POINT p = pointAt(hwnd, lp, true);
-    const float s = scaleOf(hwnd);
+    const float s = scale();
     const int border = topBorder();
     // (the top edge is the client's now: it and its corners reported here - the system still answers for the side borders)
     if (p.y < border && !IsZoomed(hwnd) && (hit == HTCLIENT || hit == HTLEFT || hit == HTRIGHT)) {
@@ -480,7 +488,7 @@ LRESULT OoWindow::ownHit(WPARAM wp, LPARAM lp)
 LRESULT OoWindow::maximisePointer(UINT m, WPARAM wp, LPARAM lp)
 {
     const POINT p = pointAt(hwnd, lp, true);
-    const float s = scaleOf(hwnd), x = p.x / s, y = p.y / s;
+    const float s = scale(), x = p.x / s, y = p.y / s;
     if (m == WM_NCMOUSEMOVE) {
         TRACKMOUSEEVENT t{ sizeof t, TME_LEAVE | TME_NONCLIENT, hwnd, 0 };
         TrackMouseEvent(&t);
@@ -531,7 +539,7 @@ LRESULT OoWindow::frameMessage(UINT m, WPARAM wp, LPARAM lp)
 bool OoWindow::wheel(WPARAM wp, LPARAM lp)
 {
     const POINT p = pointAt(hwnd, lp, true);
-    const float s = scaleOf(hwnd);
+    const float s = scale();
     // (a wheel message's keys are its notch's alone: a pinch comes as one with Control, which nothing holds - macOS's, and
     // Windows' precision touchpads')
     const bool shiftWas = host.shiftHeld, controlWas = host.ctrlHeld, altWas = host.altHeld;
@@ -575,10 +583,10 @@ void OoWindow::minimumSize(MINMAXINFO& limits) const
 {
     const json& least = document.widget().value("minSize", json::array());
     if (least.size() != 2) return;
-    const ooidget_app::ClientPixels client = ooidget_app::clientPixels(least[0].get<int>(), least[1].get<int>(), GetDpiForWindow(hwnd));
+    const ooidget_app::ClientPixels client = ooidget_app::clientPixels(least[0].get<int>(), least[1].get<int>(), dpi());
     RECT r{ 0, 0, client.w, client.h };
 #if defined(_WIN32)
-    AdjustWindowRectExForDpi(&r, (DWORD)GetWindowLongPtrW(hwnd, GWL_STYLE), FALSE, 0, GetDpiForWindow(hwnd));
+    AdjustWindowRectExForDpi(&r, (DWORD)GetWindowLongPtrW(hwnd, GWL_STYLE), FALSE, 0, dpi());
     if (app->ownTitleBar > 0) r.top = 0;   // (no title bar above the client)
 #endif
     limits.ptMinTrackSize = { r.right - r.left, r.bottom - r.top };

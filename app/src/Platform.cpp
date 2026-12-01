@@ -185,6 +185,13 @@ ClientPixels clientPixels(int w, int h, unsigned dpi)
     return { (int)std::lround(w * k), (int)std::lround(h * k) };
 }
 
+ClientUnits coveringUnits(ClientPixels client, unsigned dpi)
+{
+    // (in integers: a quotient that is whole stays so, which a float's may not)
+    const auto up = [dpi](int pixels) { return (int)(((long long)pixels * 96 + dpi - 1) / dpi); };
+    return { up(client.w), up(client.h) };
+}
+
 const json& systemEnvironment()
 {
     static const json env = detect();

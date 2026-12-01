@@ -70,7 +70,12 @@ struct OoWindow {
 
     OoWindow(OoApp* owner, ooidget_app::Document doc) : app(owner), document(std::move(doc)) {}
     static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp);
-    Rect area() const;   // (the client, in DIPs)
+    // its DPI (96: a pixel a design unit); a test's own: a headless window has only the system's
+    std::function<UINT()> dpi = [this] { return GetDpiForWindow(hwnd); };
+    float scale() const { return dpi() / 96.f; }   // (pixels a design unit)
+    Rect client() const;   // (the client, in DIPs: a fraction of one at its far edges, at a fractional scale)
+    Rect area() const;   // (its root's: the client in whole DIPs, covering it - coveringUnits)
+    void drawFrame(ooidget_ui::Canvas& c);   // (a frame of its root over its area, on a canvas begun)
     void command(const json& cmd);
     // an input given to the host by call: what it asks of the window meanwhile waits, then the window follows it (a root
     // or themes put on, redrawn when call says something changed, the app told what was written)

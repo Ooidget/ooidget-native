@@ -27,6 +27,16 @@ struct ClientPixels {
 };
 ClientPixels clientPixels(int w, int h, unsigned dpi);
 
+// The fewest whole design units that cover a client area of `client` pixels at dpi - the last column and row in part
+// past its edges where the pixels are no whole number of units (125%). A root's area: the core lays it out in whole units
+// and centres it in what is left, which would show a line of whatever lies under it along an edge. (A root that scales or
+// keeps an aspect is still centred in that area as the core fits it.)
+struct ClientUnits {
+    int w, h;
+    bool operator==(const ClientUnits&) const = default;
+};
+ClientUnits coveringUnits(ClientPixels client, unsigned dpi);
+
 // a desktop setting (the settings portal's group, key and value) as the environment's members it changes - an empty
 // object for one the environment does not follow: button-layout as windowButtons (null: none said), color-scheme as dark
 nlohmann::json settingPatch(const std::string& group, const std::string& key, const nlohmann::json& value);

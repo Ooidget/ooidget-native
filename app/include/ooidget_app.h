@@ -124,7 +124,9 @@ OO_APP_API void oo_window_on_change(OoWindow* window, void (*fn)(void* ctx, cons
 /* the window's new size in DIPs once a frame while it changes - the latest, just before the frame that shows it, so a
  * drag's sizes between two frames are told once (an app that paginates does so again) */
 OO_APP_API void oo_window_on_resize(OoWindow* window, void (*fn)(void* ctx, float width, float height), void* ctx);
-OO_APP_API int oo_window_size(OoWindow* window, float* width, float* height); /* its size now, in DIPs */
+/* its size now, as its root's area: whole DIPs covering its pixels (rounded up: at 125% at times a unit more than it
+ * was opened at) */
+OO_APP_API int oo_window_size(OoWindow* window, float* width, float* height);
 /* the height a paragraph takes at width, in the window's face named font (NULL: the UI face) at size */
 OO_APP_API float oo_window_text_height(OoWindow* window, const char* font, float size, float width, const char* text);
 /* text's width as a component's script measures it - measure(text, size, family), the spec's: each character's advance in

@@ -58,6 +58,11 @@ static void windowPixels()
     check(clientPixels(1180, 780, 144) == P{ 1770, 1170 }, "144 DPI (1.5): 1770 x 1170");
     check(clientPixels(1180, 780, 192) == P{ 2360, 1560 }, "192 DPI (2): 2360 x 1560");
     check(clientPixels(1001, 1, 120) == P{ 1251, 1 }, "rounded to the nearest pixel");
+    using U = ooidget_app::ClientUnits;
+    using ooidget_app::coveringUnits;
+    check(coveringUnits({ 1475, 975 }, 120) == U{ 1180, 780 }, "a whole number of units: those");
+    check(coveringUnits({ 1251, 1 }, 120) == U{ 1001, 1 }, "a part of a unit: a whole one more");
+    check(coveringUnits({ 7680, 0 }, 96) == U{ 7680, 0 }, "96 DPI, and an empty client");
 }
 
 static void environment()
