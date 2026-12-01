@@ -140,7 +140,7 @@ struct Window final : HWND__ {
     NSRect restoreFrame{};
     bool lights = false;
     bool messageOnly = false;   // (HWND_MESSAGE's: its procedure, messages and timers - never shown)
-    RECT place{};               // a message-only window's screen place and client size, in pixels: kept as Windows keeps them
+    RECT place{};   // a message-only window's screen place and client size, in pixels: kept as Windows keeps them
     float lightsX = 0, lightsY = 0;   // macOS's own buttons shown, the first at x, centred on y (DIPs)
     void placeLights();
     CGFloat scale() const
@@ -218,6 +218,12 @@ void ensureApp()
     NSApp.mainMenu = bar;
     [NSApp finishLaunching];
     launched = true;
+}
+// A timer lives on the main run loop, and NSTimer is stopped only from the thread it was added on.
+void stopTimer(NSTimer* timer)
+{
+    if (pthread_main_np()) [timer invalidate];
+    else dispatch_async(dispatch_get_main_queue(), ^{ [timer invalidate]; });
 }
 // AppKit's wait ended by an event, posted when the UI thread waits there. With no one waiting, from another thread, the
 // post stops the main thread's run loop instead (and a Swift program's async main then exits). (A wait ending just as a
@@ -776,8 +782,7 @@ ATOM RegisterClassExW(const WNDCLASSEXW* wc)
 }
 HWND CreateWindowExW(DWORD exStyle, LPCWSTR cls, LPCWSTR title, DWORD style, int x, int y, int w, int h, HWND parent, HMENU idOrMenu, HINSTANCE inst, void* param)
 {
-    if (parent != HWND_MESSAGE && !pthread_main_np())
-        throw std::logic_error("on macOS a shown window needs the main thread as the app's UI thread (a headless one does not)");
+    if (parent != HWND_MESSAGE && !pthread_main_np()) throw std::logic_error("on macOS a shown window needs the main thread as the app's UI thread (a headless one does not)");
     ensureApp();
     auto* win = new Window;
     win->cls = cls ? cls : L"";
@@ -925,7 +930,7 @@ WINBOOL DestroyWindow(HWND h)
     std::lock_guard g(gLock);
     for (auto it = gTimers.begin(); it != gTimers.end();)
         if (it->h == h) {
-            [it->timer invalidate];
+            stopTimer(it->timer);
             it = gTimers.erase(it);
         } else ++it;
     if (w->field) {
@@ -1510,7 +1515,7 @@ UINT_PTR SetTimer(HWND h, UINT_PTR id, UINT ms, TIMERPROC proc)
     std::lock_guard g(gLock);
     for (auto it = gTimers.begin(); it != gTimers.end(); ++it)
         if (it->h == h && it->id == id) {
-            [it->timer invalidate];
+            stopTimer(it->timer);
             gTimers.erase(it);
             break;
         }
@@ -1537,7 +1542,7 @@ WINBOOL KillTimer(HWND h, UINT_PTR id)
     std::lock_guard g(gLock);
     for (auto it = gTimers.begin(); it != gTimers.end(); ++it)
         if (it->h == h && it->id == id) {
-            [it->timer invalidate];
+            stopTimer(it->timer);
             gTimers.erase(it);
             return TRUE;
         }
