@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
@@ -40,6 +41,20 @@ std::vector<uint32_t> drawn(OoWindow* window, ooidget_ui::Canvas& canvas)
         canvas.end();
     }
     return canvas.captured;
+}
+
+// adds to a PNG an ancillary chunk that names <svg after its header, as image generators' provenance metadata does
+// (its checksum left zero: the decoder skips it)
+void nameSvgInMetadata(const std::string& png)
+{
+    constexpr size_t kAfterHeader = 33;   // (the signature's 8 bytes and the IHDR chunk's 25)
+    std::ifstream in(png, std::ios::binary);
+    std::string bytes((std::istreambuf_iterator<char>(in)), {});
+    const std::string data = "<svg xmlns=\"http://www.w3.org/2000/svg\"/>";
+    const std::string chunk = std::string("\0\0\0", 3) + (char)data.size() + "caBX" + data + std::string(4, '\0');
+    if (bytes.size() < kAfterHeader) return check(false, "a PNG to add metadata to");
+    bytes.insert(kAfterHeader, chunk);
+    std::ofstream(png, std::ios::binary) << bytes;
 }
 
 void checkCorners(const std::vector<uint32_t>& px, const char* where)
@@ -74,6 +89,7 @@ int main()
     const std::string raster = (fs::canonical(folder) / "red.png").string(), vector = (fs::canonical(folder) / "red.svg").string();
     std::ofstream(vector) << "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"80\" height=\"40\"><rect width=\"80\" height=\"40\" fill=\"#ff0000\"/></svg>";
     check(oo_snapshot_png(app, kBundle, "red", nullptr, nullptr, 40, 20, 1, raster.c_str()), "the raster");
+    nameSvgInMetadata(raster);
     check(oo_app_set_image_root(app, fs::canonical(folder).string().c_str()), "the pictures' root");
     OoWindow* window = oo_window_new_headless(app, kW, kH, kBundle, "page");
     check(window != nullptr, "a headless page");

@@ -49,6 +49,13 @@ namespace {
 #ifdef _WIN32
 extern "C" __declspec(dllimport) unsigned int __stdcall GetCaretBlinkTime(void);
 #endif
+// whether bytes begin as a document does: with a tag, after a byte order mark and blanks - a raster picture does not,
+// though its metadata may name <svg
+bool startsWithTag(std::string_view s)
+{
+    const size_t first = s.find_first_not_of(" \t\r\n", s.starts_with("\xEF\xBB\xBF") ? 3 : 0);
+    return first != std::string_view::npos && s[first] == '<';
+}
 // an image asset that is an SVG document, read once: its view (the viewBox, else width and height) - drawn stretched into
 // the box as the page's <image preserveAspectRatio="none"> draws it - and its text, taken out to be drawn as text
 // (Direct2D's SVG draws none); null: not an SVG
@@ -60,6 +67,7 @@ struct SvgAsset {
 const SvgAsset* svgAsset(const std::string& name, const std::vector<unsigned char>& bytes)
 {
     const std::string_view s(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    if (!startsWithTag(s)) return nullptr;
     const size_t at = s.substr(0, 4096).find("<svg");
     if (at == std::string_view::npos) return nullptr;
     const size_t hash = std::hash<std::string_view>{}(s);
