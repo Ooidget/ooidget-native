@@ -222,7 +222,13 @@ bool snapshot(OoApp* app, const char* bundleJson, const char* root, const char* 
     host.hostEnv = app ? app->environment : systemEnvironment();
     host.hostEnv["themes"] = document.activeThemes();
     document.adopt(host);
-    if (const json state = parsed(stateJson); state.is_object()) host.state = state;
+    if (json state = parsed(stateJson); state.is_object()) {
+        if (const auto boxes = state.find("#boxes"); boxes != state.end()) {   // (the window's drawings, as set state takes them)
+            host.setBoxes(*boxes);
+            state.erase(boxes);
+        }
+        host.state = std::move(state);
+    }
     ooidget_ui::Canvas canvas;
     if (app) app->prepare(canvas);
     const unsigned pw = (unsigned)(w * scale), ph = (unsigned)(h * scale);

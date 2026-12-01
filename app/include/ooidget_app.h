@@ -97,7 +97,8 @@ OO_APP_API void oo_window_on_close(OoWindow* window, void (*fn)(void* ctx), void
 OO_APP_API void oo_window_set_title(OoWindow* window, const char* title);
 /* Merged into the root's state; redrawn. The patch is checked against the root's interface props, when it has them: a
  * member they do not declare, or a value that does not fit its schema, and none of it is applied (0, the reasons in
- * oo_app_last_error). */
+ * oo_app_last_error). A "#boxes" member is no state: it is merged by name into the window's drawings, which decorated
+ * inputs draw (ooidget.org/spec/layers#boxes), kept across roots and never given back by oo_window_state. */
 OO_APP_API int oo_window_set_state(OoWindow* window, const char* patch_json);
 /* the root's state, JSON: its initial members from the moment it is shown, then what is set and what the UI writes */
 OO_APP_API const char* oo_window_state(OoWindow* window);

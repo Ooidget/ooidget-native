@@ -15,7 +15,8 @@
 //   "click", "shiftClick" (with Shift held), "rightClick", "down", "move", "up": [x, y]     the pointer, in design units
 //   "wheel": [x, y, notches]
 //   "key": "F2", "Ctrl+C", "Ctrl+Shift+R" ...         a key (names below), with Ctrl+ and then Shift+ before it or not
-//   "type": text                                      typed, a character at a time (ASCII)
+//   "type": text                                      typed, a UTF-16 unit at a time, as a keyboard or an
+//                                                     input method commits it
 //   "onCommand": { "command", "root", "state", "set"? }   when the window sends command, another root shown from its
 //                                                     handler, then "set" set on the window
 //                                                     (observed "accepted")
@@ -380,7 +381,7 @@ struct Driver {
             { "key", [](Driver& d, const json& v) { d.key(v); } },
             { "type",
               [](Driver& d, const json& v) {
-                  for (const char c : v.get<std::string>()) SendMessageW(d.shown().hwnd, WM_CHAR, (WPARAM)(unsigned char)c, 0);
+                  for (const wchar_t c : ooidget::render::wide(v.get<std::string>())) SendMessageW(d.shown().hwnd, WM_CHAR, (WPARAM)c, 0);
               } },
             { "onCommand", [](Driver& d, const json& v) { d.onCommand = v; } },
             { "refuseClipboard", [](Driver& d, const json& v) { d.refuses = v; } },

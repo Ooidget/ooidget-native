@@ -223,9 +223,14 @@ void OoWindow::merge(const json& patch)
         throw std::invalid_argument(why);
     }
     json& into = pending ? pending->state : host.state;
-    for (const auto& [key, value] : patch.items()) into[key] = value;
-    if (!pending)
-        for (const auto& [key, value] : patch.items()) seen[key] = value;   // (the app's own: not told back to it)
+    for (const auto& [key, value] : patch.items()) {
+        if (key == "#boxes") {   // (the host's drawings: the window's own, no root's state, kept across roots)
+            host.setBoxes(value);
+            continue;
+        }
+        into[key] = value;
+        if (!pending) seen[key] = value;   // (the app's own: not told back to it)
+    }
 }
 
 const json& OoWindow::state() const { return pending ? pending->state : host.state; }

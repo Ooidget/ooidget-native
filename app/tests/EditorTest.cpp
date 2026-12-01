@@ -9,6 +9,8 @@
 //   source: typed into, copied to the clipboard - a fake one - and written to the state as it is.
 // - A fence typed at the top turns every line below into code, carried down over frames, as a text opened with it; taken
 //   out again, they are as before.
+// - A drawing the host gives (a state patch's "#boxes") is drawn in its span's place, kept out of the window's state,
+//   until the host removes it.
 // The window's messages (SendMessageW, WM_*, MAKELPARAM, GetDpiForWindow, VK_TAB) are Win32's - <windows.h> on Windows,
 // ooidget-native's compat layer (through App.h) on Linux and macOS -, so this builds wherever ooidget_app does.
 #include "App.h"
@@ -336,6 +338,33 @@ void longTextOnCard(OoApp* app, const std::string& bundle)
 #endif
 }
 
+// the pixels of a frame that are the drawing's red
+size_t reds(const Frame& f)
+{
+    return (size_t)std::count_if(f.px.begin(), f.px.end(), [](uint32_t p) { return (p & 0xffffff) == 0xff0000; });
+}
+
+// A drawing given before the window draws, then changed and removed, as an app gives a formula it typeset.
+void hostDrawings(OoApp* app, const std::string& bundle)
+{
+    OoWindow* window = areaOf(app, bundle, kW, kH, "A [[x]] box\nand a line");
+    if (!window) return;
+    ooidget_ui::Canvas canvas;
+    app->prepare(canvas);
+    if (!canvas.initialiseOffscreen(kW, kH, 96)) return check(false, "an offscreen canvas");
+    const Frame source = drawn(window, canvas);
+    check(reds(source) == 0, "no drawing: the source");
+    const char* box = R"({"#boxes":{"[[x]]":{"width":4,"ascent":2,"descent":0,"viewBox":[0,0,8,4],"svg":"<rect width='8' height='4' fill='#ff0000'/>"}}})";
+    check(oo_window_set_state(window, box), "a drawing given");
+    const Frame boxed = drawn(window, canvas);
+    std::printf("host drawings: %zu pixels of the drawing\n", reds(boxed));
+    check(reds(boxed) > 1000, "the drawing in its place");
+    check(!nlohmann::json::parse(oo_window_state(window)).contains("#boxes"), "the drawings are no state");
+    check(oo_window_set_state(window, R"({"#boxes":{"[[x]]":null}})"), "removed");
+    check(drawn(window, canvas).px == source.px, "removed: the source again");
+    oo_window_close(window);
+}
+
 int main()
 {
     OoApp* app = oo_app_new("tests", OOIDGET_APP_FONT);
@@ -350,6 +379,7 @@ int main()
     keyboardFocusRing(app, bundle);
     decoratedSource(app, bundle);
     fenceCarriedDown(app, bundle);
+    hostDrawings(app, bundle);
 #if defined(__linux__)
     longTextOnCard(app, bundle);
 #endif
