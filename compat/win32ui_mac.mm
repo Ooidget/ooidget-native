@@ -9,6 +9,7 @@
 #include "kit/TilePicker.h"
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
+#include <atomic>
 #include <cmath>
 #include <thread>
 #import <Metal/Metal.h>
@@ -22,6 +23,7 @@
 #include <mutex>
 #include <set>
 #include <sstream>
+#include <stdexcept>
 #include <unordered_map>
 #include <cerrno>
 #include <fcntl.h>
@@ -81,6 +83,7 @@ std::wstring fromUtf8(const char* s) { return s ? wstr([NSString stringWithUTF8S
 // ---- windows -------------------------------------------------------------------------------------------------------
 struct Window;
 std::recursive_mutex gLock;   // (the queue: PostMessageW from any thread)
+std::atomic<bool> gWaiting{ false };   // (the UI thread blocked in AppKit's event wait: the only time a wake is posted)
 std::deque<MSG> gQueue;
 std::map<std::wstring, WNDCLASSEXW> gClasses;
 std::set<Window*> gWindows;
@@ -185,12 +188,14 @@ Window* W(HWND h)
     return w && gWindows.count(w) ? w : nullptr;
 }
 
+// NSApplication on any thread: the host's UI thread is whichever made the app (a test runner's need not be the main one).
+// Its menu, Dock icon and launch only on the main thread, where AppKit allows them (it throws elsewhere), once they ran.
 void ensureApp()
 {
-    static bool done = false;
-    if (done) return;
-    done = true;
+    static bool launched = false;
+    if (launched) return;
     [NSApplication sharedApplication];
+    if (!pthread_main_np()) return;
     [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
     // the app menu: Quit (as closing the window: the app's own WM_CLOSE asks about unsaved work), and Edit's keys for fields
     NSMenu* bar = [[NSMenu alloc] init];
@@ -212,9 +217,14 @@ void ensureApp()
     editItem.submenu = edit;
     NSApp.mainMenu = bar;
     [NSApp finishLaunching];
+    launched = true;
 }
+// AppKit's wait ended by an event, posted when the UI thread waits there. With no one waiting, from another thread, the
+// post stops the main thread's run loop instead (and a Swift program's async main then exits). (A wait ending just as a
+// post is decided still lets that one through: the next pump drops it.)
 void wake()
 {
+    if (!gWaiting) return;
     NSEvent* e = [NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0];
     [NSApp postEvent:e atStart:NO];
 }
@@ -766,6 +776,8 @@ ATOM RegisterClassExW(const WNDCLASSEXW* wc)
 }
 HWND CreateWindowExW(DWORD exStyle, LPCWSTR cls, LPCWSTR title, DWORD style, int x, int y, int w, int h, HWND parent, HMENU idOrMenu, HINSTANCE inst, void* param)
 {
+    if (parent != HWND_MESSAGE && !pthread_main_np())
+        throw std::logic_error("on macOS a shown window needs the main thread as the app's UI thread (a headless one does not)");
     ensureApp();
     auto* win = new Window;
     win->cls = cls ? cls : L"";
@@ -817,7 +829,7 @@ HWND CreateWindowExW(DWORD exStyle, LPCWSTR cls, LPCWSTR title, DWORD style, int
         win->place = { left, top, left + std::max(1, w == CW_USEDEFAULT ? 800 : w), top + std::max(1, h == CW_USEDEFAULT ? 600 : h) };
         bool shown = false;
         for (Window* o : gWindows) shown |= o->nswin != nil;
-        if (!shown) [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
+        if (!shown && pthread_main_np()) [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];   // (off it: never launched, never in the Dock)
         CREATESTRUCTW cs;
         cs.lpCreateParams = param;
         cs.hInstance = inst;
@@ -910,6 +922,7 @@ WINBOOL DestroyWindow(HWND h)
         if (c->parent == h) DestroyWindow(c);
     send(w, WM_DESTROY, 0, 0);
     send(w, WM_NCDESTROY, 0, 0);
+    std::lock_guard g(gLock);
     for (auto it = gTimers.begin(); it != gTimers.end();)
         if (it->h == h) {
             [it->timer invalidate];
@@ -1019,9 +1032,8 @@ WINBOOL PostMessageW(HWND h, UINT m, WPARAM w, LPARAM l)
         std::lock_guard g(gLock);
         gQueue.push_back(msg);
     }
-    if (pthread_main_np()) return TRUE;   // (on the UI thread: the loop sees it before it waits)
     @autoreleasepool {
-        wake();
+        wake();   // (from the UI thread itself a no-op: it is not waiting while it posts)
     }
     return TRUE;
 }
@@ -1067,6 +1079,7 @@ bool nextMessage(MSG* msg, bool remove)
                 msg->time = now();
                 return true;
             }
+    std::lock_guard g(gLock);   // (the timers: their blocks mark them due on the main thread)
     for (auto& t : gTimers)
         if (t.due) {
             *msg = MSG();
@@ -1080,8 +1093,22 @@ bool nextMessage(MSG* msg, bool remove)
         }
     return false;
 }
+// Whether anything was posted, quit or fell due since nextMessage looked: checked once the wait is announced (gWaiting),
+// so a post in between, whose wake was skipped, is not slept through.
+bool workArrived()
+{
+    MSG msg;
+    return nextMessage(&msg, false);
+}
 void pump(bool wait)
 {
+    if (wait) {
+        gWaiting = true;
+        if (workArrived()) {
+            gWaiting = false;
+            return;
+        }
+    }
     @autoreleasepool {
         NSEvent* e = [NSApp nextEventMatchingMask:NSEventMaskAny
                                         untilDate:!wait                                         ? NSDate.distantPast :
@@ -1089,6 +1116,7 @@ void pump(bool wait)
                                                                                                   NSDate.distantFuture
                                            inMode:NSDefaultRunLoopMode
                                           dequeue:YES];
+        gWaiting = false;
         if (e && e.type != NSEventTypeApplicationDefined) [NSApp sendEvent:e];
         // (a field's keys and the like: AppKit's own; layers flushed)
         [CATransaction flush];
@@ -1097,6 +1125,7 @@ void pump(bool wait)
 }
 WINBOOL GetMessageW(MSG* msg, HWND, UINT, UINT)
 {
+    if (!pthread_main_np()) throw std::logic_error("on macOS the app's run loop needs the main thread as its UI thread (AppKit waits there)");
     ensureApp();
     for (;;) {
         pump(false);   // (what AppKit has ready: input becomes messages)
@@ -1445,9 +1474,9 @@ WINBOOL InvalidateRect(HWND h, const RECT*, WINBOOL)
     Window* w = W(h);
     if (!w) return FALSE;
     w->dirty = true;
-    if (!pthread_main_np()) @autoreleasepool {
-            wake();
-        }
+    @autoreleasepool {
+        wake();
+    }
     return TRUE;
 }
 WINBOOL ValidateRect(HWND h, const RECT*)
@@ -1478,6 +1507,7 @@ WINBOOL EndPaint(HWND, const PAINTSTRUCT*) { return TRUE; }
 UINT_PTR SetTimer(HWND h, UINT_PTR id, UINT ms, TIMERPROC proc)
 {
     ensureApp();
+    std::lock_guard g(gLock);
     for (auto it = gTimers.begin(); it != gTimers.end(); ++it)
         if (it->h == h && it->id == id) {
             [it->timer invalidate];
@@ -1493,6 +1523,7 @@ UINT_PTR SetTimer(HWND h, UINT_PTR id, UINT ms, TIMERPROC proc)
     t.timer = [NSTimer timerWithTimeInterval:std::max<UINT>(ms, 10) / 1000.0
                                      repeats:YES
                                        block:^(NSTimer*) {
+                                         std::lock_guard g(gLock);
                                          for (auto& x : gTimers)
                                              if (x.h == th && x.id == tid) x.due = true;
                                          wake();
@@ -1503,6 +1534,7 @@ UINT_PTR SetTimer(HWND h, UINT_PTR id, UINT ms, TIMERPROC proc)
 }
 WINBOOL KillTimer(HWND h, UINT_PTR id)
 {
+    std::lock_guard g(gLock);
     for (auto it = gTimers.begin(); it != gTimers.end(); ++it)
         if (it->h == h && it->id == id) {
             [it->timer invalidate];
