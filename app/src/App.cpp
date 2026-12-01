@@ -17,7 +17,6 @@
 namespace ooidget_app {
 namespace {
 constexpr UINT kPosted = WM_APP + 1;   // (oo_app_post's work waiting: run it)
-constexpr UINT_PTR kFrameTimer = 1;   // (a motion running, or a caret blinking: frames on a timer)
 constexpr UINT kFrameMs = 16, kBlinkMs = 500;
 
 OoWindow* windowOf(HWND w) { return reinterpret_cast<OoWindow*>(GetWindowLongPtrW(w, GWLP_USERDATA)); }
@@ -210,6 +209,7 @@ void OoWindow::showWaitingRoot()
     if (!hwnd) return;   // (the app closed the window as it heard it)
     const Pending next = std::move(*std::exchange(pending, std::nullopt));
     document.root = next.root;
+    tooltip = {};
     host.state = next.state;
     startState();
     if (onRoot) onRoot(onRootContext, next.root.c_str());
@@ -271,8 +271,19 @@ void OoWindow::drawFrame(ooidget_ui::Canvas& c)
     if (app->ownTitleBar > 0) c.clear(0);
     intoHost([&] {
         host.draw(c, document.widget(), area(), document.resolver());
+        if (tooltip.shown()) host.drawThemedTooltip(c, area());   // (last: over everything)
         return true;
     });
+}
+
+void OoWindow::followTooltip(bool pressed)
+{
+    if (!hwnd) return;
+    const bool was = tooltip.shown();
+    const auto timer = tooltip.follow(host, pressed);
+    if (timer == TooltipRest::Timer::start) SetTimer(hwnd, kTooltipTimer, kTooltipMs, nullptr);
+    else if (timer == TooltipRest::Timer::stop) KillTimer(hwnd, kTooltipTimer);
+    if (was != tooltip.shown()) InvalidateRect(hwnd, nullptr, FALSE);
 }
 
 void OoWindow::paint()
@@ -551,7 +562,20 @@ bool OoWindow::wheel(WPARAM wp, LPARAM lp)
 
 void OoWindow::fromInput(const std::function<bool()>& call) { afterInput(intoHost(call)); }
 
+namespace {
+// (an input that ends a tooltip: a button pressed or let go, a key pressed, the wheel, the focus lost)
+bool dismissesTooltip(UINT m)
+{ return m == WM_LBUTTONDOWN || m == WM_LBUTTONUP || m == WM_RBUTTONUP || m == WM_MOUSEWHEEL || m == WM_KEYDOWN || m == WM_SYSKEYDOWN || m == WM_CHAR || m == WM_KILLFOCUS; }
+}
+
 bool OoWindow::input(UINT m, WPARAM wp, LPARAM lp)
+{
+    if (!inputMessage(m, wp, lp)) return false;
+    followTooltip(dismissesTooltip(m));
+    return true;
+}
+
+bool OoWindow::inputMessage(UINT m, WPARAM wp, LPARAM lp)
 {
     switch (m) {
     case WM_MOUSEWHEEL: fromInput([&] { return wheel(wp, lp); }); return true;
@@ -610,7 +634,7 @@ LRESULT OoWindow::message(UINT m, WPARAM wp, LPARAM lp)
     switch (m) {
     case WM_GETMINMAXINFO: minimumSize(*reinterpret_cast<MINMAXINFO*>(lp)); return 0;
     case WM_PAINT: paint(); return 0;
-    case WM_TIMER: afterInput(true); return 0;
+    case WM_TIMER: timer(wp); return 0;
     case kPosted: app->runPosted(); return 0;
     case WM_CLOSE: close(); return 0;
     case WM_DESTROY: destroyed(); return 0;
@@ -619,8 +643,17 @@ LRESULT OoWindow::message(UINT m, WPARAM wp, LPARAM lp)
     }
 }
 
+void OoWindow::timer(UINT_PTR which)
+{
+    if (which != kTooltipTimer) return afterInput(true);
+    KillTimer(hwnd, kTooltipTimer);
+    tooltip.rested();
+    if (tooltip.shown()) InvalidateRect(hwnd, nullptr, FALSE);
+}
+
 void OoWindow::destroyed()
 {
+    KillTimer(hwnd, kTooltipTimer);
     if (timerMs) KillTimer(hwnd, kFrameTimer);
     timerMs = 0;
     app->closed(this);
@@ -792,6 +825,12 @@ void OoApp::addFontFace(const std::string& family, const std::string& path)
 {
     auto name = ooidget::render::wide(family);
     loadFontAlias(textCanvas(), name, path);
+    // (the windows open already too: a face an app loads only when it is first chosen)
+    for (OoWindow* window : windows) {
+        if (!window->measures) continue;
+        loadFontAlias(window->canvas, name, path);
+        InvalidateRect(window->hwnd, nullptr, FALSE);
+    }
     fontAliases.emplace_back(std::move(name), path);
 }
 

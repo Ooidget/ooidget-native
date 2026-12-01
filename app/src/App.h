@@ -10,6 +10,7 @@
 #include "Platform.h"
 #include "PostQueue.h"
 #include "RenderValues.h"
+#include "TooltipRest.h"
 #include <deque>
 #include <functional>
 #include <memory>
@@ -24,6 +25,8 @@ using ooidget::Rect;
 namespace ooidget_app {
 void setError(const std::string& what);
 inline constexpr const wchar_t* kWindowClass = L"OoidgetAppWindow";
+inline constexpr UINT_PTR kFrameTimer = 1;   // (a motion running, or a caret blinking: frames on a timer)
+inline constexpr UINT_PTR kTooltipTimer = 2;   // (the pointer resting on a part with a tooltip)
 // the system cursor for a part's "cursor" (the core's: "text" over selectable text and fields, "pointer", the resizes);
 // anything else, or none, the arrow
 LPCWSTR cursorFor(const std::string& name);
@@ -46,6 +49,7 @@ struct OoWindow {
     ooidget_ui::OoidgetHost host;
     bool ready = false;
     UINT timerMs = 0;
+    ooidget_app::TooltipRest tooltip;
     json seen = json::object();   // (the root's state as the app last heard it)
     void (*onCommand)(void*, const char*, const char*) = nullptr;
     void* onCommandContext = nullptr;
@@ -126,6 +130,7 @@ private:
     void tellSize();   // (the app told the window's size, when it changed since: once a frame)
     void paint();
     void keepFrames();   // (frames on a timer while something moves, slower while a caret blinks, none otherwise)
+    void followTooltip(bool pressed);   // (the tooltip after an input: waited for, shown or gone)
     void reportChanges();
     bool pointer(UINT m, WPARAM wp, LPARAM lp);   // (the modifiers held with it given first, then its event)
     bool pointerEvent(UINT m, LPARAM lp);
@@ -134,6 +139,8 @@ private:
     bool keyboard(UINT m, WPARAM wp);
     bool keyChanged(UINT m, WPARAM wp);   // (a key down or up: true when it or its modifiers changed anything)
     bool input(UINT m, WPARAM wp, LPARAM lp);   // (a pointer, wheel, key or focus message handled; false: not one)
+    bool inputMessage(UINT m, WPARAM wp, LPARAM lp);   // (input's: given to the host)
+    void timer(UINT_PTR which);   // (WM_TIMER: a frame's, or the tooltip's rest over)
     struct Pending {
         std::string root;
         json state;

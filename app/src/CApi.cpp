@@ -151,7 +151,7 @@ Key keyNamed(std::string_view name)
 
 // a step of a snapshot's input: a key, or the pointer at a point (design units), or text typed, or a text selection
 struct Step {
-    enum class Kind { key, menu, move, click, type, select } kind = Kind::key;
+    enum class Kind { key, menu, move, click, type, select, rest } kind = Kind::key;
     Key key{ 0, false, false };
     float x = 0, y = 0;
     std::wstring text;
@@ -173,12 +173,13 @@ Step stepOf(const json& s)
     if (s.is_string()) return { Step::Kind::key, keyNamed(s.get_ref<const std::string&>()) };
     if (!s.is_object()) throw std::invalid_argument("a snapshot's input step is a key name or an object: " + s.dump());
     if (auto pointer = pointerStep(s)) return *pointer;
+    if (s.contains("rest")) return { Step::Kind::rest };
     if (const auto t = s.find("type"); t != s.end() && t->is_string()) return { Step::Kind::type, {}, 0, 0, ooidget::render::wide(t->get<std::string>()) };
     if (const auto r = s.find("select"); r != s.end()) {
         if (!r->is_object() && !r->is_null()) throw std::invalid_argument("a snapshot's selection is { anchor, focus } or null: " + s.dump());
         return { Step::Kind::select, {}, 0, 0, {}, *r };
     }
-    throw std::invalid_argument("a snapshot's input step is a key name, menu, move, click, type or select: " + s.dump());
+    throw std::invalid_argument("a snapshot's input step is a key name, menu, move, click, type, select or rest: " + s.dump());
 }
 std::vector<Step> inputOf(const char* inputJson)
 {
@@ -210,7 +211,15 @@ void applyStep(ooidget_ui::OoidgetHost& host, const Step& s)
         for (const wchar_t ch : s.text) host.character(ch);
         break;
     case Step::Kind::select: host.select(s.selection); break;
+    case Step::Kind::rest: break;   // (the tooltip's: followTooltip's)
     }
+}
+
+// (the tooltip as a window would have it after a step: a rest shows it, a press or key ends it)
+void followTooltip(TooltipRest& tooltip, const ooidget_ui::OoidgetHost& host, const Step& s)
+{
+    if (s.kind == Step::Kind::rest) return tooltip.rested();
+    tooltip.follow(host, s.kind != Step::Kind::move && s.kind != Step::Kind::select);
 }
 
 bool snapshot(OoApp* app, const char* bundleJson, const char* root, const char* stateJson, const char* themesJson, int w, int h, float scale, const std::vector<Step>& input, const char* path)
@@ -235,12 +244,17 @@ bool snapshot(OoApp* app, const char* bundleJson, const char* root, const char* 
     if (!canvas.initialiseOffscreen(pw, ph, 96 * scale)) throw std::runtime_error("no offscreen canvas");
     // (twice: the first frame lays out and measures, the second draws what settled - as a window's first frames do; each
     //  input step goes after a frame, on what it laid out, and is followed by one)
+    TooltipRest tooltip;
     for (size_t pass = 0; pass < input.size() + 2; ++pass) {
         canvas.captureNext = true;
         canvas.begin();
-        host.draw(canvas, document.widget(), { 0, 0, (float)w, (float)h }, document.resolver());
+        const Rect area{ 0, 0, (float)w, (float)h };
+        host.draw(canvas, document.widget(), area, document.resolver());
+        if (tooltip.shown()) host.drawThemedTooltip(canvas, area);
         if (!canvas.end()) throw std::runtime_error("the frame could not be drawn");
-        if (pass < input.size()) applyStep(host, input[pass]);
+        if (pass >= input.size()) continue;
+        applyStep(host, input[pass]);
+        followTooltip(tooltip, host, input[pass]);
     }
     std::ofstream out(path, std::ios::binary);
     out << encodePng(canvas.captured, canvas.capturedW, canvas.capturedH);

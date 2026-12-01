@@ -24,6 +24,7 @@
 //   "copy": text                                      oo_window_copy_text; observed "copied" says whether it was taken
 //   "select": selection or null                       oo_window_select
 //   "loop": true                                      the run loop's turn: waiting messages dispatched, posted work run
+//   "rest": true                                      the tooltip's rest over, as its timer ends it
 //   "wait": milliseconds
 //   "trySet": patch                                   oo_window_set_state; observed "accepted"
 //   "keep": name                                      oo_window_state now, kept under that name
@@ -43,7 +44,7 @@
 // The output, on stdout: { name: { "root", "state", "editing", "focused", "error", "menu" (its labels, "|" between,
 // "-" a separator), "commands" ("method params", all so far), "changes" (on_change's patches), "roots" (on_root's),
 // "resizes" (on_resize's sizes), "ran", "widths", "clipboard", "closed", "cursor" ("ibeam", "arrow" or "other"),
-// "selection", "boxes", "size", "minTrackSize" (pixels), "scale", "copied", "accepted", "posted", "answered", "result",
+// "tooltip" (its text while shown, else ""), "selection", "boxes", "size", "minTrackSize" (pixels), "scale", "copied", "accepted", "posted", "answered", "result",
 // "onCard", "switched"
 // ({ "accepted", "rootInside", "stateInside", "toldAfter" (what on_change told since), "leaving" (the commands told
 // before the new root was shown) }, once onCommand's switch was asked) } }. Of a window closed, only what was told of it.
@@ -325,6 +326,13 @@ struct Driver {
         return o;
     }
 
+    static std::string tooltip(const OoWindow& w)
+    {
+        std::string text;
+        ooidget::Rect part;
+        return w.tooltip.shown() && w.host.tooltip(text, part) ? text : std::string();
+    }
+
     json observation() const
     {
         if (closed || !window) return told();
@@ -338,9 +346,11 @@ struct Driver {
                    { "focused", w.host.focusState().set },
                    { "error", w.host.error },
                    { "menu", menu() },
-                   { "cursor", cursor == IDC_IBEAM ? "ibeam" :
-                               cursor == IDC_ARROW ? "arrow" :
-                                                     "other" },
+                   { "cursor", cursor == IDC_IBEAM  ? "ibeam" :
+                               cursor == IDC_ARROW  ? "arrow" :
+                               cursor == IDC_SIZEWE ? "ew-resize" :
+                                                      "other" },
+                   { "tooltip", tooltip(w) },
                    { "selection", json::parse(oo_window_selection(&w)) },
                    { "boxes", w.host.boxes() },
                    { "minTrackSize", { limits.ptMinTrackSize.x, limits.ptMinTrackSize.y } },
@@ -401,6 +411,7 @@ struct Driver {
             { "moduleCall", [](Driver& d, const json& v) { d.moduleCall(v); } },
             { "close", [](Driver& d, const json&) { oo_window_close(&d.shown()); } },
             { "free", [](Driver& d, const json&) { d.free(); } },
+            { "rest", [](Driver& d, const json&) { SendMessageW(d.shown().hwnd, WM_TIMER, ooidget_app::kTooltipTimer, 0); } },
             { "wait", [](Driver&, const json& v) { std::this_thread::sleep_for(std::chrono::milliseconds(v.get<int>())); } },
             { "observe", [](Driver& d, const json& v) { d.observed[v.get<std::string>()] = d.observation(); } },
         };

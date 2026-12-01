@@ -1855,6 +1855,8 @@ void OoidgetHost::paintNodeItself(Canvas& c, const ooidget::DrawNode& n)
     const bool grouped = (n.blend || n.isolated) && c.pushGroup(n.blend, inflate(n.rect, reach));
     const bool faint = n.opacity < 1;
     if (faint) c.pushOpacity(n.opacity);
+    // (the instance's layers as much as its children: a scrolled child's text past its box is not drawn)
+    if (n.clip) c.clip(n.rect);
     if (!n.keepable) paintSegments(c, n, *n.body);
     else {
         bool painted = false;
@@ -1877,13 +1879,43 @@ void OoidgetHost::paintNodeItself(Canvas& c, const ooidget::DrawNode& n)
         } else ++retainedHits;
         paintSegments(c, n, n.text);   // (its text over its picture, live)
     }
-    if (n.clip) c.clip(n.rect);
     const bool kidsGrouped = n.kidsGroup && c.pushGroup(0, n.rect);   // (clipped children blending: a group of their own, as the page's clipped group is)
     paintKids(c, n);
     if (kidsGrouped) c.popGroup();
     if (n.clip) c.unclip();
     if (faint) c.popOpacity();
     if (grouped) c.popGroup();
+}
+
+namespace {
+// (a text's widest line, a line feed ending each)
+float widestLine(Canvas& c, const std::wstring& w, float size)
+{
+    float widest = 0;
+    for (size_t start = 0; start <= w.size();) {
+        const size_t end = std::min(w.find(L'\n', start), w.size());
+        widest = std::max(widest, c.textWidth(std::wstring_view(w).substr(start, end - start), size));
+        start = end + 1;
+    }
+    return widest;
+}
+Rect inBounds(Rect bounds, float x, float y, float width, float height)
+{ return { std::clamp(x, bounds.x + 6, bounds.x + bounds.w - width - 6), std::clamp(y, bounds.y + 6, bounds.y + bounds.h - height - 6), width, height }; }
+// (right of the part, or - no room there - left of it)
+Rect tooltipBeside(Rect bounds, Rect part, float gap, float width, float height)
+{
+    float x = part.x + part.w + gap + 6;
+    if (x + width > bounds.x + bounds.w - 6) x = part.x - gap - width - 6;
+    return inBounds(bounds, x, part.y + (part.h - height) / 2, width, height);
+}
+// (under the part and clear of the pointer's own picture; over both where there is no room under)
+Rect tooltipUnder(Rect bounds, Rect part, float pointerY, float width, float height)
+{
+    constexpr float kCursorBelow = 22, kCursorAbove = 4;
+    float y = std::max(part.y + part.h + 6, pointerY + kCursorBelow);
+    if (y + height > bounds.y + bounds.h - 6) y = std::min(part.y, pointerY - kCursorAbove) - height - 6;
+    return inBounds(bounds, part.x, y, width, height);
+}
 }
 
 bool OoidgetHost::tooltipLayout(Canvas& c, Rect bounds, std::string& text, Rect& box)
@@ -1893,19 +1925,11 @@ bool OoidgetHost::tooltipLayout(Canvas& c, Rect bounds, std::string& text, Rect&
     box = {};
     if (bounds.w <= 28 || bounds.h <= 20 || !tooltip(text, under, &beside)) return false;
     const std::wstring w = wide(text);
-    float natural = 0;
-    size_t start = 0;
-    while (start <= w.size()) {
-        const auto end = w.find(L'\n', start);
-        natural = std::max(natural, c.textWidth(std::wstring_view(w).substr(start, end == std::wstring::npos ? w.size() - start : end - start), 11));
-        if (end == std::wstring::npos) break;
-        start = end + 1;
-    }
-    const float width = std::min(bounds.w - 12, std::max(32.f, natural + 16)), height = std::min(bounds.h - 12, std::max(22.f, c.paragraphHeight(w, width - 16, 11) + 8));
-    float x = beside >= 0 ? under.x + under.w + beside + 6 : under.x, y = beside >= 0 ? under.y + (under.h - height) / 2 : under.y + under.h + 6;
-    if (beside >= 0 && x + width > bounds.x + bounds.w - 6) x = under.x - beside - width - 6;
-    if (beside < 0 && y + height > bounds.y + bounds.h - 6) y = under.y - height - 6;
-    box = { std::clamp(x, bounds.x + 6, bounds.x + bounds.w - width - 6), std::clamp(y, bounds.y + 6, bounds.y + bounds.h - height - 6), width, height };
+    const float width = std::min(bounds.w - 12, std::max(32.f, widestLine(c, w, 11) + 16)), height = std::min(bounds.h - 12, std::max(22.f, c.paragraphHeight(w, width - 16, 11) + 8));
+    // (a part larger than a button - a page, a whole panel - is pointed at somewhere in it: the tooltip is by the pointer)
+    constexpr float kLargePartW = 160, kLargePartH = 64;
+    if (beside < 0 && under.w > kLargePartW * zoom() && under.h > kLargePartH * zoom()) under = { pointerX() - 8, pointerY() - 8, 16, 16 };
+    box = beside >= 0 ? tooltipBeside(bounds, under, beside, width, height) : tooltipUnder(bounds, under, pointerY(), width, height);
     return true;
 }
 void OoidgetHost::drawTooltip(Canvas& c, Rect bounds, uint32_t fill, uint32_t ink)
@@ -1916,6 +1940,20 @@ void OoidgetHost::drawTooltip(Canvas& c, Rect bounds, uint32_t fill, uint32_t in
     c.shadow(box, 4, 2, .3f);
     c.fill(box, fill, 1, 4);
     c.paragraph({ box.x + 8, box.y + 4, box.w - 16, box.h - 8 }, wide(text), 11, ink, true);
+}
+void OoidgetHost::drawThemedTooltip(Canvas& c, Rect bounds)
+{
+    std::string text;
+    Rect box;
+    if (!tooltipLayout(c, bounds, text, box)) return;
+    const auto dark = hostEnv.find("dark");
+    const ooidget::menu::Look look = ooidget::menu::lookOf(tokens, dark != hostEnv.end() && dark->is_boolean() && dark->get<bool>());
+    const auto colour = [](const std::string& s) { return ooidget::render::colourAndAlphaOf(nlohmann::json(s), 0); };
+    const auto back = colour(look.background), edge = colour(look.separator), ink = colour(look.text);
+    c.shadow(box, 5, 3, .22f);
+    c.fill(box, back.rgb, back.alpha, 5);
+    c.outline(box, edge.rgb, 1, 5, edge.alpha);
+    c.paragraph({ box.x + 8, box.y + 4, box.w - 16, box.h - 8 }, wide(text), 11, ink.rgb, true);
 }
 
 }

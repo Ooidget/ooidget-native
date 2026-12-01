@@ -40,7 +40,8 @@ OO_APP_API const char* oo_app_last_error(void);
 OO_APP_API OoApp* oo_app_new(const char* name, const char* ui_font);
 OO_APP_API void oo_app_free(OoApp* app);
 OO_APP_API int oo_app_add_font_file(OoApp* app, const char* path); /* another face windows may name (a text's serif) */
-/* A single TTF/OTF face registered by family, which need not be its embedded name. Register before opening windows. */
+/* A single TTF/OTF face registered by family, which need not be its embedded name: for the windows open and those
+ * opened and snapshots taken after. */
 OO_APP_API int oo_app_add_font_face(OoApp* app, const char* family, const char* path);
 /* Enable absolute image paths under a local UTF-8 directory for future windows and snapshots. */
 OO_APP_API int oo_app_set_image_root(OoApp* app, const char* directory);
@@ -168,6 +169,8 @@ OO_APP_API int oo_snapshot_png(OoApp* app, const char* bundle_json, const char* 
  *     key), each with "Shift+" or "Ctrl+" before it or not, as ["Tab", "Enter", "Ctrl+Home"];
  *   - pointer and typing, in design units: { "menu": [x, y] } a secondary click, { "move": [x, y] }, { "click": [x, y] },
  *     { "type": "text" };
+ *   - { "rest": true } the pointer left where it is long enough for its tooltip, shown until a step that presses or
+ *     moves it off;
  *   - a text selection, as oo_window_select takes it: { "select": { "anchor": {...}, "focus": {...} } }, or
  *     { "select": null } to clear it.
  * What they do shows as a window would show it: Tab's focus (focusVisible), a text field's edit begun by Enter or F2, its

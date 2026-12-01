@@ -25,5 +25,12 @@ ooidget-app`) and, unless `<prefix>/lib` is a system folder, tells its loader wh
 inside another CMake project, `-D OOIDGET_APP_TESTS=ON` adds the tests; `ooidget_app_programs` builds the library and
 all of them.
 
+A part's [tooltip](https://ooidget.org/spec/document#the-widget-object) shows once the pointer has rested on it for half
+a second (`src/TooltipRest.h`, a window timer): under the part or over it, a part larger than a button by the pointer,
+always clear of the pointer and inside the window, in the context menu's colours (`OoidgetHost::drawThemedTooltip`); a
+press, a key, the wheel or leaving ends it, and it does not return until the pointer is on another part.
+`oo_app_add_font_face` reaches the windows already open, so an app may register a face when it is first wanted. An
+instance whose `clip` is true clips its own layers as well as its children (a scrolled text past its box was drawn over what lay beside it).
+
 An application tests its screens' input with `ooidget_app_drive` (built with the tests): a script of input to a headless
 window, and what the window was after it, for tests in any language ([`tests/Drive.cpp`](tests/Drive.cpp)).

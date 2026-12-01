@@ -63,6 +63,11 @@ public:
     // A widget's "tooltip" (an expression: its text) shown under it while hovered - drawn by this, called by the host
     // last in its frame (over everything); bounds the box keeps inside (the window). Its colours are the app's.
     void drawTooltip(Canvas& c, Rect bounds, uint32_t fill = 0x2a2b31, uint32_t ink = 0xece8f4);
+    // The same in the context menu's look: the design tokens menu.background, .text, .separator (its edge) and .shadow,
+    // light or dark as env.dark says
+    void drawThemedTooltip(Canvas& c, Rect bounds);
+    // Where a tooltip stands: under its part - one larger than a button, by the pointer - or beside it, over it where
+    // there is no room under, never over the pointer, inside the bounds
     bool tooltipLayout(Canvas& c, Rect bounds, std::string& text, Rect& box);
 
     OoidgetHost();
