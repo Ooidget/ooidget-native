@@ -142,7 +142,10 @@ public:
     // whole-DIP corner: the same group moved by whole DIPs is the same picture) - a paragraph's glyphs, drawn on the
     // graphics card one draw instead of one each (ooidget-native's d2dshim: DrawTextLayouts). Elsewhere - Windows'
     // Direct2D, a Skia frame - each is drawn as ever
-    void beginTextGroup(uint64_t version);   // (nothing where no picture of it would be kept: keepsTextPictures)
+    // (nothing where no picture of it would be kept: keepsTextPictures.) `corner`: where its places are counted from
+    void beginTextGroup(uint64_t version, D2D1_POINT_2F corner);
+    // the group `version` drawn again from `corner`, when it was drawn lately: its texts are not asked for again
+    bool drawTextGroup(uint64_t version, D2D1_POINT_2F corner);
     void endTextGroup();
     void dropTextGroup() noexcept;   // (a group abandoned, an exception's way out: what it collected is not drawn)
     bool keepsTextPictures();   // (whether a text group drawn now is kept as its picture: on the graphics card)
@@ -345,6 +348,8 @@ public:
     // a later one (a page full of new widgets fills in over a few frames instead of stalling one)
     size_t spriteBudgetBytes = 384ull << 20;
     float rasterStep = 1;   // (> 1: an async bake's pixel size rounded up to a power of this - a resize within a step keeps its bake, drawn scaled)
+    int newPictureBudget = 1 << 30;   // (pictures decoded a frame, at most; one past it is drawn in a later frame - picturesPending says there is one)
+    bool picturesPending() const { return picturesLeft; }
     int newSpriteBudget = 24;
     size_t spriteBytes() const { return spriteBytesNow; }
     uint64_t spriteBudgetSkips() const { return budgetSkips; }
@@ -599,6 +604,7 @@ protected:
         uint64_t gen = 0;
         float fx = 1, fy = 1;
         uint64_t painted = 0;
+        bool lacksPicture = false;   // (painted without a picture that was over its frame's budget: painted again)
     };   // (painted: how often - its read-back pixels, the Skia frame's, kept while it is the same)   // (fx, fy: the share of its pixels its drawing fills - the rest the rounding up)   // (provisional: painted with a bake still pending - remade once one lands)
     struct AsyncBakes;
     std::shared_ptr<AsyncBakes> async;
@@ -611,6 +617,9 @@ protected:
         uint64_t frame = 0;
     };
     std::unordered_map<std::wstring, KeptPixels> pixelsKept;   // (rasterPixelsAsync's landed: by key and size; dropped unused after a while)
+    int newPicturesThisFrame = 0;
+    bool picturesLeft = false, picturesLeftNow = false;   // (of the last frame; of this one)
+    bool spriteLacksPicture = false;   // (the one being painted)
     int newSpritesThisFrame = 0;
     uint64_t budgetSkips = 0;
     size_t spriteBytesNow = 0, spritesAtBudget = 0;
@@ -646,6 +655,17 @@ protected:
     uint64_t groupVersion = 0;
     std::vector<Microsoft::WRL::ComPtr<IDWriteTextLayout>> groupLayouts;   // (held until the group is drawn)
     std::vector<std::pair<D2D1_POINT_2F, D2D1_COLOR_F>> groupPlaces;
+    D2D1_POINT_2F groupCorner{};
+    // (a group as it was drawn: its layouts, and where from its corner - each in its colour)
+    struct KeptGroup {
+        std::vector<Microsoft::WRL::ComPtr<IDWriteTextLayout>> layouts;
+        std::vector<std::pair<D2D1_POINT_2F, D2D1_COLOR_F>> places;
+        uint64_t version = 0;   // (its picture's)
+        unsigned fontGen = 0;
+        uint64_t frame = 0;
+    };
+    std::unordered_map<uint64_t, KeptGroup> keptGroups;
+    size_t keptGroupTexts = 0;   // (in all of them since the last clearing: a fade makes a new group each frame)
     bool spriteOpaque = false;   // (the sprite being made is covered by its paint: ClearType text in it)
     void glowShape(float x, float y, float radius, uint32_t c, float alpha);   // glow / raised: what their sprites hold
     void raisedShape(Rect r, float radius, uint32_t face, bool hover, bool active);

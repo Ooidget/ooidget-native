@@ -32,6 +32,8 @@
 #include "kde-shadow-client-protocol.h"
 #define namespace namespace_   // (an argument's name there, C's: a keyword in C++)
 #include "wlr-layer-shell-unstable-v1-client-protocol.h"
+#include "alpha-modifier-v1-client-protocol.h"
+#include "xdg-activation-v1-client-protocol.h"
 #undef namespace
 #if OOIDGET_UI_GL
 #include <wayland-egl.h>   // (the GPU path's frames: d2dshim_gl.cpp's EGL surface on the window's)
@@ -125,6 +127,8 @@ struct Display {
     wp_viewporter* viewporter = nullptr;
     wp_cursor_shape_manager_v1* cursorShapes = nullptr;
     zwlr_layer_shell_v1* layerShell = nullptr;
+    xdg_activation_v1* activation = nullptr;
+    wp_alpha_modifier_v1* alphaModifier = nullptr;   // (a surface drawn at a share of its opacity: the whole window fading)
     wl_data_device_manager* dataManager = nullptr;
     zwp_pointer_constraints_v1* constraints = nullptr;
     zwp_relative_pointer_manager_v1* relative = nullptr;
@@ -196,6 +200,9 @@ struct Window final : HWND__ {
     zwlr_layer_surface_v1* layer = nullptr;
     wp_fractional_scale_v1* fractional = nullptr;
     wp_viewport* viewport = nullptr;
+    wp_alpha_modifier_surface_v1* alpha = nullptr;
+    double opacity = 1;   // (what setOpacity last asked: applied as the surface is made)
+    float smokeAmount = 0;
     wl_callback* frame = nullptr;   // (the compositor showing the last frame: none painted till it has)
     zwp_locked_pointer_v1* locked = nullptr;
     std::optional<win32ui::Layer> layerAs;
@@ -244,6 +251,7 @@ struct Window final : HWND__ {
     bool framedByCompositor() const { return compositorFrame && !(ownFrame && fullscreen); }
     bool shaped() const { return toplevel && ownFrame && !framedByCompositor() && !maximized && !fullscreen && !tiled; }
     float cornerRadius() const override { return shaped() ? shape.radius * (float)scale() : 0; }
+    void askFrame();   // (the compositor's callback, with the surface's next commit)
     void reshape();   // (the next frame committed whole, its shape's corners and shadow as they are now)
     void reshapeForPending();   // (reshape, when the configure taken now changes what its shape depends on)
     void present(const uint32_t* px, unsigned bw, unsigned bh, size_t stride) override;
@@ -252,6 +260,7 @@ struct Window final : HWND__ {
     unsigned eglSerial = 0;
     void* waylandDisplay() const override { return gWl.display; }
     void* eglWindow(bool& alpha, unsigned& serial) override;
+    float smoke() const override { return smokeAmount; }
     bool presenting(unsigned bw, unsigned bh, bool changed) override;
 #endif
     Buffer* freeBuffer(unsigned bw, unsigned bh);
@@ -442,14 +451,18 @@ void Window::reshapeForPending()
 {
     if (ownFrame && (pendingMaximized != maximized || pendingFullscreen != fullscreen || pendingTiled != tiled || pendingActivated != activated)) reshape();
 }
+void Window::askFrame()
+{
+    if (frame) wl_callback_destroy(frame);
+    frame = wl_surface_frame(surface);
+    wl_callback_add_listener(frame, &kFrame, this);
+}
 void Window::committing(unsigned bw, unsigned bh)
 {
     placeBuffer(bw, bh);
     placeFrame();
     shadow.show(gWl.shadows, gWl.shm, surface, shaped() ? (activated ? shape.active : shape.inactive) : nullptr);
-    if (frame) wl_callback_destroy(frame);
-    frame = wl_surface_frame(surface);
-    wl_callback_add_listener(frame, &kFrame, this);
+    askFrame();
     mapped = true;
 }
 // its frames' buffers gone, before its surface: the shared-memory ones, and the GPU path's wl_egl_window (EGL's surface on
@@ -1148,6 +1161,8 @@ const wl_registry_listener kRegistry = {
         else if (i == wp_fractional_scale_manager_v1_interface.name) gWl.fractional = bind<wp_fractional_scale_manager_v1>(r, name, &wp_fractional_scale_manager_v1_interface, v, 1);
         else if (i == wp_viewporter_interface.name) gWl.viewporter = bind<wp_viewporter>(r, name, &wp_viewporter_interface, v, 1);
         else if (i == wp_cursor_shape_manager_v1_interface.name) gWl.cursorShapes = bind<wp_cursor_shape_manager_v1>(r, name, &wp_cursor_shape_manager_v1_interface, v, 1);
+        else if (i == xdg_activation_v1_interface.name) gWl.activation = bind<xdg_activation_v1>(r, name, &xdg_activation_v1_interface, v, 1);
+        else if (i == wp_alpha_modifier_v1_interface.name) gWl.alphaModifier = bind<wp_alpha_modifier_v1>(r, name, &wp_alpha_modifier_v1_interface, v, 1);
         else if (i == zwlr_layer_shell_v1_interface.name) gWl.layerShell = bind<zwlr_layer_shell_v1>(r, name, &zwlr_layer_shell_v1_interface, v, 4);
         else if (i == wl_data_device_manager_interface.name) gWl.dataManager = bind<wl_data_device_manager>(r, name, &wl_data_device_manager_interface, v, 3);
         else if (i == zwp_pointer_constraints_v1_interface.name) gWl.constraints = bind<zwp_pointer_constraints_v1>(r, name, &zwp_pointer_constraints_v1_interface, v, 1);
@@ -1445,6 +1460,10 @@ void map(Window* w)
         wp_fractional_scale_v1_add_listener(w->fractional, &kFractional, w);
     }
     if (gWl.viewporter) w->viewport = wp_viewporter_get_viewport(gWl.viewporter, w->surface);
+    if (gWl.alphaModifier) {
+        w->alpha = wp_alpha_modifier_v1_get_surface(gWl.alphaModifier, w->surface);
+        wp_alpha_modifier_surface_v1_set_multiplier(w->alpha, (uint32_t)std::lround(std::clamp(w->opacity, 0.0, 1.0) * 4294967295.0));
+    }
     if (w->layerAs && gWl.layerShell) makeLayer(w);
     else makeXdg(w);
     w->configured = w->mapped = false;
@@ -1465,6 +1484,7 @@ void unmap(Window* w)   // (hidden: its role and surface gone, its frames with t
     if (w->xdg) xdg_surface_destroy(w->xdg);
     if (w->layer) zwlr_layer_surface_v1_destroy(w->layer);
     if (w->fractional) wp_fractional_scale_v1_destroy(w->fractional);
+    if (w->alpha) wp_alpha_modifier_surface_v1_destroy(w->alpha);
     if (w->viewport) wp_viewport_destroy(w->viewport);
     w->dropFrames();
     w->shadow.forget();
@@ -1479,6 +1499,7 @@ void unmap(Window* w)   // (hidden: its role and surface gone, its frames with t
     w->layer = nullptr;
     w->fractional = nullptr;
     w->viewport = nullptr;
+    w->alpha = nullptr;
     w->configured = w->mapped = false;
     w->shownW = w->shownH = 0;
     w->on.clear();
@@ -2039,7 +2060,7 @@ UINT_PTR SetTimer(HWND h, UINT_PTR id, UINT ms, TIMERPROC proc)
     t.h = h;
     t.id = id ? id : (UINT_PTR)(gTimers.size() + 1000);
     t.proc = proc;
-    t.every = std::chrono::milliseconds(std::max<UINT>(ms, 10));
+    t.every = std::chrono::milliseconds(std::max<UINT>(ms, 1));   // (a millisecond: an animation's tick on a fast display)
     t.next = Clock::now() + t.every;
     gTimers.push_back(t);
     return t.id;
@@ -2531,6 +2552,60 @@ HRESULT RevokeDragDrop(HWND h)
 }
 
 // ---- win32ui_wayland.h ----------------------------------------------------------------------------------------------
+bool win32ui::setOpacity(HWND h, double alpha)
+{
+    Window* w = W(h);
+    if (!w || w->edit || w->messageOnly || !connected()) return false;
+    w->opacity = std::clamp(alpha, 0.0, 1.0);
+    if (!gWl.alphaModifier) return false;
+    if (w->alpha && w->surface) {   // (double-buffered: it takes effect with the surface's next commit)
+        wp_alpha_modifier_surface_v1_set_multiplier(w->alpha, (uint32_t)std::lround(w->opacity * 4294967295.0));
+        wl_surface_commit(w->surface);
+    }
+    return true;
+}
+void win32ui::setSmoke(HWND h, double amount)
+{
+    Window* w = W(h);
+    if (!w || w->edit || w->messageOnly) return;
+    w->smokeAmount = (float)std::clamp(amount, 0.0, 1.0);
+    InvalidateRect(h, nullptr, FALSE);
+}
+void win32ui::awaitFrame(HWND h)
+{
+    Window* w = W(h);
+    if (!w || !w->surface || !w->mapped || w->frame) return;
+    w->askFrame();
+    wl_surface_commit(w->surface);
+}
+std::string win32ui::activationToken(HWND h)
+{
+    Window* w = W(h);
+    if (!w || !w->surface || !gWl.activation) return {};
+    std::string token;
+    // (on a queue of its own: the answer waited for here dispatches nothing else)
+    wl_event_queue* queue = wl_display_create_queue(gWl.display);
+    auto* manager = (xdg_activation_v1*)wl_proxy_create_wrapper(gWl.activation);
+    wl_proxy_set_queue((wl_proxy*)manager, queue);
+    xdg_activation_token_v1* t = xdg_activation_v1_get_activation_token(manager);
+    static const xdg_activation_token_v1_listener listener = { [](void* to, xdg_activation_token_v1*, const char* s) { *(std::string*)to = s; } };
+    xdg_activation_token_v1_add_listener(t, &listener, &token);
+    if (gWl.seat) xdg_activation_token_v1_set_serial(t, gWl.serial, gWl.seat);
+    xdg_activation_token_v1_set_surface(t, w->surface);
+    xdg_activation_token_v1_commit(t);
+    wl_display_roundtrip_queue(gWl.display, queue);
+    xdg_activation_token_v1_destroy(t);
+    wl_proxy_wrapper_destroy(manager);
+    wl_event_queue_destroy(queue);
+    return token;
+}
+bool win32ui::activate(HWND h, const std::string& token)
+{
+    Window* w = W(h);
+    if (!w || !w->surface || !gWl.activation || token.empty()) return false;
+    xdg_activation_v1_activate(gWl.activation, token.c_str(), w->surface);
+    return true;
+}
 bool win32ui::setLayer(HWND h, const Layer& layer)
 {
     Window* w = W(h);

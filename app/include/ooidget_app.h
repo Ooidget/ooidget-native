@@ -65,6 +65,16 @@ OO_APP_API int oo_app_set_environment(OoApp* app, const char* env_json);
  *     corners.
  * Such a window's env also has windowActive and windowMaximised. */
 OO_APP_API int oo_app_use_own_frame(OoApp* app, float titlebar);
+/* The app's windows as desktop-shell layer surfaces (Wayland's wlr-layer-shell: a launcher, a palette, a panel) instead of
+ * toplevels: placed by the compositor at the edges they are anchored to, in the output's middle along an axis they are
+ * not anchored on both sides of or on neither - a window anchored to the bottom alone sits at the bottom, centred
+ * horizontally, whichever output it is on, always in the same place. Asked before the first window is opened (0 once one
+ * is). anchors: 1 top, 2 bottom, 4 left, 8 right, or'd; margins in design units from those edges; keyboard: 0 none, 1
+ * exclusive (every key, as a palette wants), 2 on demand (once clicked). Where the compositor has no layer shell the
+ * windows are ordinary ones. 1 on Linux, 0 elsewhere (the system places windows). */
+OO_APP_API int oo_app_use_layer(OoApp* app, int anchors, int margin_top, int margin_right, int margin_bottom, int margin_left, int keyboard);
+/* The screen's size in design units (the first output's). 1, or 0 with the reason in oo_last_error. */
+OO_APP_API int oo_app_screen_size(OoApp* app, float* width, float* height);
 /* The code modules of a bundle (JSON, as oo_window_new takes it), in place of any added before: what oo_app_call
  * calls. */
 OO_APP_API int oo_app_add_modules(OoApp* app, const char* bundle_json);
@@ -95,6 +105,35 @@ OO_APP_API OoWindow* oo_window_new_headless(OoApp* app, int width, int height, c
 OO_APP_API void oo_window_close(OoWindow* window);
 /* fn(ctx) once, as the window goes away; after it, no callback the window was given is called again. */
 OO_APP_API void oo_window_on_close(OoWindow* window, void (*fn)(void* ctx), void* ctx);
+/* The window's client area made w x h design units, as oo_window_new sizes one, its place kept: a window that grows with
+ * what it shows (a search field that opens a list under it). On Wayland the compositor takes the next frame's size; a
+ * maximised window keeps what the system gave it. 1, or 0 with the reason in oo_last_error. */
+OO_APP_API int oo_window_resize(OoWindow* window, int w, int h);
+/* The whole window drawn at alpha (0 clear, 1 as it is) over what is behind it - whatever it draws - by the compositor
+ * (Wayland: wp_alpha_modifier; KWin, Mutter, Sway have it). Applied as the window is shown when it is not yet. 0: this
+ * system or compositor cannot (the window stays as it is: draw the fade in the root instead), with the reason in
+ * oo_last_error. */
+OO_APP_API int oo_window_set_opacity(OoWindow* window, float alpha);
+/* A window's own animation, run by the host on a timer, so that no app needs a clock of its own: its opacity and its
+ * size eased between values over a duration, together or one after the other. spec_json, an object whose members are all
+ * optional:
+ *   "duration": ms (300), "delay": ms (0), "easing": a CSS easing function (ease-out: "cubic-bezier(.22, 1, .36, 1)",
+ *   "linear", "ease-in-out"...; the core's, Motion.h);
+ *   "opacity": [from, to];
+ *   "smoke": [from, to]: 0 the window as it is, 1 all of it gone as smoke (Linux, on the graphics card, a window whose
+ *   frames keep their alpha: a layer or an own frame's; elsewhere the window as it is). Room round what the root draws
+ *   is room for the smoke to drift into;
+ *   "width": [from, to] and "height": [from, to], in design units (as oo_window_new's);
+ *   "order": "together" (both eased over the whole duration), "width-first" or "height-first" (the first over the first
+ *   half, the other over the second: a field that grows wide, then a list that opens under it).
+ * A new one replaces one still going: what it does not name stays where it is. 1, or 0 with the reason in oo_last_error. */
+OO_APP_API int oo_window_animate(OoWindow* window, const char* spec_json);
+/* A token with which another window, of any process, may take the focus this one has (Wayland's xdg-activation); "": none to
+ * be had. Copy it before the next call. */
+OO_APP_API const char* oo_window_activation_token(OoWindow* window);
+/* The window brought to the front, with a token a window that had the focus got (or a launcher: XDG_ACTIVATION_TOKEN). 1, or
+ * 0 where it cannot be. */
+OO_APP_API int oo_window_activate(OoWindow* window, const char* token);
 OO_APP_API void oo_window_set_title(OoWindow* window, const char* title);
 /* Merged into the root's state; redrawn. The patch is checked against the root's interface props, when it has them: a
  * member they do not declare, or a value that does not fit its schema, and none of it is applied (0, the reasons in

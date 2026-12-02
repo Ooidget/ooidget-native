@@ -26,6 +26,7 @@ namespace ooidget_app {
 void setError(const std::string& what);
 inline constexpr const wchar_t* kWindowClass = L"OoidgetAppWindow";
 inline constexpr UINT_PTR kFrameTimer = 1;   // (a motion running, or a caret blinking: frames on a timer)
+inline constexpr UINT_PTR kAnimTimer = 3;   // (oo_window_animate: its window's opacity and size eased, a frame each tick)
 inline constexpr UINT_PTR kTooltipTimer = 2;   // (the pointer resting on a part with a tooltip)
 // the system cursor for a part's "cursor" (the core's: "text" over selectable text and fields, "pointer", the resizes);
 // anything else, or none, the arrow
@@ -65,6 +66,21 @@ struct OoWindow {
     bool sizeUntold = false;   // (resized since the app was last told: told at the next paint, once)
     // what its host's copy and paste reach: the system's clipboard for this window once it is made; a test's own
     ooidget_app::TextClipboard clipboard;
+    // oo_window_animate's: the values it eases, from and to (opacity 0..1; sizes in design units), when it began and its
+    // easing; stepAnimation runs on the window's timer
+    struct Animation {
+        bool on = false, opacity = false, width = false, height = false, smoke = false;
+        double from[4] = { 1, 0, 0, 0 }, to[4] = { 1, 0, 0, 0 };   // (opacity, width, height, smoke)
+        double began = 0, duration = 300, delay = 0;
+        int order = 0;   // (0 together, 1 width first, 2 height first)
+        std::function<double(double)> ease;
+    } animation;
+    bool painted = false;   // (shown: an animation asked for before its first frame begins with it)
+    double opacityNow = 1;   // (what oo_window_set_opacity or an animation last gave it)
+    bool animationTimer = false;
+    void animate(const json& spec);
+    void stepAnimation();
+    void resizeTo(int w, int h);   // (oo_window_resize: its client area w x h design units, its place kept)
     // whether a key is down as the system has it, asked for what a message does not carry (Alt, and a key message's
     // modifiers); a test's own: a headless window can hold none
     std::function<bool(int vk)> keyDown = [](int vk) { return GetKeyState(vk) < 0; };
@@ -167,6 +183,9 @@ struct OoApp {
     std::string name, uiFont;   // (uiFont: the face's bytes)
     std::vector<std::wstring> fontFiles;
     std::filesystem::path imageRoot;
+    // oo_app_use_layer's: its windows are layer surfaces (anchors, margins top / right / bottom / left, keyboard)
+    bool useLayer = false;
+    int layerAnchors = 0, layerMargins[4] = { 0, 0, 0, 0 }, layerKeyboard = 0;
     float ownTitleBar = 0;   // (oo_app_use_own_frame's: its windows draw their own frames; 0: the system's)
     win32ui::FrameShape frameShape;   // (an own frame's corners and shadow, the desktop's as last read: Linux)
     nlohmann::json environment;   // (the system's, with the app's overrides: each host's env)

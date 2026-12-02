@@ -14,6 +14,7 @@
 // in the system's colour emoji face (fontconfig's "emoji": Noto Color Emoji - its CBDT or COLR glyphs drawn in their own
 // colours by Cairo), a joined sequence shaped whole in it. The core's text comes in UTF-16 (a surrogate pair one code
 // point), a window's typed text whole.
+#include "Trace.h"
 #include "win32/d2dshim.h"
 #include "d2dshim_gl.h"
 #include <bit>
@@ -2428,6 +2429,7 @@ struct Pixels : Counted {
 };
 static Pixels* decoded(const std::vector<BYTE>& bytes)   // (any format stb_image reads: its first frame; null when it reads none)
 {
+    OOIDGET_UI_TRACE("image.decode");
     int w = 0, h = 0, comps = 0;
     stbi_uc* rgba = stbi_load_from_memory(bytes.data(), (int)bytes.size(), &w, &h, &comps, 4);
     if (!rgba) return nullptr;

@@ -10,7 +10,9 @@
 // One EGL display and context for the program (the UI thread's): current with no surface between frames (frames are drawn
 // into framebuffers), with a window's surface while that window's frame is presented. No Wayland display (a test's
 // window): Mesa's surfaceless platform, the frames drawn and read back but never shown.
+#include "Trace.h"
 #include "d2dshim_gl.h"
+#include "SmokeShader.h"
 #include "SceneGles.h"
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
@@ -112,6 +114,9 @@ struct Device {
     GLint maxTexture = 0;   // (GL_MAX_TEXTURE_SIZE: the largest texture's side - GLES 3.0 guarantees 2048)
     GLuint diff = 0;   // (the tile comparison's program)
     GLint diffA = -1, diffB = -1, diffSize = -1;
+    GLuint smoke = 0;   // (a window's frame turned to smoke: SmokeShader.h; not made again once it failed)
+    GLint smokeSize = -1, smokeScale = -1, smokeAmount = -1;
+    bool smokeFailed = false;
     void use(EGLSurface s) const { eglMakeCurrent(dpy, s, s, ctx); }
     bool open(void* wl, const char*& why);
     bool context(const char*& why);
@@ -221,6 +226,7 @@ void drop(NVGcontext* vg, Fb& f)
 // copied into; the one bound before kept bound (one made in the middle of a frame: its draws still go there)
 Fb makeFb(NVGcontext* vg, int w, int h, bool stencil = true)
 {
+    OOIDGET_UI_TRACE("gl.framebuffer");
     Fb f;
     f.w = w;
     f.h = h;
@@ -271,24 +277,42 @@ GLuint compiled(GLenum kind, const char* source)
     glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
     return ok ? s : (glDeleteShader(s), 0u);
 }
-bool diffProgram(Device& d)   // (made once: the program's)
+GLuint linked(const char* vertex, const char* fragment)   // (0: not on this card)
 {
-    if (d.diff) return true;
-    const GLuint v = compiled(GL_VERTEX_SHADER, kDiffVertex), f = compiled(GL_FRAGMENT_SHADER, kDiffFragment);
+    const GLuint v = compiled(GL_VERTEX_SHADER, vertex), f = compiled(GL_FRAGMENT_SHADER, fragment);
+    GLuint p = 0;
     if (v && f) {
-        d.diff = glCreateProgram();
-        glAttachShader(d.diff, v);
-        glAttachShader(d.diff, f);
-        glLinkProgram(d.diff);
+        p = glCreateProgram();
+        glAttachShader(p, v);
+        glAttachShader(p, f);
+        glLinkProgram(p);
         GLint ok = 0;
-        glGetProgramiv(d.diff, GL_LINK_STATUS, &ok);
+        glGetProgramiv(p, GL_LINK_STATUS, &ok);
         if (!ok) {
-            glDeleteProgram(d.diff);
-            d.diff = 0;
+            glDeleteProgram(p);
+            p = 0;
         }
     }
     if (v) glDeleteShader(v);
     if (f) glDeleteShader(f);
+    return p;
+}
+bool smokeProgram(Device& d)
+{
+    if (d.smoke || d.smokeFailed) return d.smoke != 0;
+    d.smoke = linked(kDiffVertex, smoke::kFragment);
+    d.smokeFailed = !d.smoke;
+    if (d.smoke) {
+        d.smokeSize = glGetUniformLocation(d.smoke, "size");
+        d.smokeScale = glGetUniformLocation(d.smoke, "scale");
+        d.smokeAmount = glGetUniformLocation(d.smoke, "amount");
+    }
+    return d.smoke != 0;
+}
+bool diffProgram(Device& d)   // (made once: the program's)
+{
+    if (d.diff) return true;
+    d.diff = linked(kDiffVertex, kDiffFragment);
     if (d.diff) {
         d.diffA = glGetUniformLocation(d.diff, "a");
         d.diffB = glGetUniformLocation(d.diff, "b");
@@ -508,7 +532,8 @@ private:
     void dropSurface();
     std::vector<EGLint> damage();
     void keepShown();
-    void swap(const std::vector<EGLint>& rects, bool forceOpaque);
+    void swap(const std::vector<EGLint>& rects, bool forceOpaque, float smoked);
+    void smokeTo(float amount);
     void dropAll();
 
     Device& dev;
@@ -517,6 +542,7 @@ private:
     GlTarget* parent;   // (a bitmap target's: the window it draws in - its context, images and ramps theirs)
     Fb frame, shown;   // (shown: the frame presented last, for the damage)
     Fb tiles;   // (the damage's: a pixel a tile)
+    float smokeShown = 0;   // (the smoke of the frame shown last)
     unsigned w = 0, h = 0;
     int ss = 1;   // (supersampling: a bitmap target's texture this many times its size - see createSub)
     std::vector<Clip> clips;
@@ -677,6 +703,7 @@ int GlTarget::imageOf(ID2D1Bitmap1* b, int flags)
 // a bitmap's pixels to its texture (its alpha meaning nothing: opaque), made anew at another size
 void GlTarget::upload(Image& im, const ID2D1Bitmap1& b, int flags)
 {
+    OOIDGET_UI_TRACE("gl.upload");
     const uint32_t* px = b.px.data();
     std::vector<uint32_t> opaque;
     if (b.alpha == D2D1_ALPHA_MODE_IGNORE) {
@@ -919,13 +946,35 @@ bool GlTarget::surfaceFor(unsigned serial, void* win, bool alpha)
     fresh = true;
     return true;
 }
+// the frame to the window's surface as smoke (SmokeShader.h, which turns it upright)
+void GlTarget::smokeTo(float amount)
+{
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, (GLint)w, (GLint)h);
+    glDisable(GL_BLEND);
+    glDisable(GL_STENCIL_TEST);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_CULL_FACE);
+    glUseProgram(dev.smoke);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, textureOf(vg, frame));
+    glUniform2f(dev.smokeSize, (float)w, (float)h);
+    glUniform1f(dev.smokeScale, window->dpi() / 96.f);
+    glUniform1f(dev.smokeAmount, amount);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glUseProgram(0);
+    glBindTexture(GL_TEXTURE_2D, 0);
+}
 // the frame to the window's surface, turned upright (the surface's rows bottom first), and swapped with its damage
-void GlTarget::swap(const std::vector<EGLint>& rects, bool forceOpaque)
+void GlTarget::swap(const std::vector<EGLint>& rects, bool forceOpaque, float smoked)
 {
     dev.use(surface);
-    glBindFramebuffer(GL_READ_FRAMEBUFFER, frame.fbo);
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-    glBlitFramebuffer(0, 0, (GLint)w, (GLint)h, 0, (GLint)h, (GLint)w, 0, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    if (smoked > 0) smokeTo(smoked);
+    else {
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, frame.fbo);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+        glBlitFramebuffer(0, 0, (GLint)w, (GLint)h, 0, (GLint)h, (GLint)w, 0, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    }
     if (forceOpaque) {   // (an opaque window on a config with alpha: its alpha 1)
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE);
@@ -960,10 +1009,14 @@ bool GlTarget::present()
         return false;
     }
     cutCorners(window->cornerRadius());
-    const std::vector<EGLint> rects = damage();
+    std::vector<EGLint> rects = damage();
+    // (smoke moves all of it, whatever changed in the frame under it; the first frame without it too)
+    const float smoked = alpha && window->smoke() > 0 && smokeProgram(dev) ? window->smoke() : 0;   // (an opaque window is shown as it is)
+    if (smoked != smokeShown || (smoked > 0 && !rects.empty())) rects = { 0, 0, (EGLint)w, (EGLint)h };
     if (!window->presenting(w, h, !rects.empty())) return true;   // (nothing new, or not to be shown now)
+    smokeShown = smoked;
     fresh = false;
-    swap(rects, !alpha && dev.opaque == dev.alpha);
+    swap(rects, !alpha && dev.opaque == dev.alpha, smoked);
     keepShown();
     return true;
 }

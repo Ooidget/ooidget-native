@@ -3,6 +3,8 @@
 #define OOIDGET_APP_BUILD
 #include "ooidget_app.h"
 #include "App.h"
+#include "Motion.h"
+#include <chrono>
 #include "SchemaCheck.h"
 #include "Clipboard.h"
 #include "Kit.h"
@@ -268,7 +270,9 @@ void OoWindow::tellSize()
 void OoWindow::drawFrame(ooidget_ui::Canvas& c)
 {
     // (an own frame's pixels keep their alpha: black under whatever the root leaves unpainted, as an opaque window's)
-    if (app->ownTitleBar > 0) c.clear(0);
+    // (a layer's is clear there: what the root leaves unpainted shows the desktop)
+    if (app->useLayer) c.clearTransparent();
+    else if (app->ownTitleBar > 0) c.clear(0);
     intoHost([&] {
         host.draw(c, document.widget(), area(), document.resolver());
         if (tooltip.shown()) host.drawThemedTooltip(c, area());   // (last: over everything)
@@ -286,13 +290,29 @@ void OoWindow::followTooltip(bool pressed)
     if (was != tooltip.shown()) InvalidateRect(hwnd, nullptr, FALSE);
 }
 
+static double nowMs()
+{
+    using namespace std::chrono;
+    return (double)duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count() / 1000.0;
+}
+
+// The pictures a window's frame decodes at most: several at once, coming into view together, would hold it up.
+constexpr int kNewPictures = 1;
+
 void OoWindow::paint()
 {
     tellSize();
     if (!hwnd) return;   // (the app closed the window as it heard the size)
+    // (an animation of the window's own - oo_window_animate - steps with each frame, not only on its timer: a frame is the
+    //  moment its values are seen)
+    if (!painted && animation.on) animation.began = nowMs();
+    painted = true;
+    if (animation.on) stepAnimation();
+    if (!hwnd) return;
     PAINTSTRUCT ps;
     BeginPaint(hwnd, &ps);
     refreshEnvironment();   // (the compositor may settle on its frame, or none, after the window was made)
+    canvas.newPictureBudget = kNewPictures;
     if (ready && canvas.begin()) {
         drawFrame(canvas);
         canvas.end();
@@ -300,6 +320,16 @@ void OoWindow::paint()
     EndPaint(hwnd, &ps);
     if (showPending() && hwnd) InvalidateRect(hwnd, nullptr, FALSE);
     keepFrames();   // (a frame may start a motion with no input - a resize, a root shown: its frames must follow)
+    if (hwnd && canvas.picturesPending()) InvalidateRect(hwnd, nullptr, FALSE);   // (the others: in the frames that follow)
+#if defined(__linux__)
+    // While anything moves, the next frame is asked for as this one is done: the compositor's frame callback releases it
+    // when the display wants one, so the motion runs at the display's own rate - 500 Hz on a 500 Hz monitor - and not at
+    // a timer's (the 16 ms of kFrameMs, a 10 ms floor of the timers). Nothing moving: no frame is asked for.
+    if (hwnd && (host.animating() || animation.on || canvas.picturesPending())) {
+        win32ui::awaitFrame(hwnd);   // (a frame that changed no pixel was not shown, and would have nothing to wait for)
+        InvalidateRect(hwnd, nullptr, FALSE);
+    }
+#endif
 }
 
 // after an input: redrawn when it changed, the app told what the UI wrote, frames kept coming while something moves
@@ -663,6 +693,7 @@ LRESULT OoWindow::message(UINT m, WPARAM wp, LPARAM lp)
 
 void OoWindow::timer(UINT_PTR which)
 {
+    if (which == kAnimTimer) return stepAnimation();
     if (which != kTooltipTimer) return afterInput(true);
     KillTimer(hwnd, kTooltipTimer);
     tooltip.rested();
@@ -672,6 +703,8 @@ void OoWindow::timer(UINT_PTR which)
 void OoWindow::destroyed()
 {
     KillTimer(hwnd, kTooltipTimer);
+    if (animation.on) KillTimer(hwnd, kAnimTimer);
+    animation.on = false;
     if (timerMs) KillTimer(hwnd, kFrameTimer);
     timerMs = 0;
     app->closed(this);
@@ -877,4 +910,81 @@ float ooidget_app::scriptMeasure(ooidget_ui::Canvas& c, const char* family, floa
     float width = 0;
     for (const wchar_t ch : ooidget::render::wide(text ? text : "")) width += c.ink(std::wstring_view(&ch, 1), size, false).advance;
     return width;
+}
+
+// ---- oo_window_animate (its clock: nowMs, above paint) ----------------------------------------------------------------------------------------------
+namespace {
+constexpr UINT kAnimMs = 2;   // (a tick: a fallback where frames are not asked for as they are painted - the paint steps it too)
+}
+
+// a value of the running animation, `from` to `to` at progress u: the ease of it
+static double lerp(double from, double to, double e) { return from + (to - from) * e; }
+
+void OoWindow::animate(const json& spec)
+{
+    if (!hwnd) throw std::invalid_argument("no window");
+    Animation next;
+    next.duration = std::max(1.0, spec.value("duration", 300.0));
+    next.delay = std::max(0.0, spec.value("delay", 0.0));
+    next.ease = ooidget_ui::motion::easing(spec.value("easing", std::string("ease-out")));
+    const std::string order = spec.value("order", std::string("together"));
+    next.order = order == "width-first" ? 1 : order == "height-first" ? 2 : 0;
+    float w = 0, h = 0;
+    const Rect now = area();
+    w = now.w;
+    h = now.h;
+    // the values now are where a new animation starts for any end it is not given, or one still going has not reached
+    next.from[0] = opacityNow;
+    next.from[1] = w;
+    next.from[2] = h;
+    next.to[0] = opacityNow;
+    next.to[1] = w;
+    next.to[2] = h;
+    const auto pair = [&](const char* name, int slot, bool& flag) {
+        if (!spec.contains(name) || !spec[name].is_array() || spec[name].size() != 2) return;
+        flag = true;
+        next.from[slot] = spec[name][0].get<double>();
+        next.to[slot] = spec[name][1].get<double>();
+    };
+    pair("opacity", 0, next.opacity);
+    pair("width", 1, next.width);
+    pair("height", 2, next.height);
+    pair("smoke", 3, next.smoke);
+    next.began = nowMs();
+    next.on = true;
+    // (a first value applied at once, so that a fade-in begins from clear and not from a frame of the window whole)
+    animation = next;
+    stepAnimation();
+}
+
+void OoWindow::stepAnimation()
+{
+    if (!hwnd || !animation.on) return;
+    Animation& a = animation;
+    const double elapsed = nowMs() - a.began - a.delay;
+    const double u = std::clamp(elapsed / a.duration, 0.0, 1.0);
+    // (the sizes' progress: together over the whole; one after the other, each over its half)
+    const double uw = a.order == 1 ? std::clamp(u * 2, 0.0, 1.0) : a.order == 2 ? std::clamp(u * 2 - 1, 0.0, 1.0) : u;
+    const double uh = a.order == 1 ? std::clamp(u * 2 - 1, 0.0, 1.0) : a.order == 2 ? std::clamp(u * 2, 0.0, 1.0) : u;
+    if (a.opacity) {
+        opacityNow = lerp(a.from[0], a.to[0], a.ease(u));
+#if defined(__linux__)
+        win32ui::setOpacity(hwnd, opacityNow);
+#endif
+    }
+#if defined(__linux__)
+    if (a.smoke) win32ui::setSmoke(hwnd, lerp(a.from[3], a.to[3], a.ease(u)));
+#endif
+    if (a.width || a.height) {
+        const double w = a.width ? lerp(a.from[1], a.to[1], a.ease(uw)) : a.from[1];
+        const double h = a.height ? lerp(a.from[2], a.to[2], a.ease(uh)) : a.from[2];
+        resizeTo((int)std::lround(w), (int)std::lround(h));
+    }
+    if (u >= 1) {
+        a.on = false;
+        KillTimer(hwnd, kAnimTimer);
+    } else if (!animationTimer) {
+        SetTimer(hwnd, kAnimTimer, kAnimMs, nullptr);
+    }
+    animationTimer = a.on;
 }

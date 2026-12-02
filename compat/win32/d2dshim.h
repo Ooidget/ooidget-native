@@ -93,6 +93,8 @@ struct HWND__ {
     virtual bool presenting(unsigned, unsigned, bool changed) { return changed; }
     // the radius (pixels) its frames' corners are cut to before they are shown (a window drawing its own frame; 0: none)
     virtual float cornerRadius() const { return 0; }
+    // how far it has turned to smoke: 0 its frames as drawn, 1 nothing left (SmokeShader.h; its frames' alpha is kept)
+    virtual float smoke() const { return 0; }
 #endif
 };
 typedef HWND__* HWND;

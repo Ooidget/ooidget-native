@@ -1573,8 +1573,14 @@ void OoidgetHost::paintRunsOp(Canvas& c, const ooidget::RunsOp& r)
     if (r.clip) c.clip(r.clipBox);
     for (const auto& f : r.fills) c.fill(f.r, f.rgb, f.alpha, f.radius);
     const bool grouped = groupable(r);
+    const uint64_t version = grouped ? glyphsVersion(r, c.textAlpha) : 0;
+    const D2D1_POINT_2F corner = grouped ? D2D1::Point2F(std::floor(r.glyphs.front().at.x), std::floor(r.glyphs.front().at.y)) : D2D1_POINT_2F{};
+    if (grouped && c.drawTextGroup(version, corner)) {
+        if (r.clip) c.unclip();
+        return;
+    }
     const TextGroup group{ c };
-    if (grouped) c.beginTextGroup(glyphsVersion(r, c.textAlpha));
+    if (grouped) c.beginTextGroup(version, corner);
     // (a run's face set once for its glyphs, which come together: set and reset for each glyph was much of a paragraph's)
     constexpr size_t kNone = SIZE_MAX;
     size_t styled = kNone;
@@ -1714,13 +1720,24 @@ bool paragraphsAlone(const ooidget::DrawOps& ops)
         return r && !op.blend && groupable(*r);
     });
 }
+
+// (a segment of images alone: never kept - each its bitmap, drawn anew every frame -, so a picture of them would only be
+//  made, and made again every frame, to be drawn once)
+bool imagesAlone(const ooidget::DrawOps& ops)
+{
+    return !ops.empty() && std::all_of(ops.begin(), ops.end(), [](const ooidget::DrawOp& op) { return std::holds_alternative<ooidget::ImageOp>(op.as) && !op.blend; });
+}
 }
 
 void OoidgetHost::paintSegments(Canvas& c, const ooidget::DrawNode& n, const ooidget::DrawSegments& segs)
 {
     const float mg = n.margin * n.zoom;
     for (const auto& s : segs) {
-        if (!s.keep || (paragraphsAlone(*s.ops) && c.keepsTextPictures())) {
+        if (s.keep && s.ops->empty()) {   // (its layers all hidden: nothing to draw, or to keep a picture of)
+            layersKept += s.count;
+            continue;
+        }
+        if (!s.keep || imagesAlone(*s.ops) || (paragraphsAlone(*s.ops) && c.keepsTextPictures())) {
             paintOps(c, n, *s.ops);
             if (s.countLive) layersLive += s.count;
             continue;

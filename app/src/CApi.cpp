@@ -6,6 +6,10 @@
 #include "Platform.h"
 #include "Png.h"
 #include "RenderValues.h"
+#if defined(__linux__)
+#include "win32ui_wayland.h"   // (a layer surface; the whole window's opacity)
+#endif
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -66,9 +70,8 @@ constexpr DWORD kHeadlessStyle = 0;
 // a window's size in the system's pixels for a client area w x h design units: made at the system's DPI, the scale a
 // new window has (one moved to a display of another scale is told WM_DPICHANGED). Windows sizes a window with its frame;
 // the stand-ins (macOS, Wayland) size its client area. An own frame's has no title bar above its client.
-ClientPixels windowSize(int w, int h, bool ownFrame)
+ClientPixels windowSize(int w, int h, bool ownFrame, UINT dpi)
 {
-    const UINT dpi = GetDpiForSystem();
     const ClientPixels client = clientPixels(w, h, dpi);
 #if defined(_WIN32)
     RECT r{ 0, 0, client.w, client.h };
@@ -105,10 +108,24 @@ OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bu
         if (!posted) std::fprintf(stderr, "ooidget_app: a refused copy could not be told to the app\n");
     };
     const std::wstring wide = ooidget::render::wide(title ? title : app->name);
-    const ClientPixels size = windowSize(w, h, app->ownTitleBar > 0);
-    const HWND hwnd =
-        CreateWindowExW(0, kWindowClass, wide.c_str(), headless ? kHeadlessStyle : kShownStyle, CW_USEDEFAULT, CW_USEDEFAULT, size.w, size.h, headless ? HWND_MESSAGE : nullptr, nullptr, nullptr, window.get());
+    const ClientPixels size = windowSize(w, h, app->ownTitleBar > 0, GetDpiForSystem());
+    const HWND hwnd = CreateWindowExW(0, kWindowClass, wide.c_str(), headless ? kHeadlessStyle : kShownStyle, CW_USEDEFAULT, CW_USEDEFAULT, size.w, size.h, headless ? HWND_MESSAGE : nullptr, nullptr,
+                                      nullptr, window.get());
     if (!hwnd) throw std::runtime_error("the window could not be made");
+#if defined(__linux__)
+    if (app->useLayer) {   // (a layer surface: placed by the compositor at the edges it is anchored to)
+        win32ui::Layer layer;
+        layer.layer = win32ui::Layer::Top;
+        layer.anchors = (unsigned)app->layerAnchors;
+        layer.marginTop = app->layerMargins[0];
+        layer.marginRight = app->layerMargins[1];
+        layer.marginBottom = app->layerMargins[2];
+        layer.marginLeft = app->layerMargins[3];
+        layer.keyboard = app->layerKeyboard == 1 ? win32ui::Layer::Exclusive : app->layerKeyboard == 2 ? win32ui::Layer::OnDemand : win32ui::Layer::None;
+        layer.name = app->name;
+        win32ui::setLayer(hwnd, layer);   // (false: no layer shell here: an ordinary window)
+    }
+#endif
     OoWindow* const raw = window.release();   // (the window system's now)
 #if defined(_WIN32)
     // (a headless window at the size asked for: Windows made it no larger than the screen, as it could not yet answer
@@ -401,6 +418,90 @@ OO_APP_API void oo_window_close(OoWindow* window)
         return 0;
     });
 }
+OO_APP_API int oo_window_resize(OoWindow* window, int w, int h)
+{
+    return guarded(0, [&] {
+        if (!window || !window->hwnd) throw std::invalid_argument("no window");
+        if (w <= 0 || h <= 0) throw std::invalid_argument("a window's size is more than nothing");
+        window->resizeTo(w, h);
+        return 1;
+    });
+}
+OO_APP_API int oo_app_use_layer(OoApp* app, int anchors, int marginTop, int marginRight, int marginBottom, int marginLeft, int keyboard)
+{
+    return guarded(0, [&]() -> int {   // (its type said: elsewhere no path returns)
+        if (!app) throw std::invalid_argument("no app");
+        if (!app->windows.empty()) throw std::logic_error("a layer is asked for before the first window is opened");
+#if defined(__linux__)
+        app->useLayer = true;
+        app->layerAnchors = anchors;
+        app->layerMargins[0] = marginTop;
+        app->layerMargins[1] = marginRight;
+        app->layerMargins[2] = marginBottom;
+        app->layerMargins[3] = marginLeft;
+        app->layerKeyboard = keyboard;
+        return 1;
+#else
+        (void)anchors; (void)marginTop; (void)marginRight; (void)marginBottom; (void)marginLeft; (void)keyboard;
+        throw std::runtime_error("this system places its windows");
+#endif
+    });
+}
+OO_APP_API const char* oo_window_activation_token(OoWindow* window)
+{
+    return guarded((const char*)"", [&]() -> const char* {
+        if (!window || !window->hwnd) throw std::invalid_argument("no window");
+#if defined(__linux__)
+        return give(win32ui::activationToken(window->hwnd));
+#else
+        return give({});
+#endif
+    });
+}
+OO_APP_API int oo_window_activate(OoWindow* window, const char* token)
+{
+    return guarded(0, [&] {
+        if (!window || !window->hwnd || !token) throw std::invalid_argument("no window or no token");
+#if defined(__linux__)
+        return win32ui::activate(window->hwnd, token) ? 1 : 0;
+#else
+        return SetForegroundWindow(window->hwnd) ? 1 : 0;
+#endif
+    });
+}
+OO_APP_API int oo_app_screen_size(OoApp* app, float* width, float* height)
+{
+    return guarded(0, [&] {
+        if (!app || !width || !height) throw std::invalid_argument("no app or nowhere to put its screen's size");
+        const float scale = (float)GetDpiForSystem() / 96.f;
+        *width = (float)GetSystemMetrics(SM_CXSCREEN) / scale;
+        *height = (float)GetSystemMetrics(SM_CYSCREEN) / scale;
+        return 1;
+    });
+}
+OO_APP_API int oo_window_set_opacity(OoWindow* window, float alpha)
+{
+    return guarded(0, [&]() -> int {
+        if (!window || !window->hwnd) throw std::invalid_argument("no window");
+        window->opacityNow = std::clamp((double)alpha, 0.0, 1.0);
+#if defined(__linux__)
+        if (win32ui::setOpacity(window->hwnd, window->opacityNow)) return 1;
+        throw std::runtime_error("the compositor has no alpha modifier");
+#else
+        throw std::runtime_error("this system cannot fade a whole window");
+#endif
+    });
+}
+OO_APP_API int oo_window_animate(OoWindow* window, const char* specJson)
+{
+    return guarded(0, [&] {
+        if (!window || !window->hwnd) throw std::invalid_argument("no window");
+        const json spec = parsed(specJson);
+        if (!spec.is_object()) throw std::invalid_argument("an animation is a JSON object");
+        window->animate(spec);
+        return 1;
+    });
+}
 OO_APP_API void oo_window_set_title(OoWindow* window, const char* title)
 {
     if (window && window->hwnd && title) SetWindowTextW(window->hwnd, ooidget::render::wide(title).c_str());
@@ -543,4 +644,12 @@ OO_APP_API int oo_window_copy_text(OoWindow* window, const char* text)
         return 1;
     });
 }
+}
+
+void OoWindow::resizeTo(int w, int h)
+{
+    if (IsZoomed(hwnd)) return;   // (the system's size)
+    // (its client area w x h design units at its own DPI, which may differ from the system's; its place kept)
+    const ooidget_app::ClientPixels size = ooidget_app::windowSize(w, h, app->ownTitleBar > 0, dpi());
+    SetWindowPos(hwnd, nullptr, 0, 0, size.w, size.h, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
 }

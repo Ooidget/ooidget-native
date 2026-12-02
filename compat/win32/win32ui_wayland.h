@@ -22,6 +22,19 @@ struct Layer {
 };
 // h a layer surface when shown (false: the compositor has no layer shell, or h is shown already - it stays a toplevel)
 bool setLayer(HWND h, const Layer& layer);
+// h drawn at `alpha` (0..1) over what is behind it, the whole window, whatever it draws: the compositor's wp_alpha_modifier
+// (KWin, Mutter, Sway and the others that have it). Kept, and applied as the window maps, when it is not shown yet; false:
+// the compositor has no such protocol (the window is drawn as it is), or h is none that can be.
+bool setOpacity(HWND h, double alpha);
+// h's frames turned to smoke by `amount` (0 as drawn, 1 nothing left) as they are shown, on the graphics card (SmokeShader.h):
+// for a window whose frames keep their alpha (a layer, an own frame's). A window drawn on the CPU is shown as it is.
+void setSmoke(HWND h, double amount);
+// h's next paint held until the display wants a frame, though the last one changed nothing and was not shown
+void awaitFrame(HWND h);
+// xdg-activation: a token that lets another window (of any process) take the focus h has now - got from the last input h
+// had; empty: the compositor gives none -, and h brought to the front with such a token
+std::string activationToken(HWND h);
+bool activate(HWND h, const std::string& token);
 // its wl_surface (null: none - an EDIT, a message-only window, no display)
 void* waylandSurface(HWND h);
 // h's menu bar, Win32's SetMenu: a CreatePopupMenu whose items are MF_POPUP menus, each item's text Win32's ("&Copy\t

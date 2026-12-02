@@ -668,6 +668,8 @@ void Canvas::failed(long hr)
 bool Canvas::end()
 {
     newSpritesThisFrame = 0;
+    newPicturesThisFrame = 0;
+    picturesLeft = std::exchange(picturesLeftNow, false);
     asyncMissed = false;   // (a miss drawn directly this frame: nothing provisional carries it into the next)
     asyncUpkeep();
     if (frameNo % 30 == 0 || sprites.size() != spritesAtBudget) budgetSprites();   // (checked as new ones come - an app that paints rarely too)
@@ -724,6 +726,7 @@ void Canvas::trimStale()
     trimCaches();   // (an app's own caches: its drawings' shapes, its lookups)
     for (auto it = sprites.begin(); it != sprites.end();) it = frameNo - it->second.frame > 600 ? sprites.erase(it) : std::next(it);
     for (auto it = skPixels.begin(); it != skPixels.end();) it = frameNo - it->second.frame > 600 ? skPixels.erase(it) : std::next(it);
+    for (auto it = keptGroups.begin(); it != keptGroups.end();) it = frameNo - it->second.frame > 600 ? keptGroups.erase(it) : std::next(it);
     for (auto it = layouts.begin(); it != layouts.end();) it = frameNo - it->second.frame > 600 ? layouts.erase(it) : std::next(it);
     if (gradients.size() > 2048) gradients.clear();
 }
@@ -1536,6 +1539,7 @@ bool Canvas::spriteNested(const SpriteAt& at, const uint64_t* version)
 {
     auto ex = sprites.find(at.full);
     if (ex == sprites.end() || !ex->second.bitmap || (version && ex->second.version != *version)) return false;
+    if (ex->second.lacksPicture) spriteLacksPicture = true;
     if (ex->second.provisional) asyncMissed = true;   // (shown as the frame shows it - and the picture made with it provisional too)
     ex->second.frame = frameNo;
     if (!spritesMadeOnly) target->DrawBitmap(ex->second.bitmap.Get(), D2D1::RectF(at.x, at.y, at.x + at.W / at.zx, at.y + at.H / at.zy), 1, D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
@@ -1562,7 +1566,7 @@ bool Canvas::spriteReady(Sprite& sp, const std::wstring& key, const SpriteAt& at
 {
     if (spriteOutdated(sp)) sp.bitmap.Reset();
     const bool stale = sp.bitmap && version && sp.version != *version;
-    if (sp.bitmap && !stale) return true;
+    if (sp.bitmap && !stale && !sp.lacksPicture) return true;
     return spritePaint(sp, key, at, paint, version);
 }
 bool Canvas::spritePaint(Sprite& sp, const std::wstring& key, const SpriteAt& at, const std::function<void(Rect)>& paint, const uint64_t* version)
@@ -1623,7 +1627,9 @@ HRESULT Canvas::spriteRender(Sprite& sp, const SpriteAt& at, const std::function
     {
         OOIDGET_UI_TRACE("canvas.picture");
         inSprite = true;
+        spriteLacksPicture = false;
         paint({ 0, 0, at.r.w, at.r.h });
+        sp.lacksPicture = std::exchange(spriteLacksPicture, false);
         inSprite = false;
     }
     ++sp.painted;
@@ -2087,6 +2093,7 @@ Canvas::Layouts::iterator Canvas::lineLayout(std::wstring key, std::wstring_view
 {
     auto it = layouts.find(key);
     if (it != layouts.end()) return it;
+    OOIDGET_UI_TRACE("canvas.layout");
     Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
     if (FAILED(fonts->CreateTextLayout(s.data(), (UINT32)s.size(), format, lw, h, layout.GetAddressOf()))) return layouts.end();
     TextStyle* style = nullptr;
@@ -2121,16 +2128,37 @@ void Canvas::dropTextGroup() noexcept
     groupLayouts.clear();
     groupPlaces.clear();
 }
-void Canvas::beginTextGroup(uint64_t version)
+void Canvas::beginTextGroup(uint64_t version, D2D1_POINT_2F corner)
 {
 #ifndef _WIN32
     if (!keepsTextPictures()) return;
     grouping = true;
     groupVersion = version;
+    groupCorner = corner;
     groupLayouts.clear();
     groupPlaces.clear();
 #else
     (void)version;
+    (void)corner;
+#endif
+}
+bool Canvas::drawTextGroup(uint64_t version, D2D1_POINT_2F corner)
+{
+#ifndef _WIN32
+    if (!keepsTextPictures()) return false;
+    const auto it = keptGroups.find(version);
+    if (it == keptGroups.end() || it->second.fontGen != fontGen) return false;
+    KeptGroup& kept = it->second;
+    kept.frame = frameNo;
+    std::vector<ID2D1DeviceContext::TextItem> items;
+    items.reserve(kept.layouts.size());
+    for (size_t i = 0; i < kept.layouts.size(); ++i) items.push_back({ kept.layouts[i].Get(), { kept.places[i].first.x + corner.x, kept.places[i].first.y + corner.y }, kept.places[i].second });
+    target->DrawTextLayouts(items.data(), (UINT32)items.size(), kept.version);
+    return true;
+#else
+    (void)version;
+    (void)corner;
+    return false;
 #endif
 }
 bool Canvas::keepsTextPictures()
@@ -2154,7 +2182,15 @@ void Canvas::endTextGroup()
         items.push_back({ groupLayouts[i].Get(), groupPlaces[i].first, groupPlaces[i].second });
         version = (version ^ (uint64_t)(uintptr_t)groupLayouts[i].Get()) * 1099511628211ull;
     }
-    if (!items.empty()) target->DrawTextLayouts(items.data(), (UINT32)items.size(), version);
+    if (!items.empty()) {
+        target->DrawTextLayouts(items.data(), (UINT32)items.size(), version);
+        for (auto& place : groupPlaces) place.first = D2D1::Point2F(place.first.x - groupCorner.x, place.first.y - groupCorner.y);
+        if ((keptGroupTexts += groupLayouts.size()) > 60000) {   // a hard bound; the ones drawn are kept again
+            keptGroups.clear();
+            keptGroupTexts = groupLayouts.size();
+        }
+        keptGroups[groupVersion] = { std::move(groupLayouts), std::move(groupPlaces), version, (unsigned)fontGen, (uint64_t)frameNo };
+    }
 #endif
     dropTextGroup();
 }
@@ -3353,6 +3389,13 @@ ID2D1Bitmap1* Canvas::decodedPicture(const std::wstring& k, const std::vector<un
 {
     auto it = images.find(k);
     if (it == images.end()) {
+        // (over this frame's budget: a later frame's, and the kept picture it would be in made again then)
+        if (newPicturesThisFrame >= newPictureBudget) {
+            picturesLeftNow = true;
+            spriteLacksPicture |= inSprite;
+            return nullptr;
+        }
+        ++newPicturesThisFrame;
         Microsoft::WRL::ComPtr<ID2D1Bitmap1> result;
         if (WicDecode d; d.open(bytes)) target->CreateBitmapFromWicBitmap(d.converter.Get(), nullptr, &result);
         it = images.emplace(k, result).first;   // failures cached as null
