@@ -2,6 +2,7 @@
 // sends it.
 #pragma once
 #include "App.h"
+#include "ClientSize.h"
 #include "Fixtures.h"
 #include "ooidget_app.h"
 #include <cmath>
@@ -37,7 +38,12 @@ inline void layOut(OoApp* app, OoWindow* window)
 inline void send(OoWindow* window, UINT m, float x, float y, WPARAM keys = 0)
 {
     const float s = GetDpiForWindow(window->hwnd) / 96.f;
-    SendMessageW(window->hwnd, m, keys, MAKELPARAM((int)std::lround(x * s), (int)std::lround(y * s)));
+    POINT at{ (LONG)std::lround(x * s), (LONG)std::lround(y * s) };
+#if defined(_WIN32)
+    // (Windows gives a wheel notch's pointer in screen pixels, every other pointer message in the client's)
+    if (m == WM_MOUSEWHEEL) ClientToScreen(window->hwnd, &at);
+#endif
+    SendMessageW(window->hwnd, m, keys, MAKELPARAM(at.x, at.y));
 }
 inline void click(OoWindow* window, float x, float y, WPARAM keys = 0)
 {

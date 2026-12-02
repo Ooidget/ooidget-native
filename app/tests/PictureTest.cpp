@@ -77,6 +77,29 @@ void checkCorners(const std::vector<uint32_t>& px, const char* where)
 }
 }
 
+// An SVG layer's #rrggbbaa fill, half red over black: Direct2D's SVG does not read the alpha pair and drew it black (the
+// reader's listings and tables are such panels, #0000000a)
+static void checkTranslucentSvg(OoApp* app)
+{
+    using headless::check;
+    constexpr const char* bundle = R"J({ "components": { "veil": { "widget": { "size": [40, 20], "minSize": [40, 20], "layers": [
+        { "shape": "rect", "effects": [{ "type": "fill", "color": "#000000" }] },
+        { "svg": "<rect x='0' y='0' width='40' height='20' fill='#ff000080'/>" } ] } } } })J";
+    OoWindow* window = oo_window_new_headless(app, 40, 20, bundle, "veil");
+    check(window != nullptr, "a headless veil");
+    if (!window) return;
+    ooidget_ui::Canvas canvas;
+    app->prepare(canvas);
+    if (!canvas.initialiseOffscreen(40, 20, 96)) check(false, "an offscreen canvas for the veil");
+    else {
+        const std::vector<uint32_t> px = drawn(window, canvas);
+        const int red = px.size() == 40 * 20 ? (int)((px[10 * 40 + 20] >> 16) & 255) : -1;
+        if (red < 110 || red > 146) std::fprintf(stderr, "the veil's middle: red %d, half of 255 asked\n", red);
+        check(red >= 110 && red <= 146, "a half-transparent SVG fill over black is half its colour");
+    }
+    oo_window_close(window);
+}
+
 int main()
 {
     namespace fs = std::filesystem;
@@ -111,6 +134,7 @@ int main()
 #endif
         oo_window_close(window);
     }
+    checkTranslucentSvg(app);
     oo_app_free(app);
     fs::remove_all(folder);
     if (!headless::failures) std::printf("pictures: all passed\n");

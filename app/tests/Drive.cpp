@@ -50,6 +50,7 @@
 // before the new root was shown) }, once onCommand's switch was asked) } }. Of a window closed, only what was told of it.
 // A step that cannot be done: its reason on stderr, exit 1.
 #include "App.h"
+#include "ClientSize.h"
 #include "Png.h"
 #include "ooidget_app.h"
 #if defined(__linux__)
@@ -184,7 +185,7 @@ struct Driver {
     void resize(const json& size)
     {
         const float s = GetDpiForWindow(shown().hwnd) / 96.f;
-        SetWindowPos(shown().hwnd, nullptr, 0, 0, (int)std::lround(size.at(0).get<float>() * s), (int)std::lround(size.at(1).get<float>() * s), SWP_NOMOVE | SWP_NOZORDER);
+        headless::sizeClient(&shown(), (int)std::lround(size.at(0).get<float>() * s), (int)std::lround(size.at(1).get<float>() * s));
         canvas.reset();
     }
 
@@ -340,6 +341,9 @@ struct Driver {
         const LPCWSTR cursor = ooidget_app::cursorFor(w.host.cursor());
         MINMAXINFO limits{};
         SendMessageW(w.hwnd, WM_GETMINMAXINFO, 0, (LPARAM)&limits);
+        // (the smallest client: a window's smallest size takes its frame, on Windows, which the stand-ins have none of)
+        const headless::WindowPixels frame = headless::windowFor(&w, 0, 0);
+        limits.ptMinTrackSize = { limits.ptMinTrackSize.x - frame.w, limits.ptMinTrackSize.y - frame.h };
         json o = { { "root", w.document.root },
                    { "state", w.state() },
                    { "editing", w.host.editing() },

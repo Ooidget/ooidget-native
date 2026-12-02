@@ -54,6 +54,14 @@ template <class R, class F> R guarded(R failed, F&& f) noexcept
 
 namespace {
 constexpr DWORD kShownStyle = WS_OVERLAPPEDWINDOW;   // (the system's frame: its title bar, buttons and edges)
+// A headless window has a shown one's style on Windows, whose frame its size (windowSize) and smallest size
+// (OoWindow::minimumSize) allow for: with style 0 Windows gave it a frame of its own (WS_CAPTION), and its client came
+// out other than the one asked for. The stand-ins have no frame to allow for.
+#if defined(_WIN32)
+constexpr DWORD kHeadlessStyle = kShownStyle;
+#else
+constexpr DWORD kHeadlessStyle = 0;
+#endif
 
 // a window's size in the system's pixels for a client area w x h design units: made at the system's DPI, the scale a
 // new window has (one moved to a display of another scale is told WM_DPICHANGED). Windows sizes a window with its frame;
@@ -99,9 +107,14 @@ OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bu
     const std::wstring wide = ooidget::render::wide(title ? title : app->name);
     const ClientPixels size = windowSize(w, h, app->ownTitleBar > 0);
     const HWND hwnd =
-        CreateWindowExW(0, kWindowClass, wide.c_str(), headless ? 0 : kShownStyle, CW_USEDEFAULT, CW_USEDEFAULT, size.w, size.h, headless ? HWND_MESSAGE : nullptr, nullptr, nullptr, window.get());
+        CreateWindowExW(0, kWindowClass, wide.c_str(), headless ? kHeadlessStyle : kShownStyle, CW_USEDEFAULT, CW_USEDEFAULT, size.w, size.h, headless ? HWND_MESSAGE : nullptr, nullptr, nullptr, window.get());
     if (!hwnd) throw std::runtime_error("the window could not be made");
     OoWindow* const raw = window.release();   // (the window system's now)
+#if defined(_WIN32)
+    // (a headless window at the size asked for: Windows made it no larger than the screen, as it could not yet answer
+    //  WM_GETMINMAXINFO - OoWindow::minimumSize - while it was being made)
+    if (headless) SetWindowPos(hwnd, nullptr, 0, 0, size.w, size.h, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+#endif
     raw->clipboard = platformClipboard(hwnd);
     raw->ready = !headless && raw->canvas.initialise(hwnd);
     raw->measures = raw->ready || (headless && raw->canvas.initialiseText());

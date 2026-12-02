@@ -605,6 +605,11 @@ bool OoWindow::inputMessage(UINT m, WPARAM wp, LPARAM lp)
 // stand-ins ask once, as it is made, so the first root's minimum holds for them.
 void OoWindow::minimumSize(MINMAXINFO& limits) const
 {
+#if defined(_WIN32)
+    // A headless window is never shown, so it is held to no screen: Windows would make it no larger than the display
+    // (800 tall in a VM, say), and a layout asked for at 900 would come out at 800.
+    if (!ready) limits.ptMaxTrackSize = { 16384, 16384 };
+#endif
     const json& least = document.widget().value("minSize", json::array());
     if (least.size() != 2) return;
     const ooidget_app::ClientPixels client = ooidget_app::clientPixels(least[0].get<int>(), least[1].get<int>(), dpi());

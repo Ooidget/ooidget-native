@@ -3,6 +3,7 @@
 // the first - just before the paint that shows it, so an app lays its pages out once a frame, never for a size no frame
 // shows. A headless window: nothing shown, nothing drawn (its paint tells the size all the same).
 #include "App.h"
+#include "ClientSize.h"
 #include "Fixtures.h"
 #include "ooidget_app.h"
 #include <cmath>
@@ -46,9 +47,11 @@ int main()
     const float scale = GetDpiForWindow(window->hwnd) / 96.f;
     MINMAXINFO limits{};   // (no smaller than the page's minSize, 640 x 480: smaller would shrink the whole page)
     SendMessageW(window->hwnd, WM_GETMINMAXINFO, 0, (LPARAM)&limits);
-    check(limits.ptMinTrackSize.x == (LONG)std::lround(640 * scale) && limits.ptMinTrackSize.y == (LONG)std::lround(480 * scale), "the window held to the root's minSize");
+    // (its client, 640 x 480 DIPs: a window's frame is on top of that on Windows)
+    const headless::WindowPixels least = headless::windowFor(window, (int)std::lround(640 * scale), (int)std::lround(480 * scale));
+    check(limits.ptMinTrackSize.x == least.w && limits.ptMinTrackSize.y == least.h, "the window held to the root's minSize");
     for (const int w : { 1010, 1100, 1240 })   // (pixels, at the window's scale)
-        SetWindowPos(window->hwnd, nullptr, 0, 0, (int)(w * scale), (int)(950 * scale), SWP_NOMOVE | SWP_NOZORDER);
+        headless::sizeClient(window, (int)(w * scale), (int)(950 * scale));
     check(told.times == 0, "no size told as the window is resized: only at the paint");
     float width = 0, height = 0;
     oo_window_size(window, &width, &height);

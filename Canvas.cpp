@@ -30,6 +30,7 @@
 #include <wincodec.h>
 #include <d2d1effects.h>
 #include <numbers>
+#include <regex>
 #pragma comment(lib, "dxguid.lib")   // (CLSID_D2D1GaussianBlur)
 
 namespace ooidget_ui {
@@ -2947,6 +2948,43 @@ bool Canvas::svg(Rect r, const std::wstring& key, std::string_view text, float v
     if (faded) target->PopLayer();
     return true;
 }
+namespace {
+// Direct2D's SVG reads #rrggbb, not #rrggbbaa or #rgba: it draws such a fill or stroke black (the reader's listings and
+// tables, #0000000a, came out solid). The alpha goes to the element's own opacity attribute, as SVG 1.1 has it; one that
+// has the attribute already keeps it (the colour made opaque).
+std::string withOpacityNotAlphaHex(std::string_view svg)
+{
+    static const std::regex tags(R"(<[A-Za-z][^>]*>)");
+    static const std::regex colours(R"re(\b(fill|stroke|stop-color)\s*=\s*(["'])#([0-9a-fA-F]{8}|[0-9a-fA-F]{4})\2)re");
+    std::string out;
+    const std::string text(svg);
+    auto last = text.cbegin();
+    for (std::sregex_iterator tag(text.begin(), text.end(), tags), end; tag != end; ++tag) {
+        const std::string element = tag->str();
+        if (!std::regex_search(element, colours)) continue;
+        out.append(last, (*tag)[0].first);
+        last = (*tag)[0].second;
+        std::string rewritten;
+        auto from = element.cbegin();
+        for (std::sregex_iterator hit(element.begin(), element.end(), colours); hit != std::sregex_iterator(); ++hit) {
+            const std::string attribute = (*hit)[1], quote = (*hit)[2];
+            std::string hex = (*hit)[3];
+            if (hex.size() == 4) hex = std::string{ hex[0], hex[0], hex[1], hex[1], hex[2], hex[2], hex[3], hex[3] };
+            const std::string opacity = attribute == "stop-color" ? "stop-opacity" : attribute + "-opacity";
+            char alpha[16];
+            std::snprintf(alpha, sizeof alpha, "%.4g", std::stoi(hex.substr(6), nullptr, 16) / 255.0);
+            rewritten.append(from, (*hit)[0].first);
+            rewritten += attribute + "=" + quote + "#" + hex.substr(0, 6) + quote;
+            if (element.find(opacity + "=") == std::string::npos) rewritten += " " + opacity + "=" + quote + alpha + quote;
+            from = (*hit)[0].second;
+        }
+        rewritten.append(from, element.cend());
+        out += rewritten;
+    }
+    out.append(last, text.cend());
+    return out;
+}
+}
 // svg's stages. Its document, parsed once a key (a failed one stays null: not parsed again each frame).
 ID2D1SvgDocument* Canvas::svgDocument(const std::wstring& k, std::string_view text, float vw, float vh)
 {
@@ -2954,7 +2992,8 @@ ID2D1SvgDocument* Canvas::svgDocument(const std::wstring& k, std::string_view te
     if (it == icons.end()) {
         Microsoft::WRL::ComPtr<IStream> stream;
         Microsoft::WRL::ComPtr<ID2D1SvgDocument> doc;
-        stream.Attach(SHCreateMemStream(reinterpret_cast<const BYTE*>(text.data()), (UINT)text.size()));
+        const std::string opaque = withOpacityNotAlphaHex(text);
+        stream.Attach(SHCreateMemStream(reinterpret_cast<const BYTE*>(opaque.data()), (UINT)opaque.size()));
         if (!stream || FAILED(target->CreateSvgDocument(stream.Get(), D2D1::SizeF(vw, vh), doc.GetAddressOf()))) doc.Reset();
         it = icons.emplace(k, std::move(doc)).first;
     }
@@ -3229,6 +3268,16 @@ void Canvas::iconShape(Rect r, ID2D1SvgDocument* svg, uint32_t c)
 namespace {
 // (an encoded image - JPEG, PNG - opened by WIC and converted to premultiplied BGRA: its objects kept while a picture is
 // made from it)
+// COM, for the thread that decodes: WIC's CoCreateInstance fails (CO_E_NOTINITIALIZED) on a thread that has not
+// initialised it, and nothing else does for a library's caller - a program's own thread, a test's. A thread that
+// initialised it another way (RPC_E_CHANGED_MODE) has COM all the same.
+struct ComForThisThread {
+    const HRESULT result = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    ~ComForThisThread()
+    {
+        if (SUCCEEDED(result)) CoUninitialize();
+    }
+};
 struct WicDecode {
     Microsoft::WRL::ComPtr<IWICImagingFactory> wic;
     Microsoft::WRL::ComPtr<IWICStream> stream;
@@ -3237,6 +3286,7 @@ struct WicDecode {
     Microsoft::WRL::ComPtr<IWICFormatConverter> converter;
     bool open(const std::vector<unsigned char>& bytes)
     {
+        thread_local const ComForThisThread com;
         return SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic))) && SUCCEEDED(wic->CreateStream(&stream)) &&
                SUCCEEDED(stream->InitializeFromMemory(const_cast<BYTE*>(bytes.data()), (DWORD)bytes.size())) &&
                SUCCEEDED(wic->CreateDecoderFromStream(stream.Get(), nullptr, WICDecodeMetadataCacheOnLoad, &decoder)) && SUCCEEDED(decoder->GetFrame(0, &frame)) &&

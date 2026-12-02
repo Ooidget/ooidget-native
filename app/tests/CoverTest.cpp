@@ -21,7 +21,7 @@ constexpr int kWidths = 24, kHeights = 4;   // (sizes a scale: every remainder o
 void sizeTo(OoWindow* window, int w, int h, UINT dpi)
 {
     window->dpi = [dpi] { return dpi; };
-    SetWindowPos(window->hwnd, nullptr, 0, 0, w, h, SWP_NOMOVE | SWP_NOZORDER);
+    sizeClient(window, w, h);
 }
 
 // how many of the frame's edge pixels are not the root's white

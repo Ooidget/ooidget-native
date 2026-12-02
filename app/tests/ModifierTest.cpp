@@ -64,8 +64,12 @@ void alt(OoApp* app, const std::string& bundle)
     held = true;
     SendMessageW(window->hwnd, WM_KEYDOWN, VK_MENU, 0);
     check(window->host.altHeld, "Alt held: its key message");
+#if !defined(_WIN32)
+    // (not on Windows: a WM_ACTIVATE sent to a window that is not really being activated goes on to DefWindowProc, which
+    //  sets the focus again - a WM_KILLFOCUS to this window first, which rightly lets everything go)
     SendMessageW(window->hwnd, WM_ACTIVATE, WA_ACTIVE, 0);
     check(window->host.altHeld, "activated: what is held stands");
+#endif
     SendMessageW(window->hwnd, WM_ACTIVATE, WA_INACTIVE, 0);
     check(!window->host.altHeld, "the window left: nothing held");
     oo_window_close(window);
