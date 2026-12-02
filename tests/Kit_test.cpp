@@ -372,7 +372,7 @@ TEST_CASE("what a page's frame costs drawn: the core's draw on the Canvas and th
     host.tokens = page->tokens;
     host.fillArea = true;
     size_t slots = 0;
-    host.drawSlot = [&](Canvas&, const std::string&, Rect) { ++slots; };
+    host.drawSlot = [&](Canvas&, const std::string&, Rect) { return ++slots > 0; };
     const unsigned W = (unsigned)page->area.w, H = (unsigned)page->area.h;
     Canvas& c = canvas(W, H);
     const auto one = [&] {

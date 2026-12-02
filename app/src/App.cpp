@@ -932,6 +932,17 @@ bool OoApp::post(std::function<void()> work)
     return posted.post(std::move(work), [to] { return PostMessageW(to, kPosted, 0, 0) != FALSE; });
 }
 
+bool OoApp::anyShown()
+{
+    return std::any_of(windows.begin(), windows.end(), [](const OoWindow* w) { return w->ready; });
+}
+
+void OoApp::shutdown()
+{
+    closing_ = true;
+    timers.shutdown();   // (before the posted work runs: no tick of a timer is called once the app is being freed)
+}
+
 void OoApp::runPosted()
 {
     for (auto& work : posted.take()) work();

@@ -34,3 +34,12 @@ instance whose `clip` is true clips its own layers as well as its children (a sc
 
 An application tests its screens' input with `ooidget_app_drive` (built with the tests): a script of input to a headless
 window, and what the window was after it, for tests in any language ([`tests/Drive.cpp`](tests/Drive.cpp)).
+
+**Timers and file dialogs** (`oo_app_timer_start` / `oo_app_timer_stop`, `oo_app_file_dialog`; the header says the rest). A
+timer's function runs on the UI thread as `oo_app_post`'s work does: one library thread (`src/Timers.h`) sleeps until the
+next is due and posts the tick, so a timer may be started from any thread and costs nothing while idle; a repeating timer
+skips a tick while the last has not run. A file dialog (open, folder, save, with a suggested name, start folder and
+filters) is asked for as JSON and answered as JSON later, once, on the UI thread (`src/FileDialogs.h`). On Linux the panel
+is xdg-desktop-portal's FileChooser over the libdbus the app already links (macOS: the system's panels); an app with no
+shown window, or no portal, is answered `unavailable` so it can degrade (Windows: not wired yet). A test sets a responder
+with `oo_app_set_file_dialog_responder` and answers each request itself: nothing is ever shown headless.

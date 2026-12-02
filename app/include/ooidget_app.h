@@ -95,6 +95,34 @@ OO_APP_API void oo_app_quit(OoApp* app);
  * window closed before it ran - in oo_app_free, on the thread that frees the app. */
 OO_APP_API int oo_app_post(OoApp* app, void (*fn)(void* ctx), void* ctx);
 
+/* fn(ctx) on the UI thread after ms, and then every ms while repeat is not 0 - in the run loop, or the pump of a
+ * headless test, as oo_app_post's work: one thread of the library sleeps until the next timer is due (no polling), and a
+ * timer that is late ticks at its next whole period, not in a burst. A repeating timer whose last tick has not run yet
+ * skips the next one. A tick with no window to run on (oo_app_post would refuse it) is dropped. Callable from any thread.
+ * Returns the timer's id (never 0), or 0 - no function, ms 0, the app closing - with the reason in oo_app_last_error. */
+OO_APP_API unsigned long long oo_app_timer_start(OoApp* app, unsigned ms, int repeat, void (*fn)(void* ctx), void* ctx);
+/* Stops a timer; from the UI thread, fn is never called after this returns (from another thread, a tick already handed over
+ * may still run once). 1 if it was running; 0 for an id that is not (a one-shot that fired, one stopped already). Timers
+ * still running when the app is freed are stopped by oo_app_free. */
+OO_APP_API int oo_app_timer_stop(OoApp* app, unsigned long long id);
+
+/* A file dialog - open, choose a folder, save - answered later, once, from the run loop on the UI thread (never from inside
+ * this call): done(ctx, answer_json). Returns 1 if it will be (0, the reason in oo_app_last_error: a request that is not
+ * valid, or no window for the work to run on). Both are JSON:
+ *   request: { "kind": "open" | "folder" | "save", "title"?, "name"? (the suggested file name, save), "directory"? (where it
+ *              starts), "filters"? [{ "name": "Images", "patterns": ["*.png", "*.jpg"] }], "multiple"? (open) }
+ *   answer:  { "status": "chosen", "paths": [UTF-8 paths], "filter"?: index of the filter picked },
+ *            { "status": "cancelled" (a "reason" says when it failed: another dialog was open) } or
+ *            { "status": "unavailable", "reason" } - callers degrade: typing a path, a default folder.
+ * Only one dialog is open at a time. Where it comes from: the responder below when the app has one; else the system's
+ * panel (Linux: xdg-desktop-portal's FileChooser over D-Bus, the library's libdbus; macOS: the open and save panels) while
+ * the app has a shown window; else "unavailable" - a headless app never opens a panel, and neither does Windows yet. */
+OO_APP_API int oo_app_file_dialog(OoApp* app, const char* request_json, void (*done)(void* ctx, const char* answer_json), void* ctx);
+/* Instead of any panel: fn(ctx, request_json) answers a dialog asked for, on the UI thread, with the answer's JSON (as
+ * above; NULL, "" or "null": cancelled; { "paths": [...] } alone: chosen) - how an application's tests answer dialogs
+ * deterministically, headless. fn's string need only live until it returns. NULL fn removes the responder. */
+OO_APP_API void oo_app_set_file_dialog_responder(OoApp* app, const char* (*fn)(void* ctx, const char* request_json), void* ctx);
+
 /* A window of root, from a bundle's JSON; shown. Its size in design units (DIPs). */
 OO_APP_API OoWindow* oo_window_new(OoApp* app, const char* title, int width, int height, const char* bundle_json, const char* root);
 /* A window that is never shown (a message-only window): its state, commands, text measures and lifetime without a

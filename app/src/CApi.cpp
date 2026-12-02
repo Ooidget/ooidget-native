@@ -306,6 +306,7 @@ OO_APP_API void oo_app_free(OoApp* app)
 {
     if (OoApp::current == app) OoApp::current = nullptr;
     if (app) {
+        app->shutdown();
         app->sweep();
         app->runPosted();   // (work posted that no window ran: run now, so none is lost or leaked - see oo_app_post)
     }
@@ -397,6 +398,50 @@ OO_APP_API void oo_app_quit(OoApp*) { PostQuitMessage(0); }
 OO_APP_API int oo_app_post(OoApp* app, void (*fn)(void*), void* ctx)
 {
     return guarded(0, [&] { return app && fn && app->post([fn, ctx] { fn(ctx); }) ? 1 : 0; });
+}
+
+OO_APP_API unsigned long long oo_app_timer_start(OoApp* app, unsigned ms, int repeat, void (*fn)(void*), void* ctx)
+{
+    return guarded(0ull, [&]() -> unsigned long long {
+        if (!app || !fn || ms == 0) throw std::invalid_argument("a timer needs an app, a function and a time above 0");
+        const unsigned long long id = app->timers.start(ms, repeat != 0, [fn, ctx] { fn(ctx); });
+        if (!id) throw std::runtime_error("the timer could not be started: the app is closing");
+        return id;
+    });
+}
+OO_APP_API int oo_app_timer_stop(OoApp* app, unsigned long long id)
+{
+    return guarded(0, [&] { return app && app->timers.stop(id) ? 1 : 0; });
+}
+
+OO_APP_API void oo_app_set_file_dialog_responder(OoApp* app, const char* (*fn)(void*, const char*), void* ctx)
+{
+    guarded(0, [&] {
+        if (!app) return 0;
+        FileDialogs::Responder responder;
+        if (fn) {
+            responder = [fn, ctx](const std::string& request) {
+                const char* answer = fn(ctx, request.c_str());
+                return std::string(answer ? answer : "");
+            };
+        }
+        app->dialogs.setResponder(std::move(responder));
+        return 0;
+    });
+}
+OO_APP_API int oo_app_file_dialog(OoApp* app, const char* requestJson, void (*done)(void*, const char*), void* ctx)
+{
+    return guarded(0, [&] {
+        if (!app || !done) throw std::invalid_argument("a file dialog needs an app and a function to tell");
+        const json request = parsed(requestJson);
+        parseFileDialogRequest(request);   // (a bad request is refused here, not answered later)
+        const bool posted = app->post([app, request, done, ctx] {
+            const json answer = app->closing() ? json{ { "status", "unavailable" }, { "reason", "the app is closing" } } : app->dialogs.run(request, app->anyShown());
+            done(ctx, answer.dump(-1, ' ', false, json::error_handler_t::replace).c_str());
+        });
+        if (!posted) throw std::runtime_error("no window to run the dialog on");
+        return 1;
+    });
 }
 
 OO_APP_API OoWindow* oo_window_new(OoApp* app, const char* title, int w, int h, const char* bundleJson, const char* root)

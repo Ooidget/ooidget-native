@@ -5,12 +5,14 @@
 #include "Canvas.h"
 #include "DesktopFrame.h"
 #include "Document.h"
+#include "FileDialogs.h"
 #include "Modules.h"
 #include "OoidgetHost.h"
 #include "Platform.h"
 #include "PostQueue.h"
 #include "RenderValues.h"
 #include "Slots.h"
+#include "Timers.h"
 #include "TooltipRest.h"
 #include <atomic>
 #include <deque>
@@ -236,8 +238,17 @@ struct OoApp {
     void useModules(std::shared_ptr<ooidget_app::Modules> read);   // (oo_app_add_modules)
     std::shared_ptr<ooidget_app::Modules> modules();   // (any thread; null: none added)
     void runPosted();
+    // (any thread) the app's timers: oo_app_timer_start's. Their ticks are posted, so they run where posted work does.
+    ooidget_app::Timers timers{ [this](std::function<void()> tick) { return post(std::move(tick)); } };
+    // oo_app_file_dialog's (the UI thread's): answered by the responder, the system's panel or "unavailable"
+    ooidget_app::FileDialogs dialogs;
+    bool anyShown();   // (a window with a canvas on screen: a dialog has one to belong to)
+    // the app is being freed: no timer ticks, and a dialog asked for is answered "unavailable" instead of shown
+    void shutdown();
+    bool closing() const { return closing_; }
 
 private:
+    std::atomic<bool> closing_{ false };
     nlohmann::json composed() const;   // (the environment: the system's, an own frame's windowFrame, the app's overrides)
     void readFrameShape();
     std::mutex modulesLock;   // (guards scripted against calls from other threads)
