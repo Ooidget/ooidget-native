@@ -10,7 +10,8 @@
  * The app pushes state to the root and hears its commands and the state the UI wrote. The same code
  * runs on Windows, macOS and Linux: ooidget-native draws it, its compat layer stands in for Win32 off Windows.
  *
- * Threads: every call but oo_app_post and oo_app_call is the UI thread's (the one that called oo_app_new).
+ * Threads: every call but oo_app_post, oo_app_call, oo_window_slot_pixels and oo_window_slot_clear is the UI thread's (the one
+ * that called oo_app_new).
  * Errors: no call throws; one that fails returns 0 / NULL and leaves the reason in oo_app_last_error().
  * Strings returned are the library's, valid until the next call on the same thread; copy what you keep.
  */
@@ -26,6 +27,8 @@
 #else
 #define OO_APP_API __attribute__((visibility("default")))
 #endif
+
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -179,6 +182,71 @@ OO_APP_API float oo_app_text_width(OoApp* app, const char* family, float size, c
  * measured as a runs layer with that "weight" draws it */
 OO_APP_API float oo_window_text_width_weight(OoWindow* window, const char* family, float size, int weight, const char* text);
 OO_APP_API float oo_app_text_width_weight(OoApp* app, const char* family, float size, int weight, const char* text);
+/* The root's slots - its layers { "slot": name } - and what fills them. The host draws a placeholder in each until the app
+ * fills it; it fills one with an image (oo_window_slot_pixels: a 3D viewport's frames) and then receives the pointer and
+ * keys that fall on it instead of the root's widgets.
+ * fn(ctx, slots as JSON) on the UI thread, once a frame after it, when the set of slots shown or one's box is not what the
+ * app last heard: { "name": [x, y, w, h], ... } in the root's design units (the window's, for a root that fills it). Not
+ * told when nothing changed. */
+OO_APP_API void oo_window_on_slots(OoWindow* window, void (*fn)(void* ctx, const char* slots_json), void* ctx);
+/* the same JSON now: the slots of the last frame (NULL on failure, the reason in oo_last_error) */
+OO_APP_API const char* oo_window_slots(OoWindow* window);
+/* fn(ctx, slot, event as JSON) for the pointer and keys on a slot the app has filled; none - NULL - and they are the
+ * root's, as on an unfilled slot. The events, each with "shift", "ctrl", "alt" (booleans):
+ *   { "type": "move" | "down" | "up" | "context", "x", "y", "w", "h" }: the pointer measured from the slot's top left in design
+ *     units, "w" and "h" its box's size; down and up are the primary button's, context the secondary's release;
+ *   { "type": "wheel", "x", "y", "w", "h", "dx", "dy" }: notches, + down (dy) or right (dx); over a document, only a wheel it did
+ *     not use (so the app may zoom or pan with it);
+ *   { "type": "key" | "keyup", "key": the virtual key } and { "type": "char", "text" }: the keys go to the slot the last press
+ *     began on - every key, Tab and Escape too -, until a press elsewhere or while a field of the root is edited;
+ *   { "type": "leave" }: the pointer left the slot (for another, the root, or the window);
+ *   { "type": "cancel" }: a press under way will not end - the window lost the focus, or its root went.
+ * A press that begins on a slot is the slot's until its button is up, wherever the pointer goes (its x, y then fall outside
+ * 0..w, 0..h); one that begins elsewhere is the root's till then, over a slot or not. The root's widgets see none of what a
+ * slot takes. Called while the window's input is under way, as on_command is. */
+OO_APP_API void oo_window_on_slot_input(OoWindow* window, void (*fn)(void* ctx, const char* slot, const char* event_json), void* ctx);
+/* The slot filled with an image: w x h straight-alpha RGBA, rows stride bytes apart (>= 4 w), stretched over its box; the
+ * pixels are copied before this returns. A buffer given the version the slot already has is the same image - nothing is
+ * copied or uploaded, so give each new image a new one. Callable from any thread, as often as frames are made: the window
+ * is redrawn on the UI thread, one frame for any number of images given before it. An app must have stopped its threads
+ * calling this before the window's on_close returns. 1, or 0 with the reason in oo_app_last_error (the thread's own). */
+OO_APP_API int oo_window_slot_pixels(OoWindow* window, const char* slot, const uint8_t* rgba, int w, int h, int stride, uint64_t version);
+/* The slot's image taken away: its placeholder is drawn again, and its input is the root's. Any thread. 1 when it had one. */
+OO_APP_API int oo_window_slot_clear(OoWindow* window, const char* slot);
+/* A slot filled with another DOCUMENT - a nested root of its own bundle, with its own state, focus, hover, selection and
+ * clock, sharing nothing with the window's root but its environment (less the window's frame) and its clipboard. It is drawn
+ * by the host, clipped to the slot's box; what falls on the box goes to it (below), and the app reads its boxes and what is
+ * under a point to build an editor's selection over it.
+ * UI THREAD ONLY - every call of this block, and the nested document's commands, which are told on it, once its host has
+ * returned (never from inside its draw or input, so the app may answer them with any call here, a refill included).
+ * oo_window_slot_pixels and oo_window_slot_clear (any thread) replace a document too; it is let go of on the UI thread. A
+ * document is dropped cleanly when its slot is refilled or cleared, and when the window closes.
+ * oo_window_slot_document: bundle_json as oo_window_new takes it, `root` its component, `state_json` its initial state ("" or
+ * NULL: none); replaces any earlier fill, pixels or document. 1, or 0 with the reason (a bundle that does not parse, no such
+ * root, a state its props refuse). */
+OO_APP_API int oo_window_slot_document(OoWindow* window, const char* slot, const char* bundle_json, const char* root, const char* state_json);
+/* How the document is drawn, until changed: its root at `zoom` (1: one of its design units to one of the window root's, so
+ * 2 is twice as large; <= 0: the whole root fitted into the slot's box and centred, the default), its top left `pan_x`,
+ * `pan_y` from the box's, in the window root's design units (ignored when fitted). Its text and hairlines are laid out for
+ * the zoom, so they stay crisp. Its menus and popups are drawn inside the box (clipped); its tooltips are not shown. */
+OO_APP_API int oo_window_slot_view(OoWindow* window, const char* slot, float zoom, float pan_x, float pan_y);
+/* Who has the pointer and keys over the box: 0 (the default) the document, which also gets the cursor and keyboard focus
+ * rules of a pixel slot (a press on it gives it the keys until a press elsewhere, Tab and Escape too; a press under way is
+ * its own to the release); 1 the app alone, through oo_window_on_slot_input as for pixels, the document inert - an editor's
+ * select, move and pen tools, which drive the document by its boxes and oo_window_slot_pick. */
+OO_APP_API int oo_window_slot_mode(OoWindow* window, const char* slot, int mode);
+/* A patch (JSON object) merged into the document's root's state, checked against its props - all or none; redraws. */
+OO_APP_API int oo_window_slot_set_state(OoWindow* window, const char* slot, const char* patch_json);
+/* What the document shows, JSON (NULL on failure, the reason in oo_app_last_error): what 0 its state; 3 its boxes
+ * { path: [x, y, w, h] } in the root's own design units, as the last frame drew them;
+ * 4 the error text of its last script or draw ("" none); 5 the root's size [w, h]. */
+OO_APP_API const char* oo_window_slot_get(OoWindow* window, const char* slot, int what);
+/* What is at x, y - in the nested root's own design units, as the last frame drew it: { "hit": true, "path", "use", "layer",
+ * "layerKind", "box": [x, y, w, h] (the part's, in the same units) }, or { "hit": false }. */
+OO_APP_API const char* oo_window_slot_pick(OoWindow* window, const char* slot, float x, float y);
+/* fn(ctx, slot, command as JSON) for a command ($cmd) a nested document raised: { "method", "params", "from" }. UI thread,
+ * after the document's host has returned from the input or frame that raised it. */
+OO_APP_API void oo_window_on_slot_command(OoWindow* window, void (*fn)(void* ctx, const char* slot, const char* command_json), void* ctx);
 /* the environment windows get (env: platform, desktop, windowFrame, windowButtons, dark when the system tells it), JSON.
  * One member is a window's own: windowFrame is "system" here (an app's own frame's, once asked for), and a shown window
  * may differ - "app" where its compositor draws it no frame (Wayland without xdg-decoration), "system" where it draws one

@@ -131,7 +131,7 @@ What an application's own interface needs, in both runtimes:
 - **A list's selected option:** with a part focused, a key nothing took - the menu key or Shift+F10, F2 - goes to its first
   shown descendant whose `aria.selected` holds: the menu key to one with a `context` handler (opened at its centre), F2 to
   one with an input (its edit begun), as a listbox's active descendant takes them.
-- **Slots:** a layer `{ "slot": "stage" }` is the host's to draw (native `drawSlot(canvas, name, box)`, web
+- **Slots:** a layer `{ "slot": "stage" }` is the host's to draw (native `drawSlot(canvas, name, box)`, true when it drew - false leaves the placeholder; web
   `drawSlot(name, box)` → SVG markup); `slotAt(x, y)` (native) and `slots()` (web) give the boxes, so the host takes the
   pointer there.
 - **Scrolling:** `"wheelScroll": { "y": "scrollY", "step": 48 }` on a widget scrolls it by the wheel when the widget
@@ -284,7 +284,7 @@ host.draw(canvas, component["widget"], area, resolve /* name -> that component's
 host.mouseMove(x, y); host.mouseDown(x, y); host.mouseUp(x, y); host.wheel(x, y, notches);   // true: repaint
 host.key(vk, shift, ctrl, alt); host.character(ch);
 host.onCommand = [&](const json& cmd) { /* { method, params, from } */ };
-host.drawSlot = [&](Canvas& c, const std::string& slot, Rect r) { /* the host's part of the picture */ };
+host.drawSlot = [&](Canvas& c, const std::string& slot, Rect r) { /* the host's part of the picture */ return true; };
 host.pick(x, y);   // the component and layer under the pointer (an inspector)
 host.state;   // the root's state - read it, or set it (an app driving the widget)
 ```

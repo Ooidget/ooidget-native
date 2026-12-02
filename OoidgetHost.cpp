@@ -1412,8 +1412,7 @@ void OoidgetHost::paintHostOp(Canvas& c, const ooidget::DrawNode& n, const ooidg
     else if (h.kind == "primitive") {
         if (drawPrimitive) drawPrimitive(c, l, at, nv);
     } else if (h.kind == "slot") {
-        if (drawSlot) drawSlot(c, h.name, at);
-        else drawSlotPlaceholder(c, l, at, h);
+        if (!drawSlot || !drawSlot(c, h.name, at)) drawSlotPlaceholder(c, l, at, h);
     } else if (drawUse) drawUse(c, h.name, at, l);
 }
 

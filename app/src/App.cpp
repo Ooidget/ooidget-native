@@ -5,7 +5,6 @@
 #include "App.h"
 #include "Motion.h"
 #include <chrono>
-#include "SchemaCheck.h"
 #include "Clipboard.h"
 #include "Kit.h"
 #include "Platform.h"
@@ -175,6 +174,7 @@ void OoWindow::replaceThemes(std::vector<std::string> themes)
 void OoWindow::leaveRoot()
 {
     intoHost([&] {
+        slotInput.release();   // (its slots go with it: a press on one is over)
         host.focusOut();
         reportChanges();
         return true;
@@ -225,21 +225,7 @@ void OoWindow::startState()
 
 void OoWindow::merge(const json& patch)
 {
-    const auto errors = ooidget::schema::patchErrors(document.component(pending ? pending->root : document.root), patch);
-    if (!errors.empty()) {
-        std::string why = "the state does not fit the root's props";
-        for (const auto& error : errors) why += "; " + error;
-        throw std::invalid_argument(why);
-    }
-    json& into = pending ? pending->state : host.state;
-    for (const auto& [key, value] : patch.items()) {
-        if (key == "#boxes") {   // (the host's drawings: the window's own, no root's state, kept across roots)
-            host.setBoxes(value);
-            continue;
-        }
-        into[key] = value;
-        if (!pending) seen[key] = value;   // (the app's own: not told back to it)
-    }
+    document.mergeState(host, pending ? pending->root : document.root, pending ? pending->state : host.state, patch, pending ? nullptr : &seen);
 }
 
 const json& OoWindow::state() const { return pending ? pending->state : host.state; }
@@ -267,17 +253,83 @@ void OoWindow::tellSize()
     onResize(onResizeContext, a.w, a.h);
 }
 
+// After a frame: the app hears the slots' boxes (host.slots(), design units) when the set or a box is not what it last heard.
+void OoWindow::tellSlots()
+{
+    if (!onSlots) return;
+    const json now = host.slots();
+    if (now == slotsTold) return;
+    slotsTold = now;
+    onSlots(onSlotsContext, now.dump(-1, ' ', false, json::error_handler_t::replace).c_str());
+}
+
+bool OoWindow::drawSlot(ooidget_ui::Canvas& c, const std::string& name, Rect at)
+{
+    if (slotDrawer.draw(c, slotFills, name, at)) return true;
+    const auto document = slotFills.findDocument(name);   // (held here: the app may replace it as it hears a command)
+    return document && document->draw(c, at, host.zoom() > 0 ? host.zoom() : 1, host.hostEnv);
+}
+
+void OoWindow::fillDocument(const std::string& name, const char* bundle, const char* root, const char* state)
+{
+    auto sink = [this, name](const std::string& command) {
+        if (onSlotCommand) onSlotCommand(onSlotCommandContext, name.c_str(), command.c_str());
+    };
+    slotFills.putDocument(name, std::make_shared<ooidget_app::NestedSlot>(bundle, root, state, app->imageRoot, host, std::move(sink)));
+    if (hwnd) InvalidateRect(hwnd, nullptr, FALSE);
+}
+
+// a nested host belongs to the UI thread (its scripts, its caches): one an image or a clear from another thread replaced is
+// let go of there, with the work posted to it
+void OoWindow::disposeLater(ooidget_app::SlotFills::Document doomed)
+{
+    if (doomed) app->post([doomed = std::move(doomed)] {});
+}
+
+// A fill from any thread wants a frame on the UI thread: a post that invalidates the window, one at a time - a render thread
+// filling faster than frames come does not queue them. The window is held weakly: closed before it ran, it does nothing.
+void OoWindow::askSlotFrame()
+{
+    if (slotFrameAsked.exchange(true)) return;
+    const std::weak_ptr<int> still = alive;
+    const bool posted = app->post([this, still] {
+        if (still.expired()) return;
+        slotFrameAsked = false;
+        if (hwnd) InvalidateRect(hwnd, nullptr, FALSE);
+    });
+    if (!posted) slotFrameAsked = false;   // (no window to wake: none to draw on)
+}
+
+bool OoWindow::fillSlot(const std::string& name, const uint8_t* rgba, int w, int h, int stride, uint64_t version)
+{
+    // (an image of the version it has: the app says it is the same, nothing is copied or uploaded again)
+    if (const auto have = slotFills.find(name); have && have->version == version) return true;
+    disposeLater(slotFills.put(name, ooidget_app::makeSlotBuffer(rgba, w, h, stride, version)));
+    askSlotFrame();
+    return true;
+}
+
+bool OoWindow::clearSlot(const std::string& name)
+{
+    bool had = false;
+    disposeLater(slotFills.erase(name, &had));
+    if (had) askSlotFrame();
+    return had;
+}
+
 void OoWindow::drawFrame(ooidget_ui::Canvas& c)
 {
     // (an own frame's pixels keep their alpha: black under whatever the root leaves unpainted, as an opaque window's)
     // (a layer's is clear there: what the root leaves unpainted shows the desktop)
     if (app->useLayer) c.clearTransparent();
     else if (app->ownTitleBar > 0) c.clear(0);
+    for (const auto& nested : slotFills.documents()) nested->shown = false;   // (drawn again below, if its slot is)
     intoHost([&] {
         host.draw(c, document.widget(), area(), document.resolver());
         if (tooltip.shown()) host.drawThemedTooltip(c, area());   // (last: over everything)
         return true;
     });
+    slotDrawer.endFrame(c);
 }
 
 void OoWindow::followTooltip(bool pressed)
@@ -318,6 +370,14 @@ void OoWindow::paint()
         canvas.end();
     }
     EndPaint(hwnd, &ps);
+    afterFrame();
+}
+
+// what follows a frame: the app told what it shows, a root or themes asked for put on, and the next frames asked for
+void OoWindow::afterFrame()
+{
+    tellSlots();
+    if (!hwnd) return;   // (the app closed the window as it heard the slots)
     if (showPending() && hwnd) InvalidateRect(hwnd, nullptr, FALSE);
     keepFrames();   // (a frame may start a motion with no input - a resize, a root shown: its frames must follow)
     if (hwnd && canvas.picturesPending()) InvalidateRect(hwnd, nullptr, FALSE);   // (the others: in the frames that follow)
@@ -325,7 +385,7 @@ void OoWindow::paint()
     // While anything moves, the next frame is asked for as this one is done: the compositor's frame callback releases it
     // when the display wants one, so the motion runs at the display's own rate - 500 Hz on a 500 Hz monitor - and not at
     // a timer's (the 16 ms of kFrameMs, a 10 ms floor of the timers). Nothing moving: no frame is asked for.
-    if (hwnd && (host.animating() || animation.on || canvas.picturesPending())) {
+    if (hwnd && (host.animating() || slotFills.documentsMoving() || animation.on || canvas.picturesPending())) {
         win32ui::awaitFrame(hwnd);   // (a frame that changed no pixel was not shown, and would have nothing to wait for)
         InvalidateRect(hwnd, nullptr, FALSE);
     }
@@ -346,7 +406,9 @@ void OoWindow::afterInput(bool changed)
 void OoWindow::keepFrames()
 {
     if (!hwnd) return;
-    const UINT every = host.animating() ? kFrameMs : host.editing() ? kBlinkMs : 0;
+    const bool moving = host.animating() || slotFills.documentsMoving();   // (a nested document's, while its slot is drawn)
+    const bool blinking = host.editing() || slotFills.documentsBlinking();
+    const UINT every = moving ? kFrameMs : blinking ? kBlinkMs : 0;
     if (every == timerMs) return;
     if (every) SetTimer(hwnd, kFrameTimer, every, nullptr);
     else KillTimer(hwnd, kFrameTimer);
@@ -389,7 +451,8 @@ bool OoWindow::pointer(UINT m, WPARAM wp, LPARAM lp)
 {
     // (the pointer leaving says nothing of the keys: what was held stands)
     const bool held = m != WM_MOUSELEAVE && holdingWith(LOWORD(wp));
-    return pointerEvent(m, lp) || held;
+    const bool moved = pointerEvent(m, lp);
+    return slotInput.takeDirty() || moved || held;
 }
 
 bool OoWindow::pointerEvent(UINT m, LPARAM lp)
@@ -400,12 +463,23 @@ bool OoWindow::pointerEvent(UINT m, LPARAM lp)
     case WM_MOUSEMOVE: {
         TRACKMOUSEEVENT t{ sizeof t, TME_LEAVE, hwnd, 0 };
         TrackMouseEvent(&t);
+        if (const auto slot = slotInput.move(x, y)) return *slot;
         return host.mouseMove(x, y);
     }
-    case WM_LBUTTONDOWN: SetCapture(hwnd); return host.mouseDown(x, y);
-    case WM_LBUTTONUP: ReleaseCapture(); return host.mouseUp(x, y);
-    case WM_RBUTTONUP: return host.contextMenu(x, y);
-    case WM_MOUSELEAVE: return host.mouseMove(-1e6f, -1e6f);
+    case WM_LBUTTONDOWN:
+        SetCapture(hwnd);
+        if (const auto slot = slotInput.down(x, y)) return *slot;
+        return host.mouseDown(x, y);
+    case WM_LBUTTONUP:
+        ReleaseCapture();
+        if (const auto slot = slotInput.up(x, y)) return *slot;
+        return host.mouseUp(x, y);
+    case WM_RBUTTONUP:
+        if (const auto slot = slotInput.context(x, y)) return *slot;
+        return host.contextMenu(x, y);
+    case WM_MOUSELEAVE:
+        if (const auto slot = slotInput.left()) return *slot;
+        return host.mouseMove(-1e6f, -1e6f);
     default: return false;
     }
 }
@@ -415,6 +489,7 @@ bool OoWindow::keyChanged(UINT m, WPARAM wp)
     const bool shiftDown = keyDown(VK_SHIFT), controlDown = keyDown(VK_CONTROL), altDown = keyDown(VK_MENU);
     const bool held = holding(shiftDown, controlDown, altDown);   // (what ui shows held: with a modifier's own key too)
     const bool down = m == WM_KEYDOWN || m == WM_SYSKEYDOWN;
+    if (const auto slot = slotInput.key((int)wp, down)) return *slot || held;   // (the slot's: not the root's too)
     const bool used = down ? host.key((int)wp, shiftDown, controlDown, altDown) : host.keyUp((int)wp, shiftDown, controlDown, altDown);
     return used || held;
 }
@@ -427,7 +502,9 @@ bool OoWindow::keyboard(UINT m, WPARAM wp)
     case WM_KEYUP:
     case WM_SYSKEYUP: return keyChanged(m, wp);
     case WM_CHAR:   // (typed text: a control character is the key's, already given as WM_KEYDOWN - Return, Tab, Backspace)
-        return wp >= 0x20 && wp != 0x7f && host.character((wchar_t)wp);
+        if (wp < 0x20 || wp == 0x7f) return false;
+        if (const auto slot = slotInput.character((wchar_t)wp)) return *slot;
+        return host.character((wchar_t)wp);
     default: return false;
     }
 }
@@ -571,7 +648,7 @@ LRESULT OoWindow::frameMessage(UINT m, WPARAM wp, LPARAM lp)
     case WM_SETCURSOR:
         if (LOWORD(lp) != HTCLIENT) return DefWindowProcW(hwnd, m, wp, lp);
         if (resizeCursor()) return TRUE;
-        SetCursor(LoadCursorW(nullptr, cursorFor(host.cursor())));
+        SetCursor(LoadCursorW(nullptr, cursorFor(slotInput.cursor(host.cursor()))));
         return TRUE;
     default: return DefWindowProcW(hwnd, m, wp, lp);
     }
@@ -585,7 +662,9 @@ bool OoWindow::wheel(WPARAM wp, LPARAM lp)
     // Windows' precision touchpads')
     const bool shiftWas = host.shiftHeld, controlWas = host.ctrlHeld, altWas = host.altHeld;
     holdingWith(LOWORD(wp));
-    const bool used = host.wheel(p.x / s, p.y / s, GET_WHEEL_DELTA_WPARAM(wp) / (float)WHEEL_DELTA);
+    const float notches = GET_WHEEL_DELTA_WPARAM(wp) / (float)WHEEL_DELTA;
+    const auto slot = slotInput.wheel(p.x / s, p.y / s, 0, notches);
+    const bool used = slot ? *slot : host.wheel(p.x / s, p.y / s, notches);
     holding(shiftWas, controlWas, altWas);
     return used;
 }
@@ -597,7 +676,9 @@ bool OoWindow::wheelAcross(WPARAM wp, LPARAM lp)
     const float s = scale();
     const bool shiftWas = host.shiftHeld, controlWas = host.ctrlHeld, altWas = host.altHeld;
     holdingWith(LOWORD(wp));
-    const bool used = host.wheelAcross(p.x / s, p.y / s, GET_WHEEL_DELTA_WPARAM(wp) / (float)WHEEL_DELTA);
+    const float notches = GET_WHEEL_DELTA_WPARAM(wp) / (float)WHEEL_DELTA;
+    const auto slot = slotInput.wheel(p.x / s, p.y / s, notches, 0);
+    const bool used = slot ? *slot : host.wheelAcross(p.x / s, p.y / s, notches);
     holding(shiftWas, controlWas, altWas);
     return used;
 }
@@ -635,6 +716,7 @@ bool OoWindow::inputMessage(UINT m, WPARAM wp, LPARAM lp)
     case WM_KILLFOCUS:
         fromInput([&] {
             holding(false, false, false);   // (nothing held that the window could know of, as it lets its inputs go)
+            slotInput.release();
             host.focusOut();
             return true;
         });
@@ -715,6 +797,9 @@ void OoWindow::destroyed()
     onChange = nullptr;
     onResize = nullptr;
     onRoot = nullptr;
+    onSlots = nullptr;
+    onSlotCommand = nullptr;
+    slotInput.listen(nullptr, nullptr);
     onClose = nullptr;
     if (close) close(context);
 }
@@ -957,15 +1042,22 @@ void OoWindow::animate(const json& spec)
     stepAnimation();
 }
 
+// a size's progress: both over the whole duration together; else the one that goes first over its half, the other over the second
+static double sizeProgress(int order, double u, bool width)
+{
+    constexpr int kTogether = 0, kWidthFirst = 1;
+    if (order == kTogether) return u;
+    const bool first = (order == kWidthFirst) == width;
+    return std::clamp(first ? u * 2 : u * 2 - 1, 0.0, 1.0);
+}
+
 void OoWindow::stepAnimation()
 {
     if (!hwnd || !animation.on) return;
     Animation& a = animation;
     const double elapsed = nowMs() - a.began - a.delay;
     const double u = std::clamp(elapsed / a.duration, 0.0, 1.0);
-    // (the sizes' progress: together over the whole; one after the other, each over its half)
-    const double uw = a.order == 1 ? std::clamp(u * 2, 0.0, 1.0) : a.order == 2 ? std::clamp(u * 2 - 1, 0.0, 1.0) : u;
-    const double uh = a.order == 1 ? std::clamp(u * 2 - 1, 0.0, 1.0) : a.order == 2 ? std::clamp(u * 2, 0.0, 1.0) : u;
+    const double uw = sizeProgress(a.order, u, true), uh = sizeProgress(a.order, u, false);
     if (a.opacity) {
         opacityNow = lerp(a.from[0], a.to[0], a.ease(u));
 #if defined(__linux__)

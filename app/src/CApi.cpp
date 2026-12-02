@@ -94,6 +94,8 @@ OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bu
     window->document.adopt(window->host);
     app->prepare(window->canvas);
     window->host.onCommand = [raw = window.get()](const json& cmd) { raw->command(cmd); };
+    // (an app's fills of the root's slots; a slot it has not filled keeps the host's placeholder)
+    window->host.drawSlot = [raw = window.get()](ooidget_ui::Canvas& c, const std::string& name, Rect at) { return raw->drawSlot(c, name, at); };
     // (the host's copy and paste through the window's clipboard: the system's once the window is made, below)
     window->host.clipboardGet = [raw = window.get()] { return raw->clipboard.get ? raw->clipboard.get() : std::string(); };
     // (a copy the clipboard did not take - a selection's Ctrl+C, the menu's Copy - told to the app as clipboardFailed:
@@ -556,6 +558,109 @@ OO_APP_API void oo_window_on_resize(OoWindow* window, void (*fn)(void*, float, f
     if (!window) return;
     window->onResize = fn;
     window->onResizeContext = ctx;
+}
+OO_APP_API void oo_window_on_slots(OoWindow* window, void (*fn)(void*, const char*), void* ctx)
+{
+    if (!window) return;
+    window->onSlots = fn;
+    window->onSlotsContext = ctx;
+}
+OO_APP_API const char* oo_window_slots(OoWindow* window)
+{
+    return guarded<const char*>(nullptr, [&] {
+        if (!window) throw std::invalid_argument("no window");
+        return give(window->host.slots().dump(-1, ' ', false, json::error_handler_t::replace));
+    });
+}
+OO_APP_API void oo_window_on_slot_input(OoWindow* window, void (*fn)(void*, const char*, const char*), void* ctx)
+{
+    if (window) window->slotInput.listen(fn, ctx);
+}
+OO_APP_API int oo_window_slot_pixels(OoWindow* window, const char* slot, const uint8_t* rgba, int w, int h, int stride, uint64_t version)
+{
+    return guarded(0, [&] {
+        if (!window || !window->hwnd) throw std::invalid_argument("no window");
+        if (!slot || !*slot) throw std::invalid_argument("a slot has a name");
+        return window->fillSlot(slot, rgba, w, h, stride, version) ? 1 : 0;
+    });
+}
+OO_APP_API int oo_window_slot_clear(OoWindow* window, const char* slot)
+{
+    return guarded(0, [&] {
+        if (!window || !window->hwnd) throw std::invalid_argument("no window");
+        if (!slot || !*slot) throw std::invalid_argument("a slot has a name");
+        return window->clearSlot(slot) ? 1 : 0;
+    });
+}
+OO_APP_API int oo_window_slot_document(OoWindow* window, const char* slot, const char* bundleJson, const char* root, const char* stateJson)
+{
+    return guarded(0, [&] {
+        if (!window || !window->hwnd) throw std::invalid_argument("no window");
+        if (!slot || !*slot) throw std::invalid_argument("a slot has a name");
+        if (!bundleJson || !root) throw std::invalid_argument("no bundle or root");
+        window->fillDocument(slot, bundleJson, root, stateJson);
+        return 1;
+    });
+}
+namespace {
+// the document filling a slot (thrown when none does)
+std::shared_ptr<ooidget_app::NestedSlot> documentOf(OoWindow* window, const char* slot)
+{
+    if (!window || !window->hwnd) throw std::invalid_argument("no window");
+    auto document = slot ? window->slotFills.findDocument(slot) : nullptr;
+    if (!document) throw std::invalid_argument("the slot is not filled with a document");
+    return document;
+}
+}
+OO_APP_API int oo_window_slot_view(OoWindow* window, const char* slot, float zoom, float panX, float panY)
+{
+    return guarded(0, [&] {
+        documentOf(window, slot)->view(zoom, panX, panY);
+        InvalidateRect(window->hwnd, nullptr, FALSE);
+        return 1;
+    });
+}
+OO_APP_API int oo_window_slot_mode(OoWindow* window, const char* slot, int mode)
+{
+    return guarded(0, [&] {
+        if (mode != 0 && mode != 1) throw std::invalid_argument("a slot's mode is 0 (the document's input) or 1 (the app's)");
+        documentOf(window, slot)->mode = mode;
+        return 1;
+    });
+}
+OO_APP_API int oo_window_slot_set_state(OoWindow* window, const char* slot, const char* patchJson)
+{
+    return guarded(0, [&] {
+        const auto document = documentOf(window, slot);
+        const json patch = parsed(patchJson);
+        if (!patch.is_object()) throw std::invalid_argument("a state patch is a JSON object");
+        document->merge(patch);
+        InvalidateRect(window->hwnd, nullptr, FALSE);
+        return 1;
+    });
+}
+OO_APP_API const char* oo_window_slot_get(OoWindow* window, const char* slot, int what)
+{
+    return guarded<const char*>(nullptr, [&] {
+        const auto document = documentOf(window, slot);
+        switch (what) {
+        case 0: return give(document->state().dump(-1, ' ', false, json::error_handler_t::replace));
+        case 3: return give(document->boxes().dump(-1, ' ', false, json::error_handler_t::replace));
+        case 4: return give(document->error());
+        case 5: return give(document->size().dump());
+        default: throw std::invalid_argument("a slot document's what is 0 (state), 3 (boxes), 4 (error) or 5 (size)");
+        }
+    });
+}
+OO_APP_API const char* oo_window_slot_pick(OoWindow* window, const char* slot, float x, float y)
+{
+    return guarded<const char*>(nullptr, [&] { return give(documentOf(window, slot)->pick(x, y).dump(-1, ' ', false, json::error_handler_t::replace)); });
+}
+OO_APP_API void oo_window_on_slot_command(OoWindow* window, void (*fn)(void*, const char*, const char*), void* ctx)
+{
+    if (!window) return;
+    window->onSlotCommand = fn;
+    window->onSlotCommandContext = ctx;
 }
 OO_APP_API void oo_window_on_root(OoWindow* window, void (*fn)(void*, const char*), void* ctx)
 {

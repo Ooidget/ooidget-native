@@ -44,8 +44,9 @@ public:
     using json = nlohmann::json;
     // a layer's "use": the app draws that component into r (screen) - its 2D or 2.5D drawing, as it draws it anywhere
     std::function<void(Canvas&, const std::string& use, Rect r, const json& layer)> drawUse;
-    // A layer { "slot": "stage" }: its box the host's to draw (an editor's stage, a code pane) - and its pointer the host's
-    std::function<void(Canvas&, const std::string& slot, Rect r)> drawSlot;
+    // A layer { "slot": "stage" }: its box the host's to draw (an editor's stage, a code pane) - and its pointer the host's.
+    // false: this slot is not the host's to fill, and its placeholder is drawn - so a host fills some slots and not others
+    std::function<bool(Canvas&, const std::string& slot, Rect r)> drawSlot;
     // A layer { "primitive": "lcd", ... }: drawn by the host, its box r (screen) - a drawing plain layers cannot say (a
     // front's LCD dots), the layer and the state it reads given
     std::function<void(Canvas&, const json& layer, Rect r, const json& state)> drawPrimitive;

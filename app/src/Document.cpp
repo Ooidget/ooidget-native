@@ -2,6 +2,7 @@
 #include "ImageCache.h"
 #include "JsonDepth.h"
 #include "Kit.h"
+#include "SchemaCheck.h"
 #include <stdexcept>
 
 namespace ooidget_app {
@@ -76,6 +77,24 @@ void Document::adopt(ooidget_ui::OoidgetHost& host) const
     host.tokens = bundle->tokensFor(themes, json::object());
     host.behaviourOf = bundle->behaviourOf();
     adoptImages(host, imageRoot);
+}
+
+void Document::mergeState(ooidget_ui::OoidgetHost& host, const std::string& rootName, json& into, const json& patch, json* seen) const
+{
+    const auto errors = ooidget::schema::patchErrors(component(rootName), patch);
+    if (!errors.empty()) {
+        std::string why = "the state does not fit the root's props";
+        for (const auto& error : errors) why += "; " + error;
+        throw std::invalid_argument(why);
+    }
+    for (const auto& [key, value] : patch.items()) {
+        if (key == "#boxes") {   // (the host's drawings: the window's own, no root's state, kept across roots)
+            host.setBoxes(value);
+            continue;
+        }
+        into[key] = value;
+        if (seen) (*seen)[key] = value;
+    }
 }
 
 }

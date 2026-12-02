@@ -10,7 +10,9 @@
 #include "Platform.h"
 #include "PostQueue.h"
 #include "RenderValues.h"
+#include "Slots.h"
 #include "TooltipRest.h"
+#include <atomic>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -62,6 +64,23 @@ struct OoWindow {
     void* onRootContext = nullptr;
     void (*onClose)(void*) = nullptr;
     void* onCloseContext = nullptr;
+    void (*onSlots)(void*, const char*) = nullptr;
+    void* onSlotsContext = nullptr;
+    void (*onSlotCommand)(void*, const char*, const char*) = nullptr;   // (a nested document's commands: slot, command JSON)
+    void* onSlotCommandContext = nullptr;
+    // what the app filled the root's slots with - pixel buffers (any thread may fill one) or nested documents (the UI
+    // thread's) -, how they are drawn, and the input that falls on them. drawSlot tries the buffer, then the document.
+    ooidget_app::SlotFills slotFills;
+    ooidget_app::SlotDrawer slotDrawer;
+    ooidget_app::SlotInput slotInput{ host, slotFills };
+    nlohmann::json slotsTold = nlohmann::json::object();   // (the slots' boxes as the app last heard them)
+    std::atomic<bool> slotFrameAsked{ false };   // (a frame for a slot's new image is already posted)
+    bool drawSlot(ooidget_ui::Canvas& c, const std::string& name, Rect at);   // (host.drawSlot: false - not filled)
+    // a slot filled with, or cleared of, an image; any thread: the UI thread is asked for a frame, once while it has not run
+    bool fillSlot(const std::string& name, const uint8_t* rgba, int w, int h, int stride, uint64_t version);
+    bool clearSlot(const std::string& name);
+    // a slot filled with a document, replacing what filled it; the UI thread's. Throws, saying why, when it is not good.
+    void fillDocument(const std::string& name, const char* bundle, const char* root, const char* state);
     bool measures = false;   // (its canvas measures text: a shown window's, or a headless one's text-only canvas)
     bool sizeUntold = false;   // (resized since the app was last told: told at the next paint, once)
     // what its host's copy and paste reach: the system's clipboard for this window once it is made; a test's own
@@ -144,6 +163,10 @@ private:
     LRESULT activation(WPARAM wp, LPARAM lp);   // (WM_ACTIVATE: left, its modifiers let go)
     void minimumSize(MINMAXINFO& limits) const;   // (WM_GETMINMAXINFO: no smaller than its root's minSize)
     void tellSize();   // (the app told the window's size, when it changed since: once a frame)
+    void afterFrame();   // (paint's end: once the frame is on the screen)
+    void tellSlots();   // (the app told the slots' boxes, when they changed since: once a frame, after it)
+    void askSlotFrame();
+    void disposeLater(ooidget_app::SlotFills::Document doomed);   // (a document an image replaced, from any thread: let go of on the UI thread)
     void paint();
     void keepFrames();   // (frames on a timer while something moves, slower while a caret blinks, none otherwise)
     void followTooltip(bool pressed);   // (the tooltip after an input: waited for, shown or gone)

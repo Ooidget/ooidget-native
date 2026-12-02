@@ -144,7 +144,7 @@ static void checkSlotsNotCulled(const OcclusionScene& s, Canvas& c)
     callbacks.retain = false;
     callbacks.flatten = false;
     int called = 0;
-    callbacks.drawSlot = [&](Canvas&, const std::string&, Rect) { ++called; };
+    callbacks.drawSlot = [&](Canvas&, const std::string&, Rect) { return ++called > 0; };
     const auto slots = [&](const std::string& name) -> const json* { return name == "back" ? &slot : name == "cover" ? &s.cover : nullptr; };
     for (int i = 0; i < 3; ++i) {
         c.begin();

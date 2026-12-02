@@ -29,6 +29,9 @@ struct Document {
     json activeThemes() const;   // (env.themes: the themes put on; none named, the document's own active ones)
     ooidget_ui::OoidgetHost::Resolve resolver() const;
     void adopt(ooidget_ui::OoidgetHost& host) const;   // styles, the tokens of the themes on, its interactions' sources
+    // patch's members into `into`, a state of rootName's, checked against its props first: all of them or none (throws,
+    // saying why). "#boxes" are the host's drawings, no root's state. `seen`, when given, takes them as the app's own.
+    void mergeState(ooidget_ui::OoidgetHost& host, const std::string& rootName, json& into, const json& patch, json* seen) const;
 
 private:
     std::filesystem::path imageRoot;
