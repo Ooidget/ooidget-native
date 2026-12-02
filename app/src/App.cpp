@@ -560,12 +560,24 @@ bool OoWindow::wheel(WPARAM wp, LPARAM lp)
     return used;
 }
 
+// (WM_MOUSEHWHEEL: a horizontal wheel or a swipe, + to the right; the keys as a notch's)
+bool OoWindow::wheelAcross(WPARAM wp, LPARAM lp)
+{
+    const POINT p = pointAt(hwnd, lp, true);
+    const float s = scale();
+    const bool shiftWas = host.shiftHeld, controlWas = host.ctrlHeld, altWas = host.altHeld;
+    holdingWith(LOWORD(wp));
+    const bool used = host.wheelAcross(p.x / s, p.y / s, GET_WHEEL_DELTA_WPARAM(wp) / (float)WHEEL_DELTA);
+    holding(shiftWas, controlWas, altWas);
+    return used;
+}
+
 void OoWindow::fromInput(const std::function<bool()>& call) { afterInput(intoHost(call)); }
 
 namespace {
 // (an input that ends a tooltip: a button pressed or let go, a key pressed, the wheel, the focus lost)
 bool dismissesTooltip(UINT m)
-{ return m == WM_LBUTTONDOWN || m == WM_LBUTTONUP || m == WM_RBUTTONUP || m == WM_MOUSEWHEEL || m == WM_KEYDOWN || m == WM_SYSKEYDOWN || m == WM_CHAR || m == WM_KILLFOCUS; }
+{ return m == WM_LBUTTONDOWN || m == WM_LBUTTONUP || m == WM_RBUTTONUP || m == WM_MOUSEWHEEL || m == WM_MOUSEHWHEEL || m == WM_KEYDOWN || m == WM_SYSKEYDOWN || m == WM_CHAR || m == WM_KILLFOCUS; }
 }
 
 bool OoWindow::input(UINT m, WPARAM wp, LPARAM lp)
@@ -579,6 +591,7 @@ bool OoWindow::inputMessage(UINT m, WPARAM wp, LPARAM lp)
 {
     switch (m) {
     case WM_MOUSEWHEEL: fromInput([&] { return wheel(wp, lp); }); return true;
+    case WM_MOUSEHWHEEL: fromInput([&] { return wheelAcross(wp, lp); }); return true;
     case WM_MOUSEMOVE:
     case WM_LBUTTONDOWN:
     case WM_LBUTTONUP:

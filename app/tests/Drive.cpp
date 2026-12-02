@@ -14,6 +14,7 @@
 //                                                     says whether there is one (Linux)
 //   "click", "shiftClick" (with Shift held), "rightClick", "down", "move", "up": [x, y]     the pointer, in design units
 //   "wheel": [x, y, notches]
+//   "hwheel": [x, y, notches]   (across; + to the right)
 //   "key": "F2", "Ctrl+C", "Ctrl+Shift+R" ...         a key (names below), with Ctrl+ and then Shift+ before it or not
 //   "type": text                                      typed, a UTF-16 unit at a time, as a keyboard or an
 //                                                     input method commits it
@@ -392,6 +393,7 @@ struct Driver {
             { "move", [](Driver& d, const json& v) { d.pointer(v, { WM_MOUSEMOVE }); } },
             { "up", [](Driver& d, const json& v) { d.pointer(v, { WM_LBUTTONUP }); } },
             { "wheel", [](Driver& d, const json& v) { d.shown().host.wheel(v.at(0), v.at(1), v.at(2)); } },
+            { "hwheel", [](Driver& d, const json& v) { d.shown().host.wheelAcross(v.at(0), v.at(1), v.at(2)); } },
             { "key", [](Driver& d, const json& v) { d.key(v); } },
             { "type",
               [](Driver& d, const json& v) {

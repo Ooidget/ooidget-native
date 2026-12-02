@@ -159,6 +159,7 @@ private:
     void showWaitingRoot();   // (the root waiting, its predecessor left, in its place - and the app told it is shown)
     void replaceThemes(std::vector<std::string> themes);
     bool wheel(WPARAM wp, LPARAM lp);
+    bool wheelAcross(WPARAM wp, LPARAM lp);
 };
 
 struct OoApp {
