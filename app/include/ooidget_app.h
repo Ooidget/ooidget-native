@@ -223,7 +223,7 @@ OO_APP_API const char* oo_window_slots(OoWindow* window);
  * root's, as on an unfilled slot. The events, each with "shift", "ctrl", "alt" (booleans):
  *   { "type": "move" | "down" | "up" | "context", "x", "y", "w", "h" }: the pointer measured from the slot's top left in design
  *     units, "w" and "h" its box's size; down and up are the primary button's, context the secondary's release;
- *   { "type": "wheel", "x", "y", "w", "h", "dx", "dy" }: notches, + down (dy) or right (dx); over a document, only a wheel it did
+ *   { "type": "wheel", "x", "y", "w", "h", "dx", "dy" }: notches, + UP (dy: a wheel turned away from you, as a Windows wheel message) or right (dx); over a document, only a wheel it did
  *     not use (so the app may zoom or pan with it);
  *   { "type": "key" | "keyup", "key": the virtual key } and { "type": "char", "text" }: the keys go to the slot the last press
  *     began on - every key, Tab and Escape too -, until a press elsewhere or while a field of the root is edited;
