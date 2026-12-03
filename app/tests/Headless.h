@@ -19,6 +19,9 @@ inline void check(bool ok, const char* what)
     }
 }
 
+// for a test of what moves: motions run in full, whatever the desktop of the machine it runs on says of them
+inline void fullMotion(OoApp* app) { check(oo_app_set_environment(app, R"({"reducedMotion":false})") != 0, "full motion"); }
+
 // a frame of the window's root, offscreen: laid out, so the pointer finds what is under it (twice, as a window's first
 // frames)
 inline void layOut(OoApp* app, OoWindow* window)

@@ -12,6 +12,10 @@
 namespace ooidget_app {
 using json = nlohmann::json;
 
+// a host given its environment: env as its components read it, and its motion as env.reducedMotion says - the core's
+// own switch, which env alone does not turn
+void giveEnvironment(ooidget_ui::OoidgetHost& host, nlohmann::json env);
+
 // an app's JSON argument: thrown when it can't be read or nests too deeply (no call lets it out: the C API catches)
 json parsed(const char* text);
 

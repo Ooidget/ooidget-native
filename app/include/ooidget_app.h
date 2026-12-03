@@ -303,13 +303,14 @@ OO_APP_API const char* oo_window_slot_pick(OoWindow* window, const char* slot, f
 /* fn(ctx, slot, command as JSON) for a command ($cmd) a nested document raised: { "method", "params", "from" }. UI thread,
  * after the document's host has returned from the input or frame that raised it. */
 OO_APP_API void oo_window_on_slot_command(OoWindow* window, void (*fn)(void* ctx, const char* slot, const char* command_json), void* ctx);
-/* the environment windows get (env: platform, desktop, windowFrame, windowButtons, dark when the system tells it), JSON.
+/* the environment windows get (env: platform, desktop, windowFrame, windowButtons; dark and reducedMotion when the
+ * system tells them - reducedMotion true sets each motion at its target at once), JSON.
  * One member is a window's own: windowFrame is "system" here (an app's own frame's, once asked for), and a shown window
  * may differ - "app" where its compositor draws it no frame (Wayland without xdg-decoration), "system" where it draws one
  * the app asked not to have: known only once the window is shown. */
 OO_APP_API const char* oo_app_environment(OoApp* app);
 /* fn(ctx, the environment as JSON) on the UI thread each time it changes: the desktop's settings changed (Linux: the
- * settings portal's - dark, the window buttons), while the app runs. Every window has it already, and is redrawn. */
+ * settings portal's - dark, reduced motion, the window buttons), while the app runs. Every window has it already, and is redrawn. */
 OO_APP_API void oo_app_on_environment(OoApp* app, void (*fn)(void* ctx, const char* env_json), void* ctx);
 
 /* The text selected in the window's root (Ooidget's text selection: selectable text and runs layers), as JSON:

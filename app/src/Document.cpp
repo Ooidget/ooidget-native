@@ -7,6 +7,13 @@
 
 namespace ooidget_app {
 
+void giveEnvironment(ooidget_ui::OoidgetHost& host, json env)
+{
+    const auto less = env.find("reducedMotion");
+    host.reducedMotion = less != env.end() && less->is_boolean() && less->get<bool>();
+    if (env != host.hostEnv) host.hostEnv = std::move(env);
+}
+
 json parsed(const char* text)
 {
     if (!text) return json();

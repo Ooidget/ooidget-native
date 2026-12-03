@@ -81,6 +81,8 @@ int main()
 {
     OoApp* app = oo_app_new("tests", OOIDGET_APP_FONT);
     check(app != nullptr, "an app");
+    // (the side panel's slide is watched: in full, whatever the desktop of this machine says of motion)
+    check(oo_app_set_environment(app, R"({"reducedMotion":false})") != 0, "full motion");
     const std::string bundle = fixtures::bundle(), sample = fixtures::state("page");
     OoWindow* window = oo_window_new_headless(app, 1000, 900, bundle.c_str(), "page");
     check(window != nullptr, "a headless page");

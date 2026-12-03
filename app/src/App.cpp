@@ -107,7 +107,7 @@ void OoWindow::refreshEnvironment()
         env["windowActive"] = active;
         env["windowMaximised"] = IsZoomed(hwnd) != FALSE;
     } else if (bareFrame()) env["windowFrame"] = "app";
-    if (env != host.hostEnv) host.hostEnv = std::move(env);
+    ooidget_app::giveEnvironment(host, std::move(env));
 }
 
 void OoWindow::dressFrame()

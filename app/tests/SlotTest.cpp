@@ -551,6 +551,7 @@ int main()
 {
     OoApp* app = oo_app_new("tests", OOIDGET_APP_FONT);
     check(app != nullptr, "an app");
+    fullMotion(app);
     if (!app) return 1;
     const std::string fixtures = fixtures::bundle();
     const std::string bundle = bundleWith(fixtures).dump();

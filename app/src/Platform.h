@@ -1,6 +1,6 @@
 // The system the app runs on, as the spec's environment gives it to components (expressions.md, "The environment"):
-// env.platform, env.desktop, env.windowButtons, env.dark and env.windowFrame - so a window follows the system's
-// conventions - and, where the system says when its settings change, those changes as they come.
+// env.platform, env.desktop, env.windowButtons, env.dark, env.reducedMotion and env.windowFrame - so a window follows
+// the system's conventions - and, where the system says when its settings change, those changes as they come.
 #pragma once
 #include <nlohmann/json.hpp>
 #include <atomic>
@@ -10,7 +10,7 @@
 
 namespace ooidget_app {
 
-// { platform, desktop, windowFrame, windowButtons?, dark? } for the system this build runs on, read once.
+// { platform, desktop, windowFrame, windowButtons?, dark?, reducedMotion? } for the system this build runs on, read once.
 // windowFrame "system": the system draws the window's frame - its title bar, buttons, edges and shadow, as the user set
 // them - so a window draws no buttons of its own ("app": it must; a window says so where its frame is bare)
 const nlohmann::json& systemEnvironment();
@@ -37,9 +37,18 @@ struct ClientUnits {
 };
 ClientUnits coveringUnits(ClientPixels client, unsigned dpi);
 
+// a desktop's settings as they are read: the settings portal's value for a group and key, null where it has none
+using SettingRead = std::function<nlohmann::json(const std::string& group, const std::string& key)>;
+
+// Whether the desktop asks for less motion (env.reducedMotion): what the first of these that is set says - the
+// portal's appearance reduced-motion (1: it does), KDE's animation speed (0: animations off), GNOME's
+// enable-animations (false: off). null when the desktop says nothing.
+nlohmann::json reducedMotionOf(const SettingRead& read);
+
 // a desktop setting (the settings portal's group, key and value) as the environment's members it changes - an empty
-// object for one the environment does not follow: button-layout as windowButtons (null: none said), color-scheme as dark
-nlohmann::json settingPatch(const std::string& group, const std::string& key, const nlohmann::json& value);
+// object for one the environment does not follow: button-layout as windowButtons (null: none said), color-scheme as
+// dark, and the motion settings as reducedMotion, decided by all of them: `read` gives the others as they are now
+nlohmann::json settingPatch(const std::string& group, const std::string& key, const nlohmann::json& value, const SettingRead& read);
 
 // The desktop's settings as they change, while it lives: each change the environment follows, as settingPatch gives it,
 // told to onPatch on the watch's own thread. On Linux the settings portal's SettingChanged (every desktop's portal sends

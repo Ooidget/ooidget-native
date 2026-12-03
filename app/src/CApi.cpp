@@ -261,8 +261,9 @@ bool snapshot(OoApp* app, const char* bundleJson, const char* root, const char* 
     document.themes = themesOf(themesJson);
     ooidget_ui::OoidgetHost host;
     host.fillArea = true;
-    host.hostEnv = app ? app->environment : systemEnvironment();
-    host.hostEnv["themes"] = document.activeThemes();
+    json env = app ? app->environment : systemEnvironment();
+    env["themes"] = document.activeThemes();
+    giveEnvironment(host, std::move(env));
     document.adopt(host);
     if (json state = parsed(stateJson); state.is_object()) {
         if (const auto boxes = state.find("#boxes"); boxes != state.end()) {   // (the window's drawings, as set state takes them)

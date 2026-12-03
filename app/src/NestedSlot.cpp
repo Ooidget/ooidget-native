@@ -46,7 +46,7 @@ void NestedSlot::refreshEnv(const json& outerEnv)
     json own = outerEnv;
     for (const char* key : kWindowOnly) own.erase(key);
     own["themes"] = document.activeThemes();
-    if (own != host.hostEnv) host.hostEnv = std::move(own);
+    giveEnvironment(host, std::move(own));
 }
 
 bool NestedSlot::draw(ooidget_ui::Canvas& c, ooidget::Rect box, float outerZoom, const json& env)

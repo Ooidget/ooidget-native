@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <locale>
+#include <sstream>
 #include <vector>
 #if defined(__linux__)
 #include <dbus/dbus.h>
@@ -16,6 +18,37 @@ namespace {
 constexpr const char* kWmGroup = "org.gnome.desktop.wm.preferences";
 constexpr const char* kAppearanceGroup = "org.freedesktop.appearance";
 constexpr unsigned kPrefersDark = 1;   // (the portal's color-scheme: 0 no preference, 1 dark, 2 light)
+constexpr unsigned kPrefersLessMotion = 1;   // (the portal's reduced-motion: 0 no preference, 1 reduced motion)
+
+// (the three motion settings' values as "less motion": true or false, null for a value that is not one of theirs)
+json portalLessMotion(const json& preference) { return preference.is_number_unsigned() ? json(preference.get<unsigned>() == kPrefersLessMotion) : json(); }
+json kdeLessMotion(const json& speed)
+{
+    if (!speed.is_string()) return nullptr;
+    // (kdeglobals' text, "0.25": read the same in every locale; the factor on every animation's duration, 0 for none)
+    std::istringstream text(speed.get<std::string>());
+    text.imbue(std::locale::classic());
+    double factor = 0;
+    if (!(text >> factor) || !(text >> std::ws).eof() || factor < 0) return nullptr;
+    return factor == 0;
+}
+json gnomeLessMotion(const json& animations) { return animations.is_boolean() ? json(!animations.get<bool>()) : json(); }
+
+struct MotionSetting {
+    const char* group;
+    const char* key;
+    json (*lessMotion)(const json&);
+};
+// in the order they decide: the standard one, then what a desktop whose portal has none of it says its own way
+constexpr MotionSetting kMotionSettings[] = {
+    { kAppearanceGroup, "reduced-motion", portalLessMotion },
+    { "org.kde.kdeglobals.KDE", "AnimationDurationFactor", kdeLessMotion },
+    { "org.gnome.desktop.interface", "enable-animations", gnomeLessMotion },
+};
+bool decidesMotion(const std::string& group, const std::string& key)
+{
+    return std::any_of(std::begin(kMotionSettings), std::end(kMotionSettings), [&](const MotionSetting& s) { return group == s.group && key == s.key; });
+}
 
 std::vector<std::string> split(const std::string& s, char by)
 {
@@ -70,7 +103,7 @@ struct SessionBus {
 };
 
 // the value at it, its variants opened (the portal's Read answers a variant, older portals a variant in a variant): a
-// string or an unsigned number - null for any other
+// string, an unsigned number or a boolean - null for any other
 json valueAt(DBusMessageIter it)
 {
     while (dbus_message_iter_get_arg_type(&it) == DBUS_TYPE_VARIANT) {
@@ -88,6 +121,11 @@ json valueAt(DBusMessageIter it)
         dbus_uint32_t u = 0;
         dbus_message_iter_get_basic(&it, &u);
         return u;
+    }
+    case DBUS_TYPE_BOOLEAN: {
+        dbus_bool_t b = FALSE;
+        dbus_message_iter_get_basic(&it, &b);
+        return b != FALSE;
     }
     default: return nullptr;
     }
@@ -114,6 +152,11 @@ json portalSetting(DBusConnection* bus, const char* group, const char* key)
     return value;
 }
 
+SettingRead portalRead(DBusConnection* bus)
+{
+    return [bus](const std::string& group, const std::string& key) { return portalSetting(bus, group.c_str(), key.c_str()); };
+}
+
 std::string linuxDesktop()
 {
     const char* d = std::getenv("XDG_CURRENT_DESKTOP");
@@ -126,14 +169,15 @@ json linuxEnvironment()
 {
     json env = { { "platform", "linux" }, { "desktop", linuxDesktop() }, { "windowFrame", "system" } };
     if (const SessionBus session; session.bus) {
-        env.merge_patch(settingPatch(kWmGroup, "button-layout", portalSetting(session.bus, kWmGroup, "button-layout")));
-        env.merge_patch(settingPatch(kAppearanceGroup, "color-scheme", portalSetting(session.bus, kAppearanceGroup, "color-scheme")));
+        const SettingRead read = portalRead(session.bus);
+        for (const auto& [group, key] : { std::pair{ kWmGroup, "button-layout" }, std::pair{ kAppearanceGroup, "color-scheme" } }) env.merge_patch(settingPatch(group, key, read(group, key), read));
+        if (const json less = reducedMotionOf(read); !less.is_null()) env["reducedMotion"] = less;
     }
     return env;
 }
 
 // SettingChanged (group, key, value) as the environment's patch: empty for another message, or a setting not followed
-json changedSetting(DBusMessage* m)
+json changedSetting(DBusMessage* m, const SettingRead& read)
 {
     DBusMessageIter it;
     if (!dbus_message_is_signal(m, kPortalSettings, "SettingChanged") || !dbus_message_iter_init(m, &it)) return json::object();
@@ -141,7 +185,7 @@ json changedSetting(DBusMessage* m)
     if (!dbus_message_iter_next(&it)) return json::object();
     const json key = valueAt(it);
     if (!dbus_message_iter_next(&it) || !group.is_string() || !key.is_string()) return json::object();
-    return settingPatch(group, key, valueAt(it));
+    return settingPatch(group, key, valueAt(it), read);
 }
 #endif
 
@@ -172,8 +216,20 @@ json buttonsFromLayout(const std::string& layout)
     return nullptr;
 }
 
-json settingPatch(const std::string& group, const std::string& key, const json& value)
+json reducedMotionOf(const SettingRead& read)
 {
+    for (const MotionSetting& s : kMotionSettings)
+        if (json less = s.lessMotion(read(s.group, s.key)); !less.is_null()) return less;
+    return nullptr;
+}
+
+json settingPatch(const std::string& group, const std::string& key, const json& value, const SettingRead& read)
+{
+    if (decidesMotion(group, key)) {
+        // (the changed one as the change says it, the others as they are)
+        const SettingRead now = [&](const std::string& g, const std::string& k) { return g == group && k == key ? value : read(g, k); };
+        return { { "reducedMotion", reducedMotionOf(now) } };
+    }
     if (group == kWmGroup && key == "button-layout" && value.is_string()) return { { "windowButtons", buttonsFromLayout(value.get<std::string>()) } };
     if (group == kAppearanceGroup && key == "color-scheme" && value.is_number_unsigned()) return { { "dark", value.get<unsigned>() == kPrefersDark } };
     return json::object();
@@ -223,7 +279,7 @@ void SettingsWatch::run()
     constexpr int kPollMs = 100;   // (how soon the watch sees it is to stop)
     while (!stopping && dbus_connection_read_write(session.bus, kPollMs)) {
         while (DBusMessage* m = dbus_connection_pop_message(session.bus)) {
-            const json change = changedSetting(m);
+            const json change = changedSetting(m, portalRead(session.bus));
             dbus_message_unref(m);
             if (!change.empty() && !stopping) patch(change);
         }

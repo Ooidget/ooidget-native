@@ -1,7 +1,7 @@
 // The modifiers held during pointer input reach the components and the runtime: ui.shift, ui.ctrl and ui.alt in the
 // handlers of the fixtures' pad, as the window system's messages carry them (MK_SHIFT, MK_CONTROL) and as the system has
-// Alt (the test's own keys: a headless window can hold none), nothing of them left held once the window is left, and
-// Shift with a press on a page's text extending its selection. Headless windows: nothing shown.
+// Alt (the test's own keys: a headless window can hold none), nothing of them left held once the window is left, Shift
+// with a press on a page's text extending its selection, and Shift with a wheel notch turning it across. Headless windows: nothing shown.
 #include "Headless.h"
 #include <string>
 
@@ -132,6 +132,25 @@ void shiftClick(OoApp* app, const std::string& bundle)
 }
 }
 
+namespace {
+// a mouse's wheel with Shift, as the window system sends it: across, over a part that takes it across
+void shiftWheel(OoApp* app)
+{
+    constexpr const char* kWide = R"({"components":{"wide":{
+      "widget":{"size":[800,600],"state":{"across":0,"down":0},"layers":[{"shape":"rect","effects":[{"type":"fill","color":"#ffffff"}]}]},
+      "module":"export const interaction = { wheel: (s, n) => ({ down: s.down + n }), wheelAcross: (s, n) => ({ across: s.across + n }) };"}}})";
+    OoWindow* window = oo_window_new_headless(app, 800, 600, kWide, "wide");
+    check(window != nullptr, "a headless wide part");
+    if (!window) return;
+    layOut(app, window);
+    send(window, WM_MOUSEWHEEL, kPadX, kPadY, MAKEWPARAM(MK_SHIFT, -WHEEL_DELTA));
+    check(window->state().value("across", 0.0) == 1 && window->state().value("down", 1.0) == 0, "Shift and a notch down: one to the right");
+    send(window, WM_MOUSEWHEEL, kPadX, kPadY, MAKEWPARAM(0, -WHEEL_DELTA));
+    check(window->state().value("across", 0.0) == 1 && window->state().value("down", 0.0) == -1, "without Shift: down, as ever");
+    oo_window_close(window);
+}
+}
+
 int main()
 {
     OoApp* app = oo_app_new("tests", OOIDGET_APP_FONT);
@@ -141,6 +160,7 @@ int main()
     alt(app, bundle);
     pinch(app, bundle);
     shiftClick(app, bundle);
+    shiftWheel(app);
     oo_app_free(app);
     if (!failures) std::printf("modifiers: all passed\n");
     return failures ? 1 : 0;
