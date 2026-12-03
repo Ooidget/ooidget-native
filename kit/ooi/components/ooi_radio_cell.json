@@ -9,7 +9,7 @@
   "aria": {"checked": "s.checked ? 'true' : 'false'"},
   "label": "s.label",
   "layers": [
-   {"name": "label", "text": "s.label", "boxExpr": {"fn": "ooi_cell#labelBox"}, "size": "{type.body}", "weight": "{type.regular}", "font": "{font.sans}", "colorExpr": {"fn": "ooi_cell#ink"}, "align": "left"}
+   {"name": "label", "text": "s.label", "boxExpr": {"fn": "ooi_cell#labelBox"}, "size": "{type.body}", "weight": "{type.regular}", "font": "{font.sans}", "colorExpr": {"fn": "ooi_cell#textInk"}, "align": "left"}
   ]
  }
 }

@@ -1,5 +1,5 @@
 /** ooi_toggle's code: a pressed toggle holds the accent surface; an unpressed one rises to it under the pointer. */
-import { dim, phase, pick, pressKeys } from "./ooi_core.js";
+import { dim, phase, pick, pressKeys, textOn } from "./ooi_core.js";
 import { glyphsIn } from "./ooi_content.js";
 
 const OFF = ["transparent", "accent", "accentPressed"];
@@ -13,6 +13,7 @@ export const ink = (s, ui) =>
 export const border = (s) =>
   s.invalid ? token("color.destructive") : s.variant === "outline" ? dim(s, token("color.input")) : token("color.transparent");
 
+export const textInk = (s, ui) => textOn(s, ink(s, ui), face(s, ui));
 export const glyphs = (s, ui) => glyphsIn(s, ui, ink(s, ui));
 
 export const interaction = {

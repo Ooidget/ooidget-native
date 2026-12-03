@@ -1,0 +1,69 @@
+{
+ "about": "The panel of a popover, as shadcn's PopoverContent: a title and a body on the popover surface with a border and a shadow. It takes the focus as it shows and closes on Escape or Tab (open false, which ooi_popover binds). Fields and buttons go in a component that extends it, as ooi_card_demo extends ooi_card.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "title": {
+    "type": "string"
+   },
+   "body": {
+    "type": "string"
+   },
+   "open": {
+    "type": "boolean"
+   }
+  }
+ },
+ "widget": {
+  "size": [
+   288,
+   120
+  ],
+  "state": {
+   "title": "",
+   "body": "",
+   "open": true
+  },
+  "role": "dialog",
+  "label": "s.title || 'Popover'",
+  "focusable": true,
+  "layers": [
+   {
+    "name": "surface",
+    "shape": "rect",
+    "radius": "{radius.lg}",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "effects": [
+     {
+      "type": "dropShadow",
+      "y": 4,
+      "blur": 12,
+      "color": "{color.shadow}",
+      "opacity": 1
+     },
+     {
+      "type": "fill",
+      "color": "{color.popover}"
+     },
+     {
+      "type": "stroke",
+      "width": "{stroke.hair}",
+      "color": "{color.border}",
+      "position": "inside"
+     }
+    ]
+   },
+   {
+    "name": "text",
+    "svgExpr": {
+     "fn": "text"
+    }
+   }
+  ]
+ }
+}

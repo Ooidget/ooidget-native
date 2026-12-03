@@ -16,7 +16,7 @@
   "label": "s.name || s.fallback",
   "layers": [
    {"name": "face", "shape": "rect", "radius": "{radius.full}", "boxExpr": {"fn": "box"}, "effects": [{"type": "fill", "color": "{color.muted}"}]},
-   {"name": "initials", "text": "s.fallback", "when": "!s.src", "frame": {"l": 0, "t": 0, "r": 0, "b": 0}, "sizeExpr": {"fn": "textSize"}, "weight": "{type.medium}", "font": "{font.sans}", "color": "{color.mutedForeground}", "align": "center"},
+   {"name": "initials", "text": "s.fallback", "when": "!s.src", "boxExpr": {"fn": "box"}, "sizeExpr": {"fn": "textSize"}, "weight": "{type.medium}", "font": "{font.sans}", "color": "{color.mutedForeground}", "align": "center"},
    {"name": "photo", "image": "$src", "when": "!!s.src", "fit": "cover", "radius": "{radius.full}", "boxExpr": {"fn": "box"}}
   ]
  }

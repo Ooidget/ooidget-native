@@ -1,0 +1,172 @@
+{
+ "about": "An alert dialog, as shadcn's: a modal that interrupts for a decision (delete, discard): a dimmed window, a card with a title, a description and two buttons - Cancel and the confirm, destructive by default - and no close button, no way out but its buttons and Escape (cancel). Role alertdialog, modal. An overlay child of the app (drawn over everything, hit first); it takes the focus as it shows. The app's own fields go in a component that extends it. Sends cmd (confirm) or cancelCmd, and writes open false.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "title": {
+    "type": "string"
+   },
+   "description": {
+    "type": "string"
+   },
+   "width": {
+    "type": "number",
+    "default": 420
+   },
+   "height": {
+    "type": "number",
+    "default": 200,
+    "description": "The card's height: yours, since the text cannot size a frame."
+   },
+   "confirmLabel": {
+    "type": "string"
+   },
+   "confirmVariant": {
+    "type": "string",
+    "enum": [
+     "default",
+     "destructive"
+    ],
+    "default": "destructive"
+   },
+   "cancelLabel": {
+    "type": "string"
+   },
+   "cmd": {
+    "type": "string",
+    "description": "Sent by the confirm button."
+   },
+   "cancelCmd": {
+    "type": "string",
+    "description": "Sent by cancel, Escape."
+   },
+   "args": {
+    "description": "The commands' arguments."
+   },
+   "open": {
+    "type": "boolean",
+    "description": "Set false when it closes: its app binds it."
+   }
+  },
+  "events": {
+   "(cmd)": {
+    "description": "cmd or cancelCmd, with args."
+   }
+  }
+ },
+ "widget": {
+  "size": [
+   640,
+   360
+  ],
+  "fit": "fill",
+  "state": {
+   "title": "",
+   "description": "",
+   "width": 420,
+   "height": 200,
+   "confirmLabel": "Continue",
+   "confirmVariant": "destructive",
+   "cancelLabel": "Cancel",
+   "cmd": "",
+   "cancelCmd": "",
+   "args": null,
+   "open": true,
+   "scrimCloses": false,
+   "closeButton": false
+  },
+  "role": "alertdialog",
+  "aria": {
+   "modal": "'true'"
+  },
+  "label": "s.title + ' ' + s.description",
+  "focusable": true,
+  "layers": [
+   {
+    "name": "scrim",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.scrim}"
+     }
+    ]
+   },
+   {
+    "name": "card",
+    "shape": "rect",
+    "radius": "{radius.lg}",
+    "boxExpr": {
+     "fn": "ooi_dialog#panel"
+    },
+    "effects": [
+     {
+      "type": "dropShadow",
+      "y": 8,
+      "blur": 24,
+      "color": "{color.shadow}",
+      "opacity": 1
+     },
+     {
+      "type": "fill",
+      "color": "{color.popover}"
+     },
+     {
+      "type": "stroke",
+      "width": "{stroke.hair}",
+      "color": "{color.border}",
+      "position": "inside"
+     }
+    ]
+   },
+   {
+    "name": "text",
+    "svgExpr": {
+     "fn": "ooi_dialog#text"
+    }
+   }
+  ],
+  "children": [
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": "(ui.w + s.width) / 2 - 24 - 112",
+     "t": "(ui.h + s.height) / 2 - 24 - 36",
+     "w": 112,
+     "h": 36
+    },
+    "props": {
+     "size": "default"
+    },
+    "bind": {
+     "label": "confirmLabel",
+     "cmd": "cmd",
+     "variant": "confirmVariant"
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": "(ui.w + s.width) / 2 - 24 - 112 - 8 - 96",
+     "t": "(ui.h + s.height) / 2 - 24 - 36",
+     "w": 96,
+     "h": 36
+    },
+    "props": {
+     "size": "default",
+     "variant": "outline"
+    },
+    "bind": {
+     "label": "cancelLabel",
+     "cmd": "cancelCmd"
+    }
+   }
+  ]
+ }
+}

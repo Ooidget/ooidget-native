@@ -4,7 +4,7 @@ A neutral component kit after shadcn/ui: light and dark, `variant` and `size` pr
 
 ```
 ooi.tokens.json    the look: DTCG, Tokens Studio $themes (Mode/light, Mode/dark)
-components/        ooi_<name>.json (+ .js); shared code: ooi_core, ooi_content, ooi_marks, ooi_groups, ooi_icons
+components/        ooi_<name>.json (+ .js); shared code: ooi_core, ooi_content, ooi_marks, ooi_groups, ooi_list, ooi_draw, ooi_icons
 gallery.spec.mjs   every component's states as data; gallery.mjs expands it into a page per component and a shell (ooi_gallery)
 gallery/           hand-written compositions (ooi_card_demo: a component that extends ooi_card)
 build.mjs          the pack step
@@ -26,7 +26,7 @@ node --test kit/ooi/tests/ooi.test.mjs          # no host, no window
 lizard -C 15 -L 150 kit/ooi/components/*.js kit/ooi/*.mjs kit/ooi/tests/*.mjs
 ```
 
-The tests: O1 tokens (same names in both themes, hex only, the roles), O2 no literal colours and every token resolves in both themes, O3 contrast (every ink on its ground in both themes, from the components' own colour functions), O4 targets of 28 and up, O5 roles and names, O6 interface schemas, O7 the gallery shows every enum value and state flag, O8 the pack.
+The tests: O1 tokens (same names in both themes, hex only, the roles), O2 no literal colours and every token resolves in both themes, O3 contrast (every ink on its ground in both themes, from the components' own colour functions), O4 targets of 28 and up, O5 roles and names, O6 interface schemas, O7 the gallery shows every enum value and state flag, O8 the pack, O9 every overlay child is bound to its owner (dismiss, when, bind open), O10 handlers on plain state (tabs, accordion, pagination, lists, command, dialogs).
 
 ## Pictures
 

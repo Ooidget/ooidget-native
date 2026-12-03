@@ -103,6 +103,10 @@ function rolePairs(theme, tk) {
     for (const edge of ['input', 'ring', 'primary']) record(`${theme} ${edge} on ${ground} (non-text)`, tk[`color.${edge}`], tk[`color.${ground}`], 3)
   }
   for (const [fill, ink] of [['muted', 'mutedForeground'], ['accent', 'accentForeground'], ['accentPressed', 'accentForeground'], ['secondary', 'secondaryForeground'], ['primary', 'primaryForeground'], ['destructive', 'destructiveForeground']]) record(`${theme} ${ink} on ${fill}`, tk[`color.${ink}`], tk[`color.${fill}`], 4.5)
+  // menus, tables and lists: the row under the pointer or chosen is the accent or muted surface
+  for (const ink of ['accentForeground', 'foreground', 'popoverForeground', 'mutedForeground', 'destructive']) for (const fill of ['accent', 'muted']) record(`${theme} ${ink} on ${fill}`, tk[`color.${ink}`], tk[`color.${fill}`], 4.5)
+  record(`${theme} tooltip text`, tk['color.background'], tk['color.foreground'], 4.5)
+  record(`${theme} tab on a muted trough`, tk['color.foreground'], tk['color.background'], 4.5)
   record(`${theme} switch thumb on unchecked track`, tk['color.background'], tk['color.input'], 3)
   record(`${theme} switch thumb on checked track`, tk['color.primaryForeground'], tk['color.primary'], 3)
 }
@@ -140,8 +144,8 @@ test('O4 target sizes: the density scale is 28 and up, every focusable component
 })
 
 // --- roles, names, interface -------------------------------------------------------------------------------------------------
-const ROLES = new Set(['button', 'switch', 'checkbox', 'radio', 'radiogroup', 'slider', 'textbox', 'group', 'note', 'separator', 'status', 'progressbar', 'presentation', 'img', 'alert', 'tab', 'tablist', 'dialog', 'alertdialog', 'menu', 'menuitem', 'tooltip', 'application'])
-const NAMED = new Set(['button', 'switch', 'checkbox', 'radio', 'radiogroup', 'slider', 'textbox', 'group', 'status', 'progressbar', 'img', 'alert', 'note', 'tab', 'dialog', 'alertdialog', 'application', 'tablist', 'menu', 'menuitem', 'tooltip'])
+const ROLES = new Set(['button', 'switch', 'checkbox', 'radio', 'radiogroup', 'slider', 'textbox', 'group', 'note', 'separator', 'status', 'progressbar', 'presentation', 'img', 'alert', 'tab', 'tablist', 'dialog', 'alertdialog', 'menu', 'menuitem', 'tooltip', 'application', 'combobox', 'listbox', 'table', 'navigation'])
+const NAMED = new Set(['button', 'switch', 'checkbox', 'radio', 'radiogroup', 'slider', 'textbox', 'group', 'status', 'progressbar', 'img', 'alert', 'note', 'tab', 'dialog', 'alertdialog', 'application', 'tablist', 'menu', 'menuitem', 'tooltip', 'combobox', 'listbox', 'table', 'navigation'])
 
 test('O5 every component has about, a known role, and a name expression unless it is decorative; focusable ones have a name', () => {
   for (const [name, c] of Object.entries({ ...components, ...generated })) {
@@ -220,4 +224,52 @@ test('O8 the pack step resolves every name and every { fn }', () => {
     const bundle = JSON.parse(readFileSync(path.join(out, 'ooi.bundle.json'), 'utf8'))
     assert.ok(bundle.components.ooi_gallery && bundle.components.ooi_button && bundle.tokens.$themes.length === 2)
   } finally { rmSync(out, { recursive: true, force: true }) }
+})
+
+// --- overlays: the in-document pattern ----------------------------------------------------------------------------------------------
+const overlays = Object.entries(components).flatMap(([name, c]) => (c.widget?.children ?? []).filter(k => k.overlay).map(k => [name, c, k]))
+
+test('O9 every overlay child is bound to its owner: dismissed by open, shown by when, writing open back, and the owner declares open', () => {
+  const owners = new Set(overlays.map(([name]) => name))
+  for (const name of ['ooi_select', 'ooi_dropdown_menu', 'ooi_context_menu', 'ooi_popover'])
+    assert.ok(owners.has(name), `${name} has no overlay child`)
+  for (const [name, c, kid] of overlays) {
+    assert.equal(kid.dismiss, 'open', `${name}: dismiss`)
+    assert.match(kid.when, /s\.open/, `${name}: when`)
+    assert.equal(kid.bind.open, 'open', `${name}: bind.open`)
+    assert.ok('open' in c.interface.props && 'open' in c.widget.state, `${name}: open`)
+    assert.ok(components[kid.use]?.widget?.interface !== undefined || components[kid.use].interface, `${name}: ${kid.use}`)
+  }
+  for (const name of ['ooi_menu', 'ooi_select_list', 'ooi_popover_panel', 'ooi_dialog', 'ooi_alert_dialog', 'ooi_sheet', 'ooi_command'])
+    assert.ok(components[name].widget.focusable && 'open' in components[name].widget.state, `${name}: takes the focus, has open`)
+})
+
+// --- behaviour of the code, with no host: the handlers run on plain state --------------------------------------------------------------
+const nothing = { px: 0, py: 0, w: 300, h: 40, hover: true, down: false }
+const run = async (file, event, state, ...args) => { globalThis.token = n => resolved.light[n]; globalThis.measure = t => String(t).length * 7; return (await load(file)).interaction[event](state, ...args) }
+
+test('O10 handlers: tabs choose by click and arrows, accordion toggles, pagination steps, a list picks, a command filters, a dialog cancels', async () => {
+  const tabs = { ...stateOf('ooi_tabs'), items: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B', disabled: true }, { value: 'c', label: 'C' }], value: 'a', cmd: 'tab' }
+  assert.equal((await run('ooi_tabs.js', 'key', tabs, { key: 'ArrowRight' }, nothing)).value, 'c', 'arrows skip a disabled tab')
+  assert.deepEqual((await run('ooi_tabs.js', 'click', tabs, { ...nothing, px: 4, py: 10 }))?.$cmd, 'tab', 'a click on the first tab')
+  const acc = { ...stateOf('ooi_accordion'), items: [{ value: 'a', title: 'A', open: true }, { value: 'b', title: 'B' }], current: 1 }
+  const opened = await run('ooi_accordion.js', 'key', acc, { key: 'Enter' }, nothing)
+  assert.deepEqual(opened.items.map(i => !!i.open), [false, true], 'single: opening closes the others')
+  const pages = { ...stateOf('ooi_pagination'), page: 3, pages: 5, cmd: 'page' }
+  assert.equal((await run('ooi_pagination.js', 'key', pages, { key: 'ArrowRight' })).page, 4)
+  assert.equal(await run('ooi_pagination.js', 'key', { ...pages, page: 5 }, { key: 'ArrowRight' }), undefined, 'no page past the last')
+  const list = { ...stateOf('ooi_select_list'), items: [{ label: 'A', value: 'a' }, { separator: true }, { label: 'B', value: 'b', disabled: true }, { label: 'C', value: 'c' }], current: 0, cmd: 'pick' }
+  assert.equal((await run('ooi_select_list.js', 'key', list, { key: 'ArrowDown' })).current, 3, 'the arrows skip separators and disabled items')
+  const picked = await run('ooi_select_list.js', 'key', { ...list, current: 3 }, { key: 'Enter' })
+  assert.deepEqual([picked.value, picked.open, picked.$args.value], ['c', false, 'c'])
+  assert.equal((await run('ooi_menu.js', 'key', list, { key: 'Escape' })).$dismiss, true)
+  const command = { ...stateOf('ooi_command'), items: [{ header: 'G' }, { label: 'Calendar', value: 'cal' }, { label: 'Settings', value: 'set' }], query: 'set', cmd: 'run' }
+  const ran = await run('ooi_command.js', 'key', { ...command, current: 0 }, { key: 'Enter' })
+  assert.equal(ran.$args.value, 'set', 'the filtered row is the one run')
+  assert.equal('items' in ran, false, 'the owner list is not replaced by the filtered one')
+  const dialog = { ...stateOf('ooi_dialog'), cancelCmd: 'no' }
+  assert.equal((await run('ooi_dialog.js', 'key', dialog, { key: 'Escape' })).$cmd, 'no')
+  const scrim = await run('ooi_dialog.js', 'click', dialog, { px: 2, py: 2, w: 640, h: 360 })
+  assert.equal(scrim?.open, false, 'a press on the scrim cancels a dialog')
+  assert.equal(await run('ooi_alert_dialog.js', 'click', { ...stateOf('ooi_alert_dialog'), cancelCmd: 'no' }, { px: 2, py: 2, w: 640, h: 360 }), undefined, 'but not an alert dialog')
 })

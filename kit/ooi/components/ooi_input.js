@@ -1,5 +1,5 @@
 /** ooi_input's code (and ooi_textarea's): the field's face, border and focus ring by state, the text's and placeholder's boxes. */
-import { dim, faceBox, num, phase, ringAround } from "./ooi_core.js";
+import { dim, faceBox, num, phase, ringAround, textOn } from "./ooi_core.js";
 import { icon } from "./ooi_icons.js";
 
 const PAD = 12;
@@ -22,8 +22,8 @@ export const glyph = (s, ui) => (s.icon ? icon(s.icon, dim(s, token("color.muted
 export const showsRing = (s, ui) => editing(s, ui);
 export const ringBox = (s, ui) => ringAround([0, 0, ui.w, ui.h]);
 export const fieldBox = (s, ui) => (s.multiline ? [0, 0, ui.w, ui.h] : faceBox(s, ui));
-export const textInk = (s) => dim(s, token("color.foreground"));
-export const hintInk = (s) => dim(s, token("color.mutedForeground"));
+export const textInk = (s) => textOn(s, dim(s, token("color.foreground")), token("color.transparent"));
+export const hintInk = (s) => textOn(s, dim(s, token("color.mutedForeground")), token("color.transparent"));
 export const caretOf = () => token("color.foreground");
 export const selectionOf = () => token("color.ring");
 export const size = () => num("type.body");

@@ -10,8 +10,19 @@ const alphaOf = (c) => (c.length > 7 ? parseInt(c.slice(7, 9), 16) / 255 : 1);
  * transparent colour stays transparent. */
 export const fade = (c, k) => c.slice(0, 7) + Math.round(alphaOf(c) * k * 255).toString(16).padStart(2, "0");
 
+/** `c` (with its alpha) laid over the opaque colour `under`. */
+export function flat(c, under) {
+  const a = alphaOf(c);
+  const channel = (i) => Math.round(parseInt(c.slice(1 + 2 * i, 3 + 2 * i), 16) * a + parseInt(under.slice(1 + 2 * i, 3 + 2 * i), 16) * (1 - a));
+  return "#" + [0, 1, 2].map((i) => channel(i).toString(16).padStart(2, "0")).join("");
+}
+
 /** The colour as the state shows it: disabled controls are drawn at `state.disabled` strength. */
 export const dim = (s, c) => (s.disabled ? fade(c, num("state.disabled")) : c);
+
+/** The colour of a text layer. The host draws a text in its colour without the alpha (an svg and a shape keep it), so a disabled
+ * text is laid flat on what it sits on: its face (itself faded) over the page. `ink` and `face` are already dimmed by `dim`. */
+export const textOn = (s, ink, face) => (s.disabled ? flat(ink, flat(face, token("color.background"))) : ink);
 
 // --- what the pointer and the keyboard are doing ---------------------------------------------------------------------------
 /** "disabled", "pressed", "hover" or "rest". `force` pins a state for a gallery or a preview (hover, pressed, focus). A loading

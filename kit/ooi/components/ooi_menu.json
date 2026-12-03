@@ -1,0 +1,113 @@
+{
+ "about": "The panel of a dropdown or context menu, as shadcn's: items with an icon, a label and a shortcut, checked items (a check at the left), separators and group headers on the popover surface. The pointer highlights the row under it, the arrows move the highlight, Enter and Space pick, Escape and Tab close; it takes the focus as it shows. It sets open false when it picks or closes, which its owner binds (ooi_dropdown_menu, ooi_context_menu).",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "items": {
+    "type": "array",
+    "description": "Each { label, value, icon, shortcut, checked, disabled, destructive } or { separator: true } or { header: 'Group' }."
+   },
+   "value": {
+    "type": "string",
+    "description": "A listbox's chosen value."
+   },
+   "kind": {
+    "type": "string",
+    "enum": [
+     "menu"
+    ],
+    "default": "menu"
+   },
+   "current": {
+    "type": "integer",
+    "description": "The keyboard's row."
+   },
+   "tip": {
+    "type": "string",
+    "description": "The accessible name."
+   },
+   "force": {
+    "type": "string",
+    "enum": [
+     "",
+     "hover",
+     "focus"
+    ],
+    "description": "Pins the highlighted row (hover, focus) for a gallery."
+   },
+   "cmd": {
+    "type": "string"
+   },
+   "args": {
+    "description": "The command's arguments; { value, checked } are added."
+   },
+   "open": {
+    "type": "boolean",
+    "description": "Set false when it picks or closes: the owner binds it."
+   }
+  },
+  "events": {
+   "(cmd)": {
+    "description": "A pick: args, { value } and { checked } for a checked item."
+   }
+  }
+ },
+ "widget": {
+  "size": [
+   224,
+   140
+  ],
+  "state": {
+   "items": [],
+   "value": "",
+   "kind": "menu",
+   "current": 0,
+   "tip": "",
+   "force": "",
+   "cmd": "",
+   "args": null,
+   "open": true,
+   "top": 0
+  },
+  "role": "menu",
+  "label": "s.tip || 'Menu'",
+  "focusable": true,
+  "layers": [
+   {
+    "name": "surface",
+    "shape": "rect",
+    "radius": "{radius.md}",
+    "boxExpr": {
+     "fn": "surface"
+    },
+    "effects": [
+     {
+      "type": "dropShadow",
+      "y": 4,
+      "blur": 12,
+      "color": "{color.shadow}",
+      "opacity": 1
+     },
+     {
+      "type": "fill",
+      "color": "{color.popover}"
+     },
+     {
+      "type": "stroke",
+      "width": "{stroke.hair}",
+      "color": "{color.border}",
+      "position": "inside"
+     }
+    ]
+   },
+   {
+    "name": "rows",
+    "svgExpr": {
+     "fn": "rows"
+    }
+   }
+  ],
+  "ariaItems": "s.items",
+  "ariaActive": "s.current"
+ }
+}

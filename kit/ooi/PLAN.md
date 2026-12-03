@@ -2,7 +2,7 @@
 
 ooi is a component kit that belongs to no platform. Tonal is dark only, written by hand with boolean flags; the WinUI and macOS kits copy their systems pixel for pixel. ooi takes shadcn/ui's set and principles instead: a small consistent API, `variant` and `size` as props, token-driven theming with a light and a dark theme, every state drawn, and parts you compose (you own the files).
 
-Status: stage 1 and stage 2 are done and checked; stages 3 and 4 are designed here and not built. See "Status" at the end.
+Status: stages 1 to 4 are built and checked (see "Status" at the end for what each proves and what is not proved).
 
 ## Conventions
 
@@ -44,8 +44,8 @@ Two deliberate differences from shadcn's neutral palette, so the kit passes WCAG
 |---|---|---|
 | 1 | tokens, `ooi_core` and friends, the gallery shell | done |
 | 2 | Button, Toggle, Toggle Group, Switch, Checkbox, Radio Group (+ Radio), Input, Textarea, Slider, Label, Badge, Separator, Kbd, Spinner, Progress, Skeleton, Avatar, Card, Alert, Empty | done: drawn in every state, light and dark; click and Enter proved on the switch (below) |
-| 3 | Tabs, Select, Accordion, Table | designed, not built |
-| 4 | Tooltip, Popover, Dialog, Alert Dialog, Sheet, Dropdown Menu, Context Menu, Command | designed, not built |
+| 3 | Tabs, Select (+ Select List), Accordion, Collapsible, Table, Breadcrumb, Pagination | done: drawn in every state, light and dark; Select, Tabs, Accordion proved with real click and key input |
+| 4 | Tooltip (drawn pill), Popover (+ Panel), Dialog, Alert Dialog, Sheet, Dropdown Menu, Context Menu (both on Menu), Command | done as in-document overlays (below); Select, Dropdown pick, Command typing proved with real input |
 
 ## Composition
 
@@ -54,11 +54,14 @@ shadcn composes by children (Card, CardHeader, CardTitle). The widget model has 
 - **extends plus children.** `ooi_card` draws the surface and the header; a component that `extends` it adds its children (`gallery/ooi_card_demo.json` shows a form card). The same holds for any container: Alert, Empty (an action under it), Dialog and Sheet when they come.
 - **Groups.** A group (`ooi_toggle_group`, `ooi_radio_group`) has `items` and children `each` over them (`ooi_toggle_cell`, `ooi_radio_cell`), draws the faces itself, and takes the input by where the pointer is (as Tonal's segmented set does), with one Tab stop and arrows to move.
 
-## Overlays (stage 4 design)
+## Overlays (built in the document)
 
-What the host has today: a child entry with `overlay: true` is drawn last and hit first; `dismiss: "key"` (or an object) closes it on a press outside; `shown` runs when it appears and `$focus: true` takes the focus; Escape and Tab raise cancel (`kit/behaviours/popup.json`); `tooltip` is an expression on a widget and the host draws it (`kit/winui.mjs` winui_tooltip draws the same text as a component); a context menu is `$menu` on a `context` handler, drawn by the host in the theme's `menu.*` tokens (not ooi's tokens). The editor's `editor_modal_scrim` and `editor_confirm` show a dialog: a dimmed full-window component under a card, role `alertdialog`, `aria.modal`.
+What the host has today, and what ooi uses of it: a child entry with `overlay: true` is drawn last, outside its parent's box, and hit first; `dismiss: "open"` sets the parent's `open` to null on a press outside; `when: "s.open"` shows it; `bind` writes the child's `value`, `open` and `items` back to the parent (so a pick fills a select and closes it); `shown` returning `$focus` gives it the keys; Escape and Tab reach it, which answers `{ open: false, $dismiss: true }` (kit/behaviours/popup.json is the same idea). A real host proved this: a click on ooi_select opens the list under it, a click on Cherry sets the value and closes it, and Tab, Enter, Down, Down, Enter does the same from the keyboard (the disabled option skipped).
 
-The pattern ooi will document: an overlay is a component with `open` (its parent's, the entry's `when`) and `trigger` info, its content a child list of the author. Dialog and Alert Dialog = scrim (`color.scrim`, click closes or not) + card, centred by `ui.rootSize`; Sheet = scrim + a panel edge-anchored by `side`; Popover, Dropdown Menu, Command = a card placed from the trigger's `ui.rootBox` (the trigger writes its box into the parent's state on open); Tooltip = the widget `tooltip` expression (no component needed) plus `ooi_kbd` for shortcuts; Context Menu = host `$menu` for now.
+- **Select**, **Dropdown Menu**, **Popover**, **Context Menu**: a trigger (the select's own face; an ooi_button look for the dropdown and popover, sharing ooi_button's colour functions) and an overlay child placed from the trigger's frame (`t: ui.h + 4`); the context menu is placed at the pointer (`context` handler writes `mx`, `my`).
+- **Menu** and **Select List** are the panels: one module (`ooi_list.js`) lays rows out, draws them in one svg layer (text included), finds the row at the pointer, and moves, picks and closes by keys. **Command** is the same list under a search field (an `input` layer with `passKeys`), filtered by the typed words.
+- **Dialog**, **Alert Dialog**, **Sheet**: a full-frame dimmed window (`color.scrim`) with the card or panel placed from `width`/`height` (or `side`/`size`), a title and wrapped description, and buttons as `ooi_button` children bound to `confirmLabel`, `cmd`, `cancelCmd`. They are overlay children of the app (`when: s.dialogOpen`, `bind: { open }`); their content beyond the buttons is a component that `extends` them.
+- **Tooltip**: a control's own `tooltip` expression is drawn by the host (its tokens); `ooi_tooltip` is the pill for a tip an app draws itself.
 
 ## Gaps in the host and the spec
 
@@ -73,6 +76,14 @@ The pattern ooi will document: an overlay is a component with `open` (its parent
 9. **Image clipping to a circle** (Avatar `src`) uses the image layer's `radius`: read in Core.cpp, not drawn in a test (no image in the bundle).
 10. **Motion in a snapshot**: a switch's thumb is drawn mid-slide in a frame taken right after a click (the first frame of its motion). Not a bug in the component.
 
+11. **A text layer ignores its colour's alpha** (proved with a static `#ff000040`, a `colorExpr` and a solid colour: all drew solid). A disabled text is therefore flattened onto its face by `ooi_core#textOn`; svg, shape and icon colours keep their alpha.
+12. **Overlay placement is by frame expressions only**: relative to the trigger's box, no collision flip, no portal into the root, no focus trap, no scrim stack, no outside-press event that can tell "on the trigger" apart (a press on the trigger dismisses and its click reopens). A menu cannot size its frame from its rows: Dropdown and Context Menu use `items.reduce(...)` in the frame, Select `items.length * 32 + 8`; Dialog and Sheet take `height`/`size` from the author because a frame cannot ask the wrapped text.
+13. **A row of a list is not a node**: items drawn in one svg layer are not focusable, hoverable or named by themselves. They are exposed to assistive technology by `ariaItems`/`ariaActive` on the list (the WinUI kit does the same), and hover is the list's own `ui.py`. A table cell, a tab, a menu row cannot take a tooltip.
+14. **svg text is not wrapped, measured by CSS or selectable**: ooi wraps by `measure()` greedily (`ooi_draw#wrap`), so a line break differs from a text layer's where the font's metrics do.
+15. **No slide for a sheet or a dialog**: a child entry has no enter motion (`presence` is for `when`, not exposed to authors).
+16. **`input` has no read-only or secure flags**, and a Textarea has no resize handle.
+17. **Scroll Area and Resizable** are not built: they need `scroll`/`wheelScroll` containers and a drag on a divider the model does support, but without content parts there is nothing to put in them.
+
 ## Decisions
 
 - Tokens, not opacity maths: each hover and pressed fill is a token, so contrast is testable and a theme owns its states.
@@ -83,4 +94,4 @@ The pattern ooi will document: an overlay is a component with `open` (its parent
 
 ## Status
 
-Stage 1 and 2: see README.md for how to run the tests and snapshots. Stage 3 and 4: not done. The next step is Tabs (a group, as the toggle group is, with role `tablist`/`tab`), then Accordion (a header row and a body behind `when`), Select (a trigger and a popover list: needs the overlay pattern), Table (rows by `each`, columns by a `columns` prop and one measure function).
+See README.md for how to run the tests and snapshots. Proved by real input in a headless host: ooi_switch (click, Tab+Enter), ooi_select (click open, click pick, keyboard pick), ooi_dropdown_menu (click open, click pick), ooi_tabs (click), ooi_accordion (click), ooi_command (typing filters), ooi_popover (click open, Escape closes and the focus returns to the trigger), ooi_context_menu (a secondary click opens it at the pointer). Proved only by handler tests with no host (O10): arrows, skips, cancel, scrim. Not proved: Slider drag, Dialog, Alert Dialog and Sheet by real input (their buttons and scrim are drawn and the handlers tested in O10), a real window's focus, touch.

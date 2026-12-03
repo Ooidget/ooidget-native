@@ -1,5 +1,5 @@
 /** ooi_button's code: the colour of each variant in each state, and what a click does. */
-import { dim, phase, pick, pressKeys } from "./ooi_core.js";
+import { dim, phase, pick, pressKeys, textOn } from "./ooi_core.js";
 import { glyphsIn, labelBox } from "./ooi_content.js";
 
 // [rest, hover, pressed] fill tokens and the ink on each, per variant. outline and ghost rise to the accent surface.
@@ -26,6 +26,7 @@ export function ink(s, ui) {
 export const border = (s) =>
   s.invalid ? token("color.destructive") : s.variant === "outline" ? dim(s, token("color.input")) : token("color.transparent");
 
+export const textInk = (s, ui) => textOn(s, ink(s, ui), face(s, ui));
 export const glyphs = (s, ui) => glyphsIn(s, ui, ink(s, ui));
 
 /** The link variant's underline, shown under the pointer. */

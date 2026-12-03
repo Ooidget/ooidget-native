@@ -1,0 +1,121 @@
+{
+ "about": "Tabs, as shadcn's: a row of tabs, each as wide as its label and 16 each side. variant default: a muted trough with the chosen tab raised; line: a rule with the chosen tab underlined in the primary. A click chooses a tab, Left and Right move the choice (automatic activation), Home and End go to the ends; one Tab stop. The content of each tab is the author's: children shown with `when` against value. Sends cmd with { value }.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "string"
+      },
+      "label": {
+       "type": "string"
+      },
+      "disabled": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "value",
+      "label"
+     ]
+    }
+   },
+   "value": {
+    "type": "string",
+    "description": "The chosen tab's value."
+   },
+   "variant": {
+    "type": "string",
+    "enum": [
+     "default",
+     "line"
+    ],
+    "default": "default"
+   },
+   "current": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "tip": {
+    "type": "string",
+    "description": "The tab list's accessible name."
+   },
+   "disabled": {
+    "type": "boolean"
+   },
+   "force": {
+    "type": "string",
+    "enum": [
+     "",
+     "hover",
+     "pressed",
+     "focus"
+    ],
+    "description": "Pins a state for a gallery: hover and pressed fall on the second item, focus rings the current one."
+   },
+   "cmd": {
+    "type": "string"
+   },
+   "args": {
+    "description": "The command's arguments; { value } is added."
+   }
+  },
+  "events": {
+   "(cmd)": {
+    "description": "A choice: args and { value }."
+   }
+  }
+ },
+ "widget": {
+  "size": [
+   260,
+   36
+  ],
+  "state": {
+   "items": [],
+   "value": "",
+   "variant": "default",
+   "current": 0,
+   "tip": "",
+   "disabled": false,
+   "force": "",
+   "cmd": "",
+   "args": null
+  },
+  "role": "tablist",
+  "label": "s.tip || 'Tabs'",
+  "ariaItems": "s.items",
+  "ariaActive": "s.items.findIndex(i => i.value === s.value)",
+  "focusable": true,
+  "cursor": "s.disabled ? 'default' : 'pointer'",
+  "layers": [
+   {
+    "name": "tabs",
+    "svgExpr": {
+     "fn": "tabs"
+    }
+   },
+   {
+    "name": "ring",
+    "shape": "rect",
+    "radius": "{radius.lg}",
+    "boxExpr": {
+     "fn": "ringBox"
+    },
+    "when": "!s.disabled && (ui.focusVisible || s.force === 'focus')",
+    "effects": [
+     {
+      "type": "stroke",
+      "width": "{stroke.ring}",
+      "color": "{color.ring}",
+      "position": "inside"
+     }
+    ]
+   }
+  ]
+ }
+}

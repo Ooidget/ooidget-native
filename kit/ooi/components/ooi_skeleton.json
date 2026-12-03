@@ -13,7 +13,7 @@
   "role": "presentation",
   "label": "''",
   "layers": [
-   {"name": "block", "shape": "rect", "frame": {"l": 0, "t": 0, "r": 0, "b": 0}, "radiusExpr": {"fn": "radius"}, "opacityExpr": "1 - 0.5 * Math.sin(Math.PI * (s.pulse % 1))", "effects": [{"type": "fill", "color": "{color.muted}"}]}
+   {"name": "block", "shape": "rect", "frame": {"l": 0, "t": 0, "r": 0, "b": 0}, "radiusExpr": {"fn": "radius"}, "opacityExpr": "1 - 0.5 * Math.sin(Math.PI * (s.pulse % 1))", "effects": [{"type": "fill", "color": "{color.border}"}]}
   ]
  }
 }

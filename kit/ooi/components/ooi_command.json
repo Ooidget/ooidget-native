@@ -1,0 +1,177 @@
+{
+ "about": "A command palette, as shadcn's Command: a search field over a list of commands (icon, label, shortcut, grouped by headers). Typing filters by the label's words anywhere in it, Up and Down move the highlight, Enter runs it (cmd with { value }), Escape closes (open false). It takes the focus and the editing as it shows; the app places it as an overlay child, centred, with a frame of 44 for the field, 1 for the rule, 32 a row and 8, or 56 when nothing matches. Names itself from tip.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "items": {
+    "type": "array",
+    "description": "Each { label, value, icon, shortcut, disabled } or { header: 'Group' } or { separator: true }."
+   },
+   "query": {
+    "type": "string",
+    "description": "The typed words."
+   },
+   "placeholder": {
+    "type": "string"
+   },
+   "empty": {
+    "type": "string",
+    "description": "What it says when nothing matches."
+   },
+   "current": {
+    "type": "integer"
+   },
+   "tip": {
+    "type": "string"
+   },
+   "force": {
+    "type": "string",
+    "enum": [
+     "",
+     "hover",
+     "focus"
+    ]
+   },
+   "cmd": {
+    "type": "string"
+   },
+   "args": {
+    "description": "The command's arguments; { value } is added."
+   },
+   "open": {
+    "type": "boolean"
+   }
+  },
+  "events": {
+   "(cmd)": {
+    "description": "A run: args and { value }."
+   }
+  }
+ },
+ "widget": {
+  "size": [
+   480,
+   320
+  ],
+  "state": {
+   "items": [],
+   "query": "",
+   "placeholder": "Type a command or search...",
+   "empty": "No results found.",
+   "current": 0,
+   "tip": "",
+   "force": "",
+   "cmd": "",
+   "args": null,
+   "open": true
+  },
+  "role": "dialog",
+  "aria": {
+   "modal": "'true'"
+  },
+  "label": "s.tip || 'Command'",
+  "focusable": true,
+  "layers": [
+   {
+    "name": "surface",
+    "shape": "rect",
+    "radius": "{radius.lg}",
+    "boxExpr": {
+     "fn": "surface"
+    },
+    "effects": [
+     {
+      "type": "dropShadow",
+      "y": 8,
+      "blur": 24,
+      "color": "{color.shadow}",
+      "opacity": 1
+     },
+     {
+      "type": "fill",
+      "color": "{color.popover}"
+     },
+     {
+      "type": "stroke",
+      "width": "{stroke.hair}",
+      "color": "{color.border}",
+      "position": "inside"
+     }
+    ]
+   },
+   {
+    "name": "search",
+    "svgExpr": {
+     "fn": "search"
+    }
+   },
+   {
+    "name": "hint",
+    "text": "s.placeholder",
+    "when": "!s.query",
+    "boxExpr": {
+     "fn": "fieldBox"
+    },
+    "size": "{type.body}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "query",
+    "runs": [
+     {
+      "text": "s.query",
+      "font": "{font.sans}"
+     }
+    ],
+    "boxExpr": {
+     "fn": "fieldBox"
+    },
+    "size": "{type.body}",
+    "color": "{color.popoverForeground}",
+    "align": "left",
+    "clip": true,
+    "alignBy": "advance",
+    "input": {
+     "text": true,
+     "live": true,
+     "selectAll": false,
+     "value": "s.query",
+     "commit": "v !== s.query ? ({ query: v, current: 0 }) : ({})",
+     "passKeys": [
+      "Escape",
+      "ArrowUp",
+      "ArrowDown",
+      "Enter"
+     ],
+     "caret": "{color.popoverForeground}",
+     "selection": "{color.ring}",
+     "selectionAlpha": 0.3
+    }
+   },
+   {
+    "name": "rule",
+    "shape": "rect",
+    "radius": 0,
+    "boxExpr": {
+     "fn": "rule"
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.border}"
+     }
+    ]
+   },
+   {
+    "name": "rows",
+    "svgExpr": {
+     "fn": "rows"
+    }
+   }
+  ],
+  "ariaItems": "s.items",
+  "ariaActive": "s.current"
+ }
+}

@@ -1,0 +1,119 @@
+{
+ "about": "An accordion, as shadcn's: stacked items, each a header (title, chevron that turns) over a text that shows while it is open, a rule between. type single: opening one closes the others; multiple: each is its own. A click on a header, or Enter and Space on the current one, opens or closes it; Up and Down move between headers; one Tab stop. The body is text wrapped to the width (the author's own content goes under it as siblings). Its height is 44 per header and 20 a body line + 16: the frame must hold it. Sends cmd with { value, open }.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "items": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "properties": {
+      "value": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "content": {
+       "type": "string"
+      },
+      "open": {
+       "type": "boolean"
+      },
+      "disabled": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "value",
+      "title"
+     ]
+    }
+   },
+   "type": {
+    "type": "string",
+    "enum": [
+     "single",
+     "multiple"
+    ],
+    "default": "single"
+   },
+   "current": {
+    "type": "integer",
+    "minimum": 0
+   },
+   "tip": {
+    "type": "string"
+   },
+   "disabled": {
+    "type": "boolean"
+   },
+   "force": {
+    "type": "string",
+    "enum": [
+     "",
+     "hover",
+     "focus"
+    ]
+   },
+   "cmd": {
+    "type": "string"
+   },
+   "args": {
+    "description": "The command's arguments; { value, open } are added."
+   }
+  },
+  "events": {
+   "(cmd)": {
+    "description": "A header's toggle: args and { value, open }."
+   }
+  }
+ },
+ "widget": {
+  "size": [
+   360,
+   140
+  ],
+  "state": {
+   "items": [],
+   "type": "single",
+   "current": 0,
+   "tip": "",
+   "disabled": false,
+   "force": "",
+   "cmd": "",
+   "args": null
+  },
+  "role": "group",
+  "label": "s.tip || 'Accordion'",
+  "ariaItems": "s.items",
+  "ariaActive": "s.current",
+  "focusable": true,
+  "cursor": "s.disabled ? 'default' : 'pointer'",
+  "layers": [
+   {
+    "name": "items",
+    "svgExpr": {
+     "fn": "draw"
+    }
+   },
+   {
+    "name": "ring",
+    "shape": "rect",
+    "radius": "{radius.sm}",
+    "boxExpr": {
+     "fn": "ringBox"
+    },
+    "when": "!s.disabled && (ui.focusVisible || s.force === 'focus')",
+    "effects": [
+     {
+      "type": "stroke",
+      "width": "{stroke.ring}",
+      "color": "{color.ring}",
+      "position": "inside"
+     }
+    ]
+   }
+  ]
+ }
+}
