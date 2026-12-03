@@ -123,6 +123,25 @@ OO_APP_API int oo_app_file_dialog(OoApp* app, const char* request_json, void (*d
  * deterministically, headless. fn's string need only live until it returns. NULL fn removes the responder. */
 OO_APP_API void oo_app_set_file_dialog_responder(OoApp* app, const char* (*fn)(void* ctx, const char* request_json), void* ctx);
 
+/* A file or folder shown in the desktop's file manager - answered later, once, from the run loop on the UI thread (never from
+ * inside this call): done(ctx, answer_json). Returns 1 if it will be (0, the reason in oo_app_last_error: a request that is not
+ * valid, or no window for the work to run on). Both are JSON:
+ *   request: { "path": the absolute UTF-8 path, "select"?: true (the default: the item chosen in its folder) | false (its folder
+ *              opened - the folder itself, for a folder) }
+ *   answer:  { "status": "shown" } (the file manager was asked: whether it then shows it is its own),
+ *            { "status": "missing", "reason" } (nothing is at the path) or
+ *            { "status": "unavailable", "reason" } - callers degrade: say where the file is.
+ * Where it comes from: the responder below when the app has one; else, while the app has a shown window, the file manager -
+ * Linux: org.freedesktop.FileManager1 ShowItems / ShowFolders on the session bus, else the desktop portal's
+ * OpenURI.OpenDirectory, else (neither on the bus) xdg-open given the folder, started without a shell; elsewhere not wired yet;
+ * else "unavailable" - a headless app never opens a file manager. A path that is not there is "missing" in every case. */
+OO_APP_API int oo_app_reveal(OoApp* app, const char* request_json, void (*done)(void* ctx, const char* answer_json), void* ctx);
+/* Instead of any file manager: fn(ctx, request_json) answers a reveal asked for, on the UI thread, with the answer's JSON (as
+ * above; NULL, "" or anything without a known status: unavailable) - how an application's tests answer reveals
+ * deterministically, headless. Only paths that exist reach it; its request is { "path", "select" }. fn's string need only live
+ * until it returns. NULL fn removes the responder. */
+OO_APP_API void oo_app_set_reveal_responder(OoApp* app, const char* (*fn)(void* ctx, const char* request_json), void* ctx);
+
 /* A window of root, from a bundle's JSON; shown. Its size in design units (DIPs). */
 OO_APP_API OoWindow* oo_window_new(OoApp* app, const char* title, int width, int height, const char* bundle_json, const char* root);
 /* A window that is never shown (a message-only window): its state, commands, text measures and lifetime without a

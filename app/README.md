@@ -44,6 +44,18 @@ is xdg-desktop-portal's FileChooser over the libdbus the app already links (macO
 shown window, or no portal, is answered `unavailable` so it can degrade (Windows: not wired yet). A test sets a responder
 with `oo_app_set_file_dialog_responder` and answers each request itself: nothing is ever shown headless.
 
+**Reveal in the file manager** (`oo_app_reveal`, `oo_app_set_reveal_responder`; [`src/Reveal.h`](src/Reveal.h), tests in
+`tests/RevealTest.cpp` and `tests/HostAsyncTest.cpp`). `{ "path": "/abs/file", "select"?: true }` in, `{ "status": "shown" |
+"missing" | "unavailable", "reason"? }` out, later, once, on the UI thread, never from inside the call (the file dialog's
+shape). `missing` is answered first, by the host, for a path that is not there. On Linux, with a window shown, the host asks
+`org.freedesktop.FileManager1.ShowItems` (`ShowFolders` for `select: false`) on the session bus, else the desktop portal's
+`org.freedesktop.portal.OpenURI.OpenDirectory` (the item in its folder: `select` is not honoured there), and only where
+neither is on the bus runs `xdg-open <folder>` - an argv array, no shell, the path absolute and checked to exist. `shown`
+means the file manager was asked and did not refuse, not that it drew the window. A headless app with no responder is
+answered `unavailable` and nothing is opened; a test sets a responder (it hears `{ "path", "select" }` for paths that
+exist). The chain is tested against a private D-Bus daemon with no service files, whose FileManager1 and portal the test
+plays, so nothing real is started. macOS and Windows: `unavailable` for now.
+
 **Keyboard focus and a multi-line input's keys** (`oo_window_focus`, `oo_window_focused`, `oo_window_on_focus`,
 `oo_window_on_edit_key`, `oo_window_edit_state`; [`src/Focus.h`](src/Focus.h), tests in `tests/FocusTest.cpp`). An app moves
 the focus to an instance by the `id` (else `key`) its entry has in the document, or by path, or into the document filling a

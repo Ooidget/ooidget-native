@@ -1,9 +1,11 @@
 // oo_app_timer_* and oo_app_file_dialog through the C API on a headless window, pumped as a headless test's run loop is:
 // a timer ticks on this thread, a stopped one does not; a dialog is answered by the app's responder, later and once, and a
-// headless app with none is told "unavailable". Nothing is shown.
+// headless app with none is told "unavailable"; the same for a reveal in the file manager. Nothing is shown.
 #include "Fixtures.h"
 #include "ooidget_app.h"
 #include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <cstdio>
 #include <string>
 #include <thread>
@@ -96,6 +98,40 @@ void dialogs(OoApp* app)
     // (asked for, the app freed before the loop ran it: told "unavailable", never a panel)
     check(oo_app_file_dialog(app, "{\"kind\":\"folder\"}", told, &pending) == 1, "a dialog asked for before the end");
 }
+
+// oo_app_reveal: refused when bad, answered later and once, "missing" for what is not there, "unavailable" headless with no
+// responder, the responder's answer otherwise (and shown the path as the host cleaned it)
+void reveals(OoApp* app)
+{
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "ooidget-host-async-reveal.txt";
+    std::ofstream(file) << "x";
+    const std::string request = "{\"path\":\"" + file.string() + "\"}";
+    Answer none, missing, shown;
+    check(oo_app_reveal(app, "{\"path\":\"relative.txt\"}", told, &none) == 0, "a relative path refused");
+    check(oo_app_reveal(app, "{}", told, &none) == 0, "no path refused");
+    check(oo_app_reveal(app, request.c_str(), nullptr, &none) == 0, "no function to tell refused");
+    check(oo_app_reveal(app, request.c_str(), told, &none) == 1, "a request taken");
+    check(none.got.empty(), "never answered from inside the call");
+    check(pumpUntil([&] { return !none.got.empty(); }), "answered later");
+    check(none.got.size() == 1 && none.got[0].find("\"unavailable\"") != std::string::npos, "headless, no responder: unavailable");
+    check(oo_app_reveal(app, "{\"path\":\"/nonexistent/ooidget/none.txt\"}", told, &missing) == 1, "a missing path taken");
+    check(pumpUntil([&] { return !missing.got.empty(); }) && missing.got[0].find("\"missing\"") != std::string::npos, "a path that is not there: missing");
+
+    std::string heard;
+    oo_app_set_reveal_responder(
+        app,
+        [](void* ctx, const char* asked) -> const char* {
+            *static_cast<std::string*>(ctx) = asked;
+            return "{\"status\":\"shown\"}";
+        },
+        &heard);
+    check(oo_app_reveal(app, request.c_str(), told, &shown) == 1, "a reveal asked for");
+    check(pumpUntil([&] { return !shown.got.empty(); }), "the responder answered");
+    check(shown.got.size() == 1 && shown.got[0].find("\"shown\"") != std::string::npos, "its answer told");
+    check(heard.find(file.string()) != std::string::npos && heard.find("\"select\":true") != std::string::npos, "the responder was shown the path and select");
+    oo_app_set_reveal_responder(app, nullptr, nullptr);
+    std::filesystem::remove(file);
+}
 }
 
 int main()
@@ -105,11 +141,15 @@ int main()
     if (!app) return 1;
     const std::string bundle = fixtures::bundle(), sample = fixtures::state("list");
     check(oo_app_timer_start(app, 10, 0, [](void*) {}, nullptr) != 0, "a timer needs no window to be started (its ticks wait for one)");
+    Answer noWindow;
+    check(oo_app_reveal(app, "{\"path\":\"/tmp\"}", told, &noWindow) == 0, "a reveal with no window is refused");
+    check(std::string(oo_app_last_error()).find("no window") != std::string::npos, "and says why");
     OoWindow* window = oo_window_new_headless(app, 400, 300, bundle.c_str(), "list");
     check(window != nullptr, "a headless window");
     if (window) {
         timers(app);
         dialogs(app);
+        reveals(app);
         oo_window_close(window);
     }
     oo_app_free(app);

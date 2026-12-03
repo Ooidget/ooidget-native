@@ -444,6 +444,36 @@ OO_APP_API int oo_app_file_dialog(OoApp* app, const char* requestJson, void (*do
     });
 }
 
+OO_APP_API void oo_app_set_reveal_responder(OoApp* app, const char* (*fn)(void*, const char*), void* ctx)
+{
+    guarded(0, [&] {
+        if (!app) return 0;
+        Reveals::Responder responder;
+        if (fn) {
+            responder = [fn, ctx](const std::string& request) {
+                const char* answer = fn(ctx, request.c_str());
+                return std::string(answer ? answer : "");
+            };
+        }
+        app->reveals.setResponder(std::move(responder));
+        return 0;
+    });
+}
+OO_APP_API int oo_app_reveal(OoApp* app, const char* requestJson, void (*done)(void*, const char*), void* ctx)
+{
+    return guarded(0, [&] {
+        if (!app || !done) throw std::invalid_argument("a reveal needs an app and a function to tell");
+        const json request = parsed(requestJson);
+        parseRevealRequest(request);   // (a bad request is refused here, not answered later)
+        const bool posted = app->post([app, request, done, ctx] {
+            const json answer = app->closing() ? json{ { "status", "unavailable" }, { "reason", "the app is closing" } } : app->reveals.run(request, app->anyShown());
+            done(ctx, answer.dump(-1, ' ', false, json::error_handler_t::replace).c_str());
+        });
+        if (!posted) throw std::runtime_error("no window to run the reveal on");
+        return 1;
+    });
+}
+
 OO_APP_API OoWindow* oo_window_new(OoApp* app, const char* title, int w, int h, const char* bundleJson, const char* root)
 {
     return guarded((OoWindow*)nullptr, [&] { return openWindow(app, title, w, h, bundleJson, root, false); });

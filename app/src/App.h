@@ -6,6 +6,7 @@
 #include "DesktopFrame.h"
 #include "Document.h"
 #include "FileDialogs.h"
+#include "Reveal.h"
 #include "Focus.h"
 #include "Modules.h"
 #include "OoidgetHost.h"
@@ -257,6 +258,8 @@ struct OoApp {
     ooidget_app::Timers timers{ [this](std::function<void()> tick) { return post(std::move(tick)); } };
     // oo_app_file_dialog's (the UI thread's): answered by the responder, the system's panel or "unavailable"
     ooidget_app::FileDialogs dialogs;
+    // oo_app_reveal's (the UI thread's): answered by the responder, the desktop's file manager or "unavailable"
+    ooidget_app::Reveals reveals;
     bool anyShown();   // (a window with a canvas on screen: a dialog has one to belong to)
     // the app is being freed: no timer ticks, and a dialog asked for is answered "unavailable" instead of shown
     void shutdown();

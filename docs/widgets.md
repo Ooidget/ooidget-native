@@ -145,6 +145,11 @@ What an application's own interface needs, in both runtimes:
   `id`, it is -, read by `focusedNode()`; the app host's `oo_window_focus` / `oo_window_focused` / `oo_window_on_focus`): any
   shown node may take it, an edit under way elsewhere is committed, a scroller above it scrolls, and `focusVisible` stays as it
   was unless asked for. The host sends no focus event to the part: the app is told, by `on_focus`.
+- **A file shown in the file manager (the app host's `oo_app_reveal`):** a part that offers "Reveal in File Manager" only sends
+  a command (`{ "$cmd": "revealJob" }`, with the item's path in state); the app asks the host, `{ "path", "select"? }`, and is
+  told later, once, `shown`, `missing` or `unavailable` - which it shows as words (the path, to copy) in a part of its own. The
+  host answers without any file manager while it has no shown window, or while the app has a test responder
+  (`oo_app_set_reveal_responder`). On Linux it asks `org.freedesktop.FileManager1`, else the desktop portal, else `xdg-open`.
 - **Keys of a multi-line input, the host's:** `Core::editKeyHook` is offered every key (a modifier alone excepted) of a free-text
   `multiline` input being edited - Tab and Enter too, before Tab ends the edit - with the edit's text, caret and anchor (UTF-8
   byte offsets; the app host converts to UTF-16 units). Its reply `{ text?, caret?, anchor? }` is one change and one undo step
