@@ -1,0 +1,23 @@
+{
+ "about": "An avatar, as shadcn's: a circle holding an image (src), or initials (fallback) on the muted surface when there is none. size: sm 24, default 32, lg 40. Not interactive; its name is name.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "src": {"type": "string", "description": "An image: its name in the bundle's assets, or a path under the image root."},
+   "fallback": {"type": "string", "description": "Initials, one or two letters."},
+   "name": {"type": "string", "description": "The accessible name."},
+   "size": {"type": "string", "enum": ["sm", "default", "lg"], "default": "default"}
+  }
+ },
+ "widget": {
+  "size": [32, 32],
+  "state": {"src": "", "fallback": "", "name": "", "size": "default"},
+  "role": "img",
+  "label": "s.name || s.fallback",
+  "layers": [
+   {"name": "face", "shape": "rect", "radius": "{radius.full}", "boxExpr": {"fn": "box"}, "effects": [{"type": "fill", "color": "{color.muted}"}]},
+   {"name": "initials", "text": "s.fallback", "when": "!s.src", "frame": {"l": 0, "t": 0, "r": 0, "b": 0}, "sizeExpr": {"fn": "textSize"}, "weight": "{type.medium}", "font": "{font.sans}", "color": "{color.mutedForeground}", "align": "center"},
+   {"name": "photo", "image": "$src", "when": "!!s.src", "fit": "cover", "radius": "{radius.full}", "boxExpr": {"fn": "box"}}
+  ]
+ }
+}

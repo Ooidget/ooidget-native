@@ -1,0 +1,37 @@
+{
+ "about": "A two-state button, as shadcn's Toggle: pressed or not, held on the accent surface when pressed. variant (default, outline), size (xs, sm, default, lg, icon, icon-xs, icon-sm, icon-lg), an icon, a label. A click, Enter or Space flips pressed and sends cmd with { ...args, pressed }.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "variant": {"type": "string", "enum": ["default", "outline"], "default": "default"},
+   "size": {"type": "string", "enum": ["xs", "sm", "default", "lg", "icon", "icon-xs", "icon-sm", "icon-lg"], "default": "default"},
+   "label": {"type": "string"},
+   "icon": {"type": "string", "description": "An icon's name (ooi_icons.js), before the label."},
+   "iconEnd": {"type": "string"},
+   "pressed": {"type": "boolean", "description": "Held on. Kept by the toggle; an app that owns it sets it from its command."},
+   "disabled": {"type": "boolean"},
+   "invalid": {"type": "boolean"},
+   "force": {"type": "string", "enum": ["", "hover", "pressed", "focus"], "description": "Pins a state, for a gallery or a preview."},
+   "tip": {"type": "string", "description": "The accessible name and tooltip; an icon-only toggle needs it."},
+   "cmd": {"type": "string"},
+   "args": {"description": "The command's arguments; { pressed } is added."}
+  },
+  "events": {"(cmd)": {"description": "Each flip: args and { pressed }."}}
+ },
+ "widget": {
+  "size": [96, 36],
+  "state": {"variant": "default", "size": "default", "label": "", "icon": "", "iconEnd": "", "pressed": false, "loading": false, "disabled": false, "invalid": false, "force": "", "tip": "", "cmd": "", "args": null},
+  "role": "button",
+  "aria": {"pressed": "s.pressed ? 'true' : 'false'"},
+  "label": "s.tip || s.label",
+  "tooltip": "s.tip",
+  "focusable": true,
+  "cursor": "s.disabled ? 'default' : 'pointer'",
+  "layers": [
+   {"name": "face", "shape": "rect", "radius": "{radius.md}", "boxExpr": {"fn": "ooi_core#faceBox"}, "effects": [{"type": "fill", "colorExpr": {"fn": "face"}}, {"type": "stroke", "width": "{stroke.hair}", "colorExpr": {"fn": "border"}, "position": "inside"}]},
+   {"name": "glyphs", "svgExpr": {"fn": "glyphs"}},
+   {"name": "label", "text": "s.label", "when": "!!s.label && !s.size.startsWith('icon')", "boxExpr": {"fn": "ooi_content#labelBox"}, "sizeExpr": {"fn": "ooi_content#textSize"}, "weight": "{type.medium}", "font": "{font.sans}", "colorExpr": {"fn": "ink"}, "align": "left"},
+   {"name": "ring", "shape": "rect", "radius": "{radius.lg}", "boxExpr": {"fn": "ooi_core#ringBox"}, "when": "!s.disabled && (ui.focusVisible || s.force === 'focus')", "effects": [{"type": "stroke", "width": "{stroke.ring}", "color": "{color.ring}", "position": "inside"}]}
+  ]
+ }
+}

@@ -1,0 +1,48 @@
+# ooi
+
+A neutral component kit after shadcn/ui: light and dark, `variant` and `size` props, every state drawn. PLAN.md has the conventions, the component list and the gaps in the host.
+
+```
+ooi.tokens.json    the look: DTCG, Tokens Studio $themes (Mode/light, Mode/dark)
+components/        ooi_<name>.json (+ .js); shared code: ooi_core, ooi_content, ooi_marks, ooi_groups, ooi_icons
+gallery.spec.mjs   every component's states as data; gallery.mjs expands it into a page per component and a shell (ooi_gallery)
+gallery/           hand-written compositions (ooi_card_demo: a component that extends ooi_card)
+build.mjs          the pack step
+tests/             ooi.test.mjs (checks), snapshot.py (headless pictures)
+```
+
+## Pack
+
+```
+node kit/ooi/build.mjs <out folder>
+```
+
+copies the components, the generated gallery and the tokens (as `tokens.json`) into `<out>/src` and packs `<out>/ooi.bundle.json` with ooidget-swift's `tools/pack.mjs` (`OOIDGET_PACK` to name another). The packer fails when a name or a `{ fn }` does not resolve. Put `<out>` in the scratchpad or `/tmp` and delete it when done: nothing is written into the kit.
+
+## Check
+
+```
+node --test kit/ooi/tests/ooi.test.mjs          # no host, no window
+lizard -C 15 -L 150 kit/ooi/components/*.js kit/ooi/*.mjs kit/ooi/tests/*.mjs
+```
+
+The tests: O1 tokens (same names in both themes, hex only, the roles), O2 no literal colours and every token resolves in both themes, O3 contrast (every ink on its ground in both themes, from the components' own colour functions), O4 targets of 28 and up, O5 roles and names, O6 interface schemas, O7 the gallery shows every enum value and state flag, O8 the pack.
+
+## Pictures
+
+```
+env -u DISPLAY -u WAYLAND_DISPLAY nice -n10 python3 -I kit/ooi/tests/snapshot.py <out>/ooi.bundle.json <out>/png all [--theme dark] [--scale 2]
+python3 -I kit/ooi/tests/snapshot.py <bundle> <png folder> ooi_gallery --state '{"page":"switch"}' --input '["Tab","Enter"]'
+```
+
+Draws through the host library's `oo_snapshot_png_input` (`libooidget_app.so` from the editor build, or `OOIDGET_HOST_LIB`); headless, no window. `all` draws every `ooi_gallery_<id>` page in light and dark.
+
+## Use
+
+Put `ooi_<name>` children in a widget with a `frame`, `props` and `bind`, and the tokens in your bundle's `tokens.json`:
+
+```json
+{ "use": "ooi_button", "frame": { "r": 24, "b": 24, "w": 112, "h": 36 }, "props": { "label": "Create", "cmd": "project.create" } }
+```
+
+Theme by changing the token sets; compose by `extends` (see `gallery/ooi_card_demo.json`).

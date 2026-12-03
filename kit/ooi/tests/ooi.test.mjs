@@ -1,0 +1,223 @@
+// ooi's checks, with no host and no window: tokens in both themes, contrast of every ink on its ground (computed by running the
+// components' own colour functions), target sizes, no literal colours, roles and names, interface schemas, the gallery against
+// the states each component declares, and the pack step.
+//   node --test kit/ooi/tests/ooi.test.mjs
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { galleryOf } from '../gallery.mjs'
+import { pages } from '../gallery.spec.mjs'
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+const read = file => JSON.parse(readFileSync(path.join(root, file), 'utf8'))
+const dirOf = d => Object.fromEntries(readdirSync(path.join(root, d)).filter(f => f.endsWith('.json')).map(f => [f.slice(0, -5), read(`${d}/${f}`)]))
+const components = dirOf('components')
+const composed = dirOf('gallery')   // (hand-written compositions)
+const known = { ...components, ...composed }
+const tokenFile = read('ooi.tokens.json')
+const THEMES = ['light', 'dark']
+
+// --- tokens ----------------------------------------------------------------------------------------------------------------
+const flatten = (node, prefix = '', out = {}) => {
+  for (const [k, v] of Object.entries(node)) {
+    if (k.startsWith('$')) continue
+    if (v && typeof v === 'object' && '$value' in v) out[prefix + k] = v.$value
+    else flatten(v, `${prefix}${k}.`, out)
+  }
+  return out
+}
+const themeSets = name => tokenFile.$themes.find(t => t.name === name).selectedTokenSets
+const resolved = Object.fromEntries(THEMES.map(t => [t, Object.assign({}, ...Object.entries(themeSets(t)).filter(([, on]) => on === 'enabled').map(([set]) => flatten(tokenFile[set])))]))
+
+const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))
+const alpha = c => (c.length >= 9 ? parseInt(c.slice(7, 9), 16) / 255 : 1)
+const over = (top, under) => '#' + rgb(top).map((v, i) => Math.round(v * alpha(top) + rgb(under)[i] * (1 - alpha(top))).toString(16).padStart(2, '0')).join('')
+const lum = c => { const [r, g, b] = rgb(c).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+
+test('O1 tokens: both themes define the same names, and every colour is #rrggbb (or #rrggbbaa for the documented alphas)', () => {
+  assert.deepEqual(Object.keys(resolved.light).sort(), Object.keys(resolved.dark).sort())
+  const alphas = new Set(['color.scrim', 'color.shadow', 'color.transparent'])
+  for (const t of THEMES) for (const [name, v] of Object.entries(resolved[t]).filter(([n]) => n.startsWith('color.'))) {
+    assert.match(v, alphas.has(name) ? /^#[0-9a-f]{8}$/ : /^#[0-9a-f]{6}$/, `${t} ${name}`)
+  }
+  for (const role of ['background', 'foreground', 'card', 'popover', 'primary', 'secondary', 'muted', 'accent', 'destructive', 'border', 'input', 'ring'])
+    assert.ok(`color.${role}` in resolved.light, `role ${role}`)
+  for (const r of ['sm', 'md', 'lg']) assert.ok(`radius.${r}` in resolved.light)
+})
+
+const refs = value => [...JSON.stringify(value).matchAll(/"\{([^{}"]+)\}"/g)].map(m => m[1])
+const sources = Object.fromEntries(readdirSync(path.join(root, 'components')).filter(f => f.endsWith('.js')).map(f => [f, readFileSync(path.join(root, 'components', f), 'utf8')]))
+const generated = galleryOf(pages)
+
+test('O2 no literal colours in a component or its code; every {token} exists in both themes; every token("name") in code too', () => {
+  for (const [name, c] of Object.entries({ ...components, ...composed, ...generated })) {
+    assert.doesNotMatch(JSON.stringify(c), /(?<!\w)#[0-9a-fA-F]{3,8}\b|rgba?\(/, `${name} holds a colour`)
+    for (const r of refs(c)) for (const t of THEMES) assert.ok(r in resolved[t], `${name}: {${r}} in ${t}`)
+  }
+  for (const [file, code] of Object.entries(sources)) {
+    assert.doesNotMatch(code, /(?<!\w)#[0-9a-fA-F]{3,8}\b|rgba?\(/, `${file} holds a colour`)
+    for (const m of code.matchAll(/token\(\s*["'`]([\w.]+)["'`]/g)) assert.ok(m[1] in resolved.light, `${file}: token("${m[1]}")`)
+    for (const m of code.matchAll(/["'`](color\.\w+)["'`]/g)) assert.ok(m[1] in resolved.light, `${file}: "${m[1]}"`)
+  }
+})
+
+// --- running the components' colour functions --------------------------------------------------------------------------------
+const load = async file => import(pathToFileURL(path.join(root, 'components', file)).href)
+const stateOf = (name, props = {}) => ({ ...components[name].widget.state, ...props })
+const ui = (over = {}) => ({ hover: false, down: false, focus: false, focusVisible: false, w: 112, h: 36, ...over })
+const POINTERS = { rest: {}, hover: { hover: true }, pressed: { hover: true, down: true } }
+const GROUNDS = ['background', 'card', 'popover']
+const pairs = []
+
+/** Records `ink` against `ground` (a colour, composited on each page surface when it has alpha) for a check at `min`. */
+const record = (label, ink, ground, min) => pairs.push({ label, ink, ground, min })
+const eachTheme = async fn => {
+  for (const t of THEMES) {
+    globalThis.token = n => resolved[t][n]
+    globalThis.measure = text => String(text).length * 7
+    await fn(t, resolved[t])
+  }
+}
+
+/** Button and toggle in every variant and pointer state, on each surface the control may sit on (the real colour functions). */
+function controlPairs(theme, tk, mods) {
+  const solid = c => over(c, tk['color.background'])
+  const cases = [[mods.button, 'ooi_button', ['default', 'secondary', 'outline', 'ghost', 'destructive', 'link']], [mods.toggle, 'ooi_toggle', ['default', 'outline']]]
+  for (const [mod, name, variants] of cases) for (const variant of variants) for (const [phase, pointer] of Object.entries(POINTERS)) for (const pressed of name === 'ooi_toggle' ? [false, true] : [false]) {
+    const s = stateOf(name, { variant, label: 'Label', pressed }), u = ui(pointer)
+    for (const ground of GROUNDS) record(`${theme} ${name} ${variant}${pressed ? ' on' : ''} ${phase} on ${ground}`, mod.ink(s, u), over(mod.face(s, u), solid(tk[`color.${ground}`])), 4.5)
+    if (variant === 'outline') record(`${theme} ${name} outline edge`, mod.border(s, u), tk['color.background'], 3)
+  }
+}
+
+/** The text roles on every page surface, the non-text colours, and the colour pairs the other components draw. */
+function rolePairs(theme, tk) {
+  const own = { cardForeground: 'card', popoverForeground: 'popover' }
+  for (const ground of GROUNDS) {
+    for (const ink of ['foreground', 'mutedForeground', 'destructive', 'cardForeground', 'popoverForeground']) if (!own[ink] || own[ink] === ground) record(`${theme} ${ink} on ${ground}`, tk[`color.${ink}`], tk[`color.${ground}`], 4.5)
+    for (const edge of ['input', 'ring', 'primary']) record(`${theme} ${edge} on ${ground} (non-text)`, tk[`color.${edge}`], tk[`color.${ground}`], 3)
+  }
+  for (const [fill, ink] of [['muted', 'mutedForeground'], ['accent', 'accentForeground'], ['accentPressed', 'accentForeground'], ['secondary', 'secondaryForeground'], ['primary', 'primaryForeground'], ['destructive', 'destructiveForeground']]) record(`${theme} ${ink} on ${fill}`, tk[`color.${ink}`], tk[`color.${fill}`], 4.5)
+  record(`${theme} switch thumb on unchecked track`, tk['color.background'], tk['color.input'], 3)
+  record(`${theme} switch thumb on checked track`, tk['color.primaryForeground'], tk['color.primary'], 3)
+}
+
+test('O3 contrast: every ink on its ground in both themes, rest, hover and pressed (text 4.5:1; component edges and marks 3:1)', async () => {
+  const mods = { button: await load('ooi_button.js'), toggle: await load('ooi_toggle.js') }, badge = await load('ooi_badge.js'), alert = await load('ooi_alert.js')
+  await eachTheme(async (theme, tk) => {
+    rolePairs(theme, tk)
+    controlPairs(theme, tk, mods)
+    for (const variant of ['default', 'secondary', 'destructive', 'outline']) record(`${theme} badge ${variant}`, badge.ink({ variant }), over(badge.face({ variant }), tk['color.background']), 4.5)
+    for (const variant of ['default', 'destructive']) for (const ink of ['titleInk', 'bodyInk']) record(`${theme} alert ${variant} ${ink}`, alert[ink]({ variant }), tk['color.card'], 4.5)
+  })
+  const ratio = p => contrast(solidify(p.ink), p.ground)
+  console.log(`# contrast: ${pairs.length} pairs, lowest ${Math.min(...pairs.map(ratio)).toFixed(2)}`)
+  assert.deepEqual(pairs.filter(p => ratio(p) < p.min).map(p => `${p.label}: ${ratio(p).toFixed(2)} < ${p.min}`), [])
+})
+const solidify = c => c.slice(0, 7)
+
+// --- targets ---------------------------------------------------------------------------------------------------------------
+test('O4 target sizes: the density scale is 28 and up, every focusable component is at least 28 each way, and so is every gallery cell of one', () => {
+  for (const t of THEMES) for (const step of ['xs', 'sm', 'md', 'lg']) assert.ok(resolved[t][`size.control.${step}`] >= 28, step)
+  assert.ok(resolved.light['size.touch'] >= 44)
+  for (const [name, c] of Object.entries(components)) {
+    if (!c.widget?.focusable) continue
+    const [w, h] = c.widget.size
+    assert.ok(w >= 28 && h >= 28, `${name}: ${w} x ${h}`)
+  }
+  for (const page of pages) {
+    if (!known[page.component].widget.focusable) continue
+    for (const sec of page.sections) {
+      const [w, h] = sec.cell ?? page.cell
+      assert.ok(w >= 28 && h >= 28, `${page.id} cell ${w} x ${h}`)
+    }
+  }
+})
+
+// --- roles, names, interface -------------------------------------------------------------------------------------------------
+const ROLES = new Set(['button', 'switch', 'checkbox', 'radio', 'radiogroup', 'slider', 'textbox', 'group', 'note', 'separator', 'status', 'progressbar', 'presentation', 'img', 'alert', 'tab', 'tablist', 'dialog', 'alertdialog', 'menu', 'menuitem', 'tooltip', 'application'])
+const NAMED = new Set(['button', 'switch', 'checkbox', 'radio', 'radiogroup', 'slider', 'textbox', 'group', 'status', 'progressbar', 'img', 'alert', 'note', 'tab', 'dialog', 'alertdialog', 'application', 'tablist', 'menu', 'menuitem', 'tooltip'])
+
+test('O5 every component has about, a known role, and a name expression unless it is decorative; focusable ones have a name', () => {
+  for (const [name, c] of Object.entries({ ...components, ...generated })) {
+    if (!c.widget) continue   // (shared code modules have no widget)
+    assert.ok(c.about, `${name}: about`)
+    if (name.startsWith('ooi_gallery')) continue
+    const w = c.widget
+    assert.ok(ROLES.has(w.role), `${name}: role ${w.role}`)
+    if (NAMED.has(w.role)) assert.ok(typeof w.label === 'string' && w.label.length, `${name}: label`)
+    if (w.focusable) assert.match(w.label, /s\./, `${name}: a focusable control is named by its state`)
+  }
+})
+
+const TYPES = new Set(['string', 'number', 'integer', 'boolean', 'array', 'object', 'null'])
+
+/** One prop's schema held to what a JSON Schema and this kit's conventions require. */
+function checkProp(name, p, schema, state) {
+  assert.ok(p in state, `${name}.${p} is not in state`)
+  for (const t of [schema.type].flat().filter(Boolean)) assert.ok(TYPES.has(t), `${name}.${p}: type ${t}`)
+  assert.ok(schema.type || schema.description, `${name}.${p}: a type or a description`)
+  if (schema.enum) {
+    assert.ok(Array.isArray(schema.enum) && new Set(schema.enum).size === schema.enum.length, `${name}.${p}: enum`)
+    assert.ok(schema.enum.includes(state[p]), `${name}.${p}: state default ${state[p]} not in enum`)
+    if ('default' in schema) assert.ok(schema.enum.includes(schema.default), `${name}.${p}: default`)
+  }
+  if ('minimum' in schema && 'maximum' in schema) assert.ok(schema.minimum <= schema.maximum, `${name}.${p}: range`)
+}
+
+test('O6 interface.props is valid JSON Schema, each prop is in state, enums hold their default, events are "(cmd)" or named', () => {
+  for (const [name, c] of Object.entries(components)) {
+    if (!c.widget) continue
+    const props = c.interface?.props
+    assert.ok(props, `${name}: interface.props`)
+    for (const [p, schema] of Object.entries(props)) checkProp(name, p, schema, c.widget.state)
+    for (const e of Object.keys(c.interface.events ?? {})) assert.match(e, /^(\(cmd\)|[\w.]+)$/, `${name}: event ${e}`)
+    if (props.cmd) assert.ok(c.interface.events?.['(cmd)'], `${name}: cmd needs the (cmd) event`)
+  }
+  const shell = generated.ooi_gallery.interface
+  assert.ok(shell.props.page.enum.length === pages.length)
+})
+
+// --- the gallery against what the components declare ---------------------------------------------------------------------------
+const FLAGS = ['disabled', 'invalid', 'loading', 'pressed', 'checked', 'required']
+
+/** The values each prop takes across one gallery page, holding every prop to the component's interface. */
+function shown(page) {
+  const c = known[page.component], seen = {}
+  assert.ok(c, `${page.id}: ${page.component}`)
+  for (const sec of page.sections) for (const row of sec.rows) for (const col of sec.cols)
+    for (const [k, v] of Object.entries({ ...page.base, ...row.props, ...col.props })) {
+      if (c.interface) assert.ok(k in c.interface.props, `${page.id}: ${k} is not a prop of ${page.component}`)
+      ;(seen[k] ??= new Set()).add(v)
+    }
+  return seen
+}
+
+test('O7 the gallery shows every enum value and every state flag of every component it lists, with props the component declares', () => {
+  for (const page of pages) {
+    const seen = shown(page), props = known[page.component].interface?.props ?? {}
+    for (const [prop, schema] of Object.entries(props)) {
+      for (const v of (schema.enum ?? []).filter(v => v !== '')) assert.ok(seen[prop]?.has(v), `${page.id}: ${prop}=${v} is not shown`)
+      if (FLAGS.includes(prop)) assert.ok(seen[prop]?.has(true), `${page.id}: ${prop} is never true`)
+    }
+    if ([props.checked?.type].flat().includes('null')) assert.ok(seen.checked.has(null), `${page.id}: indeterminate`)
+  }
+  for (const name of Object.keys(components).filter(n => components[n].widget && !n.endsWith('_cell')))
+    assert.ok(pages.some(p => p.component === name), `${name} has no gallery page`)
+})
+
+// --- the pack step ---------------------------------------------------------------------------------------------------------------
+test('O8 the pack step resolves every name and every { fn }', () => {
+  const out = mkdtempSync(path.join(tmpdir(), 'ooi-pack-'))
+  try {
+    const run = spawnSync('node', [path.join(root, 'build.mjs'), out], { encoding: 'utf8', timeout: 60000, stdio: ['ignore', 'pipe', 'pipe'] })
+    assert.equal(run.status, 0, run.stderr)
+    const bundle = JSON.parse(readFileSync(path.join(out, 'ooi.bundle.json'), 'utf8'))
+    assert.ok(bundle.components.ooi_gallery && bundle.components.ooi_button && bundle.tokens.$themes.length === 2)
+  } finally { rmSync(out, { recursive: true, force: true }) }
+})

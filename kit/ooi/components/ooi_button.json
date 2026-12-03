@@ -1,0 +1,38 @@
+{
+ "about": "A button, as shadcn's: variant (default, secondary, outline, ghost, destructive, link) and size (xs, sm, default, lg, icon, icon-xs, icon-sm, icon-lg) are props; an icon before the label, one after it, a loading arc in the icon's place. States: rest, hover, pressed, focus-visible ring, disabled, invalid, loading (looks at rest, takes no input). A click, Enter or Space sends cmd with args.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "variant": {"type": "string", "enum": ["default", "secondary", "outline", "ghost", "destructive", "link"], "default": "default"},
+   "size": {"type": "string", "enum": ["xs", "sm", "default", "lg", "icon", "icon-xs", "icon-sm", "icon-lg"], "default": "default", "description": "Sets the face's height (28, 32, 36, 40), text, icon and padding; the face is centred in the entry's frame, which should be at least that high."},
+   "label": {"type": "string"},
+   "icon": {"type": "string", "description": "An icon's name (ooi_icons.js), before the label."},
+   "iconEnd": {"type": "string", "description": "An icon after the label."},
+   "loading": {"type": "boolean", "description": "Shows the loading arc instead of the icon; a click does nothing."},
+   "disabled": {"type": "boolean"},
+   "invalid": {"type": "boolean", "description": "Draws the border in the destructive colour."},
+   "force": {"type": "string", "enum": ["", "hover", "pressed", "focus"], "description": "Pins a state, for a gallery or a preview."},
+   "phase": {"type": "number", "description": "The loading arc's turn, 0..1, which the app or host advances (no widget clock runs by itself)."},
+   "tip": {"type": "string", "description": "The accessible name and tooltip; an icon-only button needs it."},
+   "cmd": {"type": "string", "description": "The command a click sends."},
+   "args": {"description": "The command's arguments, as given."}
+  },
+  "events": {"(cmd)": {"description": "The command named by cmd, with args."}}
+ },
+ "widget": {
+  "size": [96, 36],
+  "state": {"variant": "default", "size": "default", "label": "", "icon": "", "iconEnd": "", "loading": false, "disabled": false, "invalid": false, "force": "", "phase": 0, "tip": "", "cmd": "", "args": null},
+  "role": "button",
+  "label": "s.tip || s.label",
+  "tooltip": "s.tip",
+  "focusable": true,
+  "cursor": "s.disabled ? 'default' : 'pointer'",
+  "layers": [
+   {"name": "face", "shape": "rect", "radius": "{radius.md}", "boxExpr": {"fn": "ooi_core#faceBox"}, "effects": [{"type": "fill", "colorExpr": {"fn": "face"}}, {"type": "stroke", "width": "{stroke.hair}", "colorExpr": {"fn": "border"}, "position": "inside"}]},
+   {"name": "glyphs", "svgExpr": {"fn": "glyphs"}},
+   {"name": "label", "text": "s.label", "when": "!!s.label && !s.size.startsWith('icon')", "boxExpr": {"fn": "ooi_content#labelBox"}, "sizeExpr": {"fn": "ooi_content#textSize"}, "weight": "{type.medium}", "font": "{font.sans}", "colorExpr": {"fn": "ink"}, "align": "left"},
+   {"name": "underline", "svgExpr": {"fn": "underline"}},
+   {"name": "ring", "shape": "rect", "radius": "{radius.lg}", "boxExpr": {"fn": "ooi_core#ringBox"}, "when": "!s.disabled && (ui.focusVisible || s.force === 'focus')", "effects": [{"type": "stroke", "width": "{stroke.ring}", "color": "{color.ring}", "position": "inside"}]}
+  ]
+ }
+}

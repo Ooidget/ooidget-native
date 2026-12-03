@@ -1,0 +1,15 @@
+{
+ "about": "One option of a radio group: its label after the mark. The group draws the mark and takes the input; the cell only carries the label, so it is not in the Tab order. Checked in its aria.",
+ "folder": "ooi",
+ "interface": {"props": {"label": {"type": "string"}, "checked": {"type": "boolean"}, "disabled": {"type": "boolean"}}},
+ "widget": {
+  "size": [160, 28],
+  "state": {"label": "", "size": "default", "align": "left", "checked": false, "disabled": false},
+  "role": "radio",
+  "aria": {"checked": "s.checked ? 'true' : 'false'"},
+  "label": "s.label",
+  "layers": [
+   {"name": "label", "text": "s.label", "boxExpr": {"fn": "ooi_cell#labelBox"}, "size": "{type.body}", "weight": "{type.regular}", "font": "{font.sans}", "colorExpr": {"fn": "ooi_cell#ink"}, "align": "left"}
+  ]
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "about": "The composition pattern: a component that extends ooi_card keeps its surface and header and adds its own content and footer as children; the card never needs to know them. Fields are ooi_label over ooi_input, the footer a row of ooi_button.",
+ "folder": "ooi gallery",
+ "widget": {
+  "extends": "ooi_card",
+  "size": [360, 264],
+  "state": {"title": "Create project", "description": "Name it and pick a visibility."},
+  "children": [
+   {"use": "ooi_label", "frame": {"l": 24, "t": 84, "r": 24, "h": 20}, "props": {"text": "Name"}},
+   {"use": "ooi_input", "frame": {"l": 24, "t": 108, "r": 24, "h": 36}, "props": {"label": "Name", "placeholder": "My project"}},
+   {"use": "ooi_switch", "frame": {"l": 24, "t": 156, "r": 24, "h": 28}, "props": {"label": "Private", "checked": true}},
+   {"use": "ooi_button", "frame": {"r": 24, "b": 24, "w": 112, "h": 36}, "props": {"label": "Create", "cmd": "project.create"}},
+   {"use": "ooi_button", "frame": {"r": 148, "b": 24, "w": 88, "h": 36}, "props": {"label": "Cancel", "variant": "outline", "cmd": "project.cancel"}}
+  ]
+ }
+}

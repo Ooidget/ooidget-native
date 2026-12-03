@@ -1,0 +1,25 @@
+{
+ "about": "An empty state, as shadcn's Empty: a dashed box holding an icon on a muted tile, a title, a description of what to do next, centred as a block. Actions (an ooi_button) are the author's, placed under the block at the frame's bottom; ooi_empty reserves 56 for them when reserve is set. Not interactive.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "icon": {"type": "string"},
+   "title": {"type": "string", "description": "What is empty: No projects yet."},
+   "description": {"type": "string", "description": "What to do about it, in a sentence."},
+   "reserve": {"type": "boolean", "description": "Leaves room under the block for an action."}
+  }
+ },
+ "widget": {
+  "size": [360, 220],
+  "state": {"icon": "inbox", "title": "", "description": "", "reserve": false},
+  "role": "group",
+  "label": "s.title + ' ' + s.description",
+  "layers": [
+   {"name": "border", "svgExpr": {"fn": "border"}},
+   {"name": "tile", "shape": "rect", "radius": "{radius.lg}", "boxExpr": {"fn": "tileBox"}, "effects": [{"type": "fill", "color": "{color.muted}"}]},
+   {"name": "icon", "svgExpr": {"fn": "glyph"}},
+   {"name": "title", "text": "s.title", "boxExpr": {"fn": "titleBox"}, "size": "{type.title}", "weight": "{type.semibold}", "font": "{font.sans}", "color": "{color.foreground}", "align": "center"},
+   {"name": "description", "text": "s.description", "boxExpr": {"fn": "descriptionBox"}, "breaking": "greedy", "valign": "top", "size": "{type.body}", "font": "{font.sans}", "color": "{color.mutedForeground}", "align": "center"}
+  ]
+ }
+}
