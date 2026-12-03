@@ -10,7 +10,7 @@
  * The app pushes state to the root and hears its commands and the state the UI wrote. The same code
  * runs on Windows, macOS and Linux: ooidget-native draws it, its compat layer stands in for Win32 off Windows.
  *
- * Threads: every call but oo_app_post, oo_app_call, oo_window_slot_pixels and oo_window_slot_clear is the UI thread's (the one
+ * Threads: every call but oo_check_module, oo_app_post, oo_app_call, oo_window_slot_pixels and oo_window_slot_clear is the UI thread's (the one
  * that called oo_app_new).
  * Errors: no call throws; one that fails returns 0 / NULL and leaves the reason in oo_app_last_error().
  * Strings returned are the library's, valid until the next call on the same thread; copy what you keep.
@@ -88,6 +88,15 @@ OO_APP_API int oo_app_add_modules(OoApp* app, const char* bundle_json);
  * NULL when there is no such module or function, the argument is not JSON, or the call failed: the reason in
  * oo_app_last_error. */
 OO_APP_API const char* oo_app_call(OoApp* app, const char* module, const char* fn, const char* argument_json);
+/* Whether source compiles as the ECMAScript module name, without running any of it: no top-level statement, so no side
+ * effect and no loop that never ends (the call takes as long as compiling the text does). NULL: it compiles. Else JSON
+ * { "message", "line", "column" }: the engine's words ("SyntaxError: ..."), the place counted from 1 (lines ended by
+ * "\n", "\r\n" or "\r"; the column in UTF-16 units, as an editor counts it); "line" and "column" are both left out where
+ * the engine names no place (an export of a name nothing declares). What source imports is not looked for - an unknown
+ * module, or a name its module does not export, is no error here: oo_app_call finds that, as it loads. A check that
+ * could not be made (an argument NULL, no memory for a script runtime) answers { "message" } too, never NULL. name:
+ * the module's, as an import would name it. Needs no app; callable from any thread. */
+OO_APP_API const char* oo_check_module(const char* name, const char* source);
 OO_APP_API int oo_app_run(OoApp* app); /* until the last window closes, or quit */
 OO_APP_API void oo_app_quit(OoApp* app);
 /* fn(ctx) on the UI thread, soon: callable from any thread (a server's). Returns 0 (and fn is never called) when the app

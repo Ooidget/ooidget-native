@@ -35,6 +35,14 @@ instance whose `clip` is true clips its own layers as well as its children (a sc
 An application tests its screens' input with `ooidget_app_drive` (built with the tests): a script of input to a headless
 window, and what the window was after it, for tests in any language ([`tests/Drive.cpp`](tests/Drive.cpp)).
 
+**Checking a module** (`oo_check_module`; ooidget-core's `checkModule` in `ModuleCalls.h`, tests in
+`tests/ModuleCheckTest.cpp`). Whether a text compiles as an ES module, for an editor of modules: NULL, else
+`{ "message", "line", "column" }`, line and column from 1, the column in UTF-16 units; `line` and `column` are left out
+where the engine names no place (an export of a name nothing declares), and a check that could not be made answers a
+`message` too, never NULL. Compile only: nothing of the module runs, so a loop that never ends at its top level cannot hold
+the caller up, and what it imports is not looked for (an unknown module, or a name it does not export, is found only as
+`oo_app_call` loads it, as is anything thrown at its top level). No app, any thread, a QuickJS of its own a call.
+
 **Timers and file dialogs** (`oo_app_timer_start` / `oo_app_timer_stop`, `oo_app_file_dialog`; the header says the rest). A
 timer's function runs on the UI thread as `oo_app_post`'s work does: one library thread (`src/Timers.h`) sleeps until the
 next is due and posts the tick, so a timer may be started from any thread and costs nothing while idle; a repeating timer

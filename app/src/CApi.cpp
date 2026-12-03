@@ -3,6 +3,7 @@
 #include "ooidget_app.h"
 #include "App.h"
 #include "ImageCache.h"
+#include "ModuleCalls.h"
 #include "Platform.h"
 #include "Png.h"
 #include "RenderValues.h"
@@ -380,6 +381,22 @@ OO_APP_API const char* oo_app_call(OoApp* app, const char* module, const char* f
         const auto modules = app->modules();
         if (!modules) throw std::invalid_argument("no modules: oo_app_add_modules comes first");
         return give(modules->call(module, fn, argumentJson));
+    });
+}
+OO_APP_API const char* oo_check_module(const char* name, const char* source)
+{
+    // (a check that could not be made must not read as a module that compiles: never NULL then, the reason also kept)
+    constexpr const char* kUnchecked = R"({"message":"the module could not be checked"})";
+    return guarded(kUnchecked, [&] {
+        if (!name || !source) throw std::invalid_argument("a check needs a module's name and its source");
+        const auto problem = ooidget::checkModule(name, source);
+        if (!problem) return static_cast<const char*>(nullptr);
+        json out = { { "message", problem->message } };
+        if (problem->line) {
+            out["line"] = problem->line;
+            out["column"] = problem->column;
+        }
+        return give(out.dump(-1, ' ', false, json::error_handler_t::replace));   // (a message may quote bytes that are no UTF-8)
     });
 }
 OO_APP_API int oo_app_run(OoApp* app)
