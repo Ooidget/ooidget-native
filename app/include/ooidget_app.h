@@ -297,6 +297,44 @@ OO_APP_API int oo_window_select(OoWindow* window, const char* selection_json);
  * never from inside the input that copied. */
 OO_APP_API int oo_window_copy_text(OoWindow* window, const char* text);
 
+/* The keyboard focus, in the root's own terms (the nodes Tab visits, the paths a handler's "$focus" names).
+ * oo_window_focus moves it to a node, ending an edit under way elsewhere as a press there would. target_json is
+ *   - "null": nothing focused (as the window itself, a click on nothing, has it);
+ *   - a string: a path under the root, as a handler's "$focus": "a/b" is read ("" the root itself);
+ *   - { "id": "name" }: the first shown instance whose entry's "key", else "id", is that - the name a document gives a
+ *     part in its own layout; { "path": "2/0.3" } the same by path (not both);
+ *   - either with "slot": "stage": the node in the document filling that slot of the root (a nested root of its own, with
+ *     its own focus) - which has the keys from then on, the root's widgets none - and { "slot": "stage" } alone: the keys
+ *     to that slot, its document's focus as it is;
+ *   - "visible": true: the focus ring shown (focusVisible), as after a key; else as it was - a click's focus has none.
+ * The node need be shown, not focusable: the same as "$focus" gives. The focus is kept in view (a scroller above it scrolls).
+ * 1; 0 when no shown node is there, or the target is none of these (the reason in oo_app_last_error): the focus as it was. */
+OO_APP_API int oo_window_focus(OoWindow* window, const char* target_json);
+/* Where the focus is, as JSON: { "path": "2/0.3", "use": "stroke_row", "id": "row" } ("use": the instance's component;
+ * "id": its entry's key, else id, when it has one; "path" "": the root itself) - with "slot": "stage" when a slot's
+ * document has the keys (its path, use and id then those of that document's node: absent while nothing there is focused) -
+ * or null when nothing is. */
+OO_APP_API const char* oo_window_focused(OoWindow* window);
+/* fn(ctx, focus as oo_window_focused gives it) on the UI thread each time the focus is other than the app last heard it:
+ * after a click, a key (Tab), an app's own oo_window_focus - and once more where it moved with no input - the node it was on
+ * gone, a "$focus" given back. Never from inside the host's input: the app may call the window's functions from it. Not
+ * told: the focus a window starts with (none). */
+OO_APP_API void oo_window_on_focus(OoWindow* window, void (*fn)(void* ctx, const char* focus_json), void* ctx);
+/* A multi-line input's keys, taken over by the app (Tab, Shift+Tab and Enter of a code editor: indenting, auto-indent).
+ * fn(ctx, event_json) is called on the UI thread for each key pressed while a free-text multi-line input is being edited,
+ * before the edit takes it - Tab, which would end the edit, and Enter too; not for a modifier alone, nor a nested document's
+ * input. event_json: { "path", "id"?, "key": "Tab" (DOM names: "Enter", "ArrowLeft", "a"), "shift", "ctrl", "alt", "text": the
+ * edit's, "caret", "anchor" } - offsets in UTF-16 code units, the caret where the edit's caret stands and the anchor where
+ * its selection began (the same while nothing is selected). Return NULL, "null" or "default" for the edit's own handling of
+ * the key, else a JSON object, the key taken: { "text"?: the edit's new text, "caret"?: its offset in it, "anchor"?: where
+ * the selection begins (default: the caret) } - a member absent is kept (the caret of a new text: its end). A new text is
+ * one change, one undo step, and the input's live commit follows; no change at all - {} - takes the key and does nothing.
+ * The string returned is the app's, valid until fn is called again. fn may not call the window's functions. NULL fn: none. */
+OO_APP_API void oo_window_on_edit_key(OoWindow* window, const char* (*fn)(void* ctx, const char* event_json), void* ctx);
+/* The free-text edit under way, as JSON: { "path", "id"?, "text", "caret", "anchor", "start", "end" } - offsets in UTF-16
+ * code units, start and end the selection's ends in order (equal: only a caret) - or null when no such edit is. */
+OO_APP_API const char* oo_window_edit_state(OoWindow* window);
+
 /* Headless: root of the bundle at width x height (DIPs) x scale, with state and themes, written as a PNG. No window. */
 OO_APP_API int oo_snapshot_png(OoApp* app, const char* bundle_json, const char* root, const char* state_json, const char* themes_json, int width, int height, float scale, const char* path);
 /* The same, after input given once the root is laid out, each step followed by a frame: input_json an array of

@@ -125,6 +125,16 @@ bool NestedSlot::focusOut(Modifiers m)
     });
 }
 
+bool NestedSlot::focus(const FocusTarget& target)
+{
+    bool found = false;
+    within([&] {
+        found = focusNode(host, target);
+        return found;
+    });
+    return found;
+}
+
 bool NestedSlot::wheel(float x, float y, float dx, float dy, Modifiers m, bool& used)
 {
     return run(m, [&] {

@@ -43,3 +43,13 @@ filters) is asked for as JSON and answered as JSON later, once, on the UI thread
 is xdg-desktop-portal's FileChooser over the libdbus the app already links (macOS: the system's panels); an app with no
 shown window, or no portal, is answered `unavailable` so it can degrade (Windows: not wired yet). A test sets a responder
 with `oo_app_set_file_dialog_responder` and answers each request itself: nothing is ever shown headless.
+
+**Keyboard focus and a multi-line input's keys** (`oo_window_focus`, `oo_window_focused`, `oo_window_on_focus`,
+`oo_window_on_edit_key`, `oo_window_edit_state`; [`src/Focus.h`](src/Focus.h), tests in `tests/FocusTest.cpp`). An app moves
+the focus to an instance by the `id` (else `key`) its entry has in the document, or by path, or into the document filling a
+slot; it reads where the focus is and is told when it moves - after a click, a key, its own call, and when the node holding it
+goes. The focus is the host's own: Tab goes on from it, and focusing ends an edit under way elsewhere. A multi-line free-text
+input's keys - Tab (which ends a field's edit by default), Shift+Tab, Enter - are offered to the app before the edit takes them,
+with the text, the caret and the selection's anchor in UTF-16 units; the app replies with a replacement text and caret, or
+leaves the key to the edit. Only the root's own input is offered, not a nested document's; the driver runs both
+(`"focus"`, `"editKeys"` steps; `focusNode`, `focusChanges`, `editState`, `editKeyEvents` observed).

@@ -786,6 +786,38 @@ OO_APP_API int oo_window_select(OoWindow* window, const char* selectionJson)
         return 1;
     });
 }
+OO_APP_API int oo_window_focus(OoWindow* window, const char* targetJson)
+{
+    return guarded(0, [&] {
+        if (!window || !targetJson) throw std::invalid_argument("a focus needs a window and a target");
+        window->focus(parsed(targetJson));
+        return 1;
+    });
+}
+OO_APP_API const char* oo_window_focused(OoWindow* window)
+{
+    return guarded("null", [&] {
+        if (!window) throw std::invalid_argument("no window");
+        return give(window->focused().dump(-1, ' ', false, json::error_handler_t::replace));
+    });
+}
+OO_APP_API void oo_window_on_focus(OoWindow* window, void (*fn)(void*, const char*), void* ctx)
+{
+    if (!window) return;
+    window->onFocus = fn;
+    window->onFocusContext = ctx;
+}
+OO_APP_API void oo_window_on_edit_key(OoWindow* window, const char* (*fn)(void*, const char*), void* ctx)
+{
+    if (window) window->listenEditKey(fn, ctx);
+}
+OO_APP_API const char* oo_window_edit_state(OoWindow* window)
+{
+    return guarded("null", [&] {
+        if (!window) throw std::invalid_argument("no window");
+        return give(window->editState().dump(-1, ' ', false, json::error_handler_t::replace));
+    });
+}
 OO_APP_API int oo_window_copy_text(OoWindow* window, const char* text)
 {
     return guarded(0, [&] {

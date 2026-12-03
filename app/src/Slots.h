@@ -4,6 +4,7 @@
 #pragma once
 #include "Canvas.h"
 #include "NestedSlot.h"
+#include "Focus.h"
 #include "OoidgetHost.h"
 #include <cstdint>
 #include <map>
@@ -101,6 +102,14 @@ public:
     void release();
     // whether a document lost its hover (or the like) with no event's answer to tell it: the window redraws
     bool takeDirty();
+    // the keys given to a document's slot, and its focus moved to the node the target names (a target with no node: the document's
+    // focus as it is) - the root's focus let go of; throws, saying why, when the slot is not filled with a document that takes
+    // input, or the target's node is not shown
+    void focus(const FocusTarget& target);
+    // the keys given back to the root's widgets (the slot's document loses its focus); false: they were there
+    bool focusRoot();
+    // where the keys are, when a slot has them: { slot, path?, use?, id? } - the document's focused node; null: the root's
+    json focused() const;
 
 private:
     struct Under {

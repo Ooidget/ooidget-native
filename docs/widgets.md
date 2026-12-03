@@ -141,6 +141,15 @@ What an application's own interface needs, in both runtimes:
   `ui.focused` is true for the focused one, which gets the keys (`key(s, name, ui)`; Enter on a focused field edits it).
   The root's `"keys": { "ctrl+s": { "$cmd": "save" }, "escape": { "menu": null } }` are shortcuts, before the focused
   widget: a command or state. Names: `ctrl+` `alt+` `shift+` then a letter, digit, `f1`…`f12` or a key name in lower case.
+  The host moves the focus too (`Core::focusPath(path, visible)`, `pathOfIdentity(id)` - the first shown entry whose `key`, else
+  `id`, it is -, read by `focusedNode()`; the app host's `oo_window_focus` / `oo_window_focused` / `oo_window_on_focus`): any
+  shown node may take it, an edit under way elsewhere is committed, a scroller above it scrolls, and `focusVisible` stays as it
+  was unless asked for. The host sends no focus event to the part: the app is told, by `on_focus`.
+- **Keys of a multi-line input, the host's:** `Core::editKeyHook` is offered every key (a modifier alone excepted) of a free-text
+  `multiline` input being edited - Tab and Enter too, before Tab ends the edit - with the edit's text, caret and anchor (UTF-8
+  byte offsets; the app host converts to UTF-16 units). Its reply `{ text?, caret?, anchor? }` is one change and one undo step
+  (a caret moved alone is none) and the live commit follows; none: the edit's own key. `editState()` reads the edit's text, caret
+  and anchor. An editor's Tab = two spaces, Shift+Tab outdent and Enter's auto-indent are the app's, written over this.
 - **Overlays:** a child entry with `"overlay": true` is drawn over everything and hit first (menus, tooltips,
   dialogs). With `"dismiss": "key"`, a press outside it sets that key of its parent's state to null (a menu closes).
 - **Free text:** `"input": { "text": true, "value": …, "commit": … }` on a `runs` layer edits any text: typing at the

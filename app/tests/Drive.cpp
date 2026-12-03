@@ -24,6 +24,10 @@
 //   "refuseClipboard": bool                           whether the clipboard takes what is copied from now on
 //   "copy": text                                      oo_window_copy_text; observed "copied" says whether it was taken
 //   "select": selection or null                       oo_window_select
+//   "focus": target                                   oo_window_focus; observed "accepted", and "focusError" when not
+//   "editKeys": { "Tab": reply, "Shift+Enter": ... }  the app's answers to a multi-line input's keys (oo_window_on_edit_key),
+//                                                     by the key's name with Ctrl+, Alt+, Shift+ before it as held; a key
+//                                                     with none: "default". Observed "editKeyEvents" (what was asked)
 //   "loop": true                                      the run loop's turn: waiting messages dispatched, posted work run
 //   "rest": true                                      the tooltip's rest over, as its timer ends it
 //   "wait": milliseconds
@@ -45,7 +49,8 @@
 // The output, on stdout: { name: { "root", "state", "editing", "focused", "error", "menu" (its labels, "|" between,
 // "-" a separator), "commands" ("method params", all so far), "changes" (on_change's patches), "roots" (on_root's),
 // "resizes" (on_resize's sizes), "ran", "widths", "clipboard", "closed", "cursor" ("ibeam", "arrow" or "other"),
-// "tooltip" (its text while shown, else ""), "selection", "boxes", "size", "minTrackSize" (pixels), "scale", "copied", "accepted", "posted", "answered", "result",
+// "tooltip" (its text while shown, else ""), "focusNode" (oo_window_focused), "focusChanges" (on_focus's, all so far),
+// "editState" (oo_window_edit_state), "selection", "boxes", "size", "minTrackSize" (pixels), "scale", "copied", "accepted", "posted", "answered", "result",
 // "onCard", "switched"
 // ({ "accepted", "rootInside", "stateInside", "toldAfter" (what on_change told since), "leaving" (the commands told
 // before the new root was shown) }, once onCommand's switch was asked) } }. Of a window closed, only what was told of it.
@@ -95,13 +100,14 @@ struct Driver {
     OoApp* app = nullptr;
     OoWindow* window = nullptr;
     std::unique_ptr<ooidget_ui::Canvas> canvas;
-    std::string bundle, clipboard;
+    std::string bundle, clipboard, editKeyAnswer;
     bool refuses = false, closed = false;
     float scale = 1;   // (the canvas's, over 96 DPI)
     json commands = json::array(), observed = json::object(), onCommand = json::object(), switched;
     json last = json::object();   // ("copied", "accepted", "posted", "answered", "result", "onCard": of the last step that says)
     // what the callbacks told, and the measures taken, all so far
     std::map<std::string, std::string> kept;   // (states, by the names "keep" gave them)
+    json focusChanges = json::array(), editKeyEvents = json::array(), editKeyReplies = json::object();
     json changes = json::array(), roots = json::array(), resizes = json::array(), ran = json::array(), widths = json::array();
 
     void open(const json& step)
@@ -121,6 +127,8 @@ struct Driver {
         oo_window_on_command(window, command, this);
         oo_window_on_change(window, changed, this);
         oo_window_on_root(window, rootShown, this);
+        oo_window_on_focus(window, focusMoved, this);
+        editKeyEvents = json::array();
         if (step.contains("state")) require(oo_window_set_state(window, step["state"].dump().c_str()), "the window's state");
     }
 
@@ -147,6 +155,20 @@ struct Driver {
         auto& d = *static_cast<Driver*>(ctx);
         d.changes.push_back(json::parse(patch));
         if (!d.switched.is_null()) d.switched["toldAfter"] = d.switched["toldAfter"].get<std::string>() + patch;
+    }
+
+    static void focusMoved(void* ctx, const char* focus) { static_cast<Driver*>(ctx)->focusChanges.push_back(json::parse(focus)); }
+
+    // the reply a script set for the key, as JSON text kept until the next key
+    static const char* editKeyed(void* ctx, const char* event)
+    {
+        auto& d = *static_cast<Driver*>(ctx);
+        const json e = json::parse(event);
+        const std::string name = std::string(e.value("ctrl", false) ? "Ctrl+" : "") + (e.value("alt", false) ? "Alt+" : "") + (e.value("shift", false) ? "Shift+" : "") + e.value("key", std::string());
+        d.editKeyEvents.push_back(e);
+        const auto reply = d.editKeyReplies.find(name);
+        d.editKeyAnswer = reply == d.editKeyReplies.end() ? std::string("\"default\"") : reply->dump();
+        return d.editKeyAnswer.c_str();
     }
 
     static void resized(void* ctx, float width, float height) { static_cast<Driver*>(ctx)->resizes.push_back({ width, height }); }
@@ -320,9 +342,16 @@ struct Driver {
     // what the callbacks told: all there is to say of a window that is closed
     json told() const
     {
-        json o = {
-            { "commands", commands }, { "changes", changes }, { "roots", roots }, { "resizes", resizes }, { "ran", ran }, { "widths", widths }, { "clipboard", clipboard }, { "closed", closed }
-        };
+        json o = { { "focusChanges", focusChanges },
+                   { "editKeyEvents", editKeyEvents },
+                   { "commands", commands },
+                   { "changes", changes },
+                   { "roots", roots },
+                   { "resizes", resizes },
+                   { "ran", ran },
+                   { "widths", widths },
+                   { "clipboard", clipboard },
+                   { "closed", closed } };
         if (!switched.is_null()) o["switched"] = switched;
         o.update(last);
         return o;
@@ -358,6 +387,8 @@ struct Driver {
                    { "tooltip", tooltip(w) },
                    { "selection", json::parse(oo_window_selection(&w)) },
                    { "boxes", w.host.boxes() },
+                   { "focusNode", json::parse(oo_window_focused(&w)) },
+                   { "editState", json::parse(oo_window_edit_state(&w)) },
                    { "minTrackSize", { limits.ptMinTrackSize.x, limits.ptMinTrackSize.y } },
                    { "scale", GetDpiForWindow(w.hwnd) / 96.f } };
         float width = 0, height = 0;
@@ -403,6 +434,16 @@ struct Driver {
             { "refuseClipboard", [](Driver& d, const json& v) { d.refuses = v; } },
             { "copy", [](Driver& d, const json& v) { d.last["copied"] = oo_window_copy_text(&d.shown(), v.get<std::string>().c_str()) != 0; } },
             { "select", [](Driver& d, const json& v) { require(oo_window_select(&d.shown(), v.dump().c_str()), "the selection"); } },
+            { "focus",
+              [](Driver& d, const json& v) {
+                  d.last["accepted"] = oo_window_focus(&d.shown(), v.dump().c_str()) != 0;
+                  d.last["focusError"] = d.last["accepted"].get<bool>() ? "" : oo_app_last_error();
+              } },
+            { "editKeys",
+              [](Driver& d, const json& v) {
+                  d.editKeyReplies = v;
+                  oo_window_on_edit_key(&d.shown(), editKeyed, &d);
+              } },
             { "loop", [](Driver& d, const json&) { d.turn(); } },
             { "trySet", [](Driver& d, const json& v) { d.last["accepted"] = oo_window_set_state(&d.shown(), v.dump().c_str()) != 0; } },
             { "keep", [](Driver& d, const json& v) { d.kept[v.get<std::string>()] = oo_window_state(&d.shown()); } },

@@ -3,6 +3,7 @@
 #pragma once
 #include "Canvas.h"
 #include "Document.h"
+#include "Focus.h"
 #include "OoidgetHost.h"
 #include <filesystem>
 #include <functional>
@@ -43,6 +44,8 @@ public:
     bool leave(Modifiers m);
     bool cancel(Modifiers m);   // (a press that will not end)
     bool focusOut(Modifiers m);
+    bool focus(const FocusTarget& target);   // (its focus moved, as oo_window_focus says; false: no shown node there)
+    json focused() const { return host.focusedNode(); }   // ({ path, use?, id? }, or null)
 
     // what the app reads of it, in the root's own design units
     json pick(float x, float y) const;   // { hit, path, use, layer, layerKind, box }

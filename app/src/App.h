@@ -6,6 +6,7 @@
 #include "DesktopFrame.h"
 #include "Document.h"
 #include "FileDialogs.h"
+#include "Focus.h"
 #include "Modules.h"
 #include "OoidgetHost.h"
 #include "Platform.h"
@@ -64,6 +65,10 @@ struct OoWindow {
     void* onResizeContext = nullptr;
     void (*onRoot)(void*, const char*) = nullptr;
     void* onRootContext = nullptr;
+    void (*onFocus)(void*, const char*) = nullptr;   // (the focus moved: the focused node as JSON, or "null")
+    void* onFocusContext = nullptr;
+    const char* (*onEditKey)(void*, const char*) = nullptr;   // (a key in a multi-line input: the app's reply as JSON, or NULL)
+    void* onEditKeyContext = nullptr;
     void (*onClose)(void*) = nullptr;
     void* onCloseContext = nullptr;
     void (*onSlots)(void*, const char*) = nullptr;
@@ -118,6 +123,13 @@ struct OoWindow {
     Rect area() const;   // (its root's: the client in whole DIPs, covering it - coveringUnits)
     void drawFrame(ooidget_ui::Canvas& c);   // (a frame of its root over its area, on a canvas begun)
     void command(const json& cmd);
+    // the keyboard focus moved as oo_window_focus's target says (throws, saying why, when no shown node is there), and where it
+    // is - a document's slot when one has the keys, else the root's node; null for none
+    void focus(const json& target);
+    json focused() const;
+    // the focus the app is told of (onFocus) once it differs from what it last heard; a new hook is called as the edit asks
+    void listenEditKey(const char* (*fn)(void*, const char*), void* ctx);
+    json editState() const;   // (the free-text edit under way, as oo_window_edit_state gives it)
     // an input given to the host by call: what it asks of the window meanwhile waits, then the window follows it (a root
     // or themes put on, redrawn when call says something changed, the app told what was written)
     void fromInput(const std::function<bool()>& call);
@@ -173,6 +185,9 @@ private:
     void keepFrames();   // (frames on a timer while something moves, slower while a caret blinks, none otherwise)
     void followTooltip(bool pressed);   // (the tooltip after an input: waited for, shown or gone)
     void reportChanges();
+    void reportFocus();   // (onFocus, when the focus is not what the app last heard)
+    std::optional<ooidget::EditKeyReply> askEditKey(const ooidget::EditKeyOffer& offer);
+    json focusTold;   // (the focus as the app last heard it)
     bool pointer(UINT m, WPARAM wp, LPARAM lp);   // (the modifiers held with it given first, then its event)
     bool pointerEvent(UINT m, LPARAM lp);
     bool holding(bool shiftDown, bool controlDown, bool altDown);   // (the modifiers held, the host's: true when they changed)

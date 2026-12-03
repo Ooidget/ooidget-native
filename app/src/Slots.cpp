@@ -296,6 +296,34 @@ SlotInput::Taken SlotInput::character(wchar_t ch)
     return forward(focus_, "char", { { "text", ooidget::render::narrow(std::wstring_view(&ch, 1)) } }, [&](NestedSlot& n) { return n.character(ch, held()); });
 }
 
+void SlotInput::focus(const FocusTarget& target)
+{
+    const auto document = taker(target.slot);
+    if (!document || !fills_.filled(target.slot)) throw std::invalid_argument("slot \"" + target.slot + "\" is not filled with a document that takes input");
+    if (!document->focus(target)) throw std::invalid_argument("no shown node " + target.value + " in slot \"" + target.slot + "\"");
+    if (focus_ != target.slot) focusRoot();
+    focus_ = target.slot;
+    host_.focusOut();   // (the slot has the keys now, as after a press on it)
+}
+
+bool SlotInput::focusRoot()
+{
+    const std::string was = std::exchange(focus_, std::string());
+    if (was.empty()) return false;
+    if (const auto old = taker(was)) old->focusOut(held());
+    return true;
+}
+
+json SlotInput::focused() const
+{
+    const auto document = taker(focus_);
+    if (focus_.empty() || !document) return nullptr;
+    json out = document->focused();
+    if (!out.is_object()) out = json::object();
+    out["slot"] = focus_;
+    return out;
+}
+
 std::string SlotInput::cursor(const std::string& root) const
 {
     const auto document = taker(hover_);

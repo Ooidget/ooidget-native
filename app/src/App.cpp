@@ -378,6 +378,8 @@ void OoWindow::afterFrame()
 {
     tellSlots();
     if (!hwnd) return;   // (the app closed the window as it heard the slots)
+    reportFocus();   // (a focus that went with its node, or came back with the part that took it)
+    if (!hwnd) return;
     if (showPending() && hwnd) InvalidateRect(hwnd, nullptr, FALSE);
     keepFrames();   // (a frame may start a motion with no input - a resize, a root shown: its frames must follow)
     if (hwnd && canvas.picturesPending()) InvalidateRect(hwnd, nullptr, FALSE);   // (the others: in the frames that follow)
@@ -400,6 +402,7 @@ void OoWindow::afterInput(bool changed)
     if (!hwnd) return;   // (the app closed the window as it heard the old root's last)
     if (changed) InvalidateRect(hwnd, nullptr, FALSE);
     reportChanges();
+    reportFocus();
     keepFrames();
 }
 
@@ -427,6 +430,71 @@ void OoWindow::reportChanges()
     }
     seen = host.state;
     if (!patch.empty()) onChange(onChangeContext, patch.dump(-1, ' ', false, json::error_handler_t::replace).c_str());
+}
+
+void OoWindow::reportFocus()
+{
+    if (!onFocus) return;
+    json now = focused();
+    if (now == focusTold) return;
+    focusTold = now;
+    onFocus(onFocusContext, now.dump(-1, ' ', false, json::error_handler_t::replace).c_str());
+}
+
+json OoWindow::focused() const
+{
+    json inSlot = slotInput.focused();
+    return inSlot.is_null() ? host.focusedNode() : inSlot;
+}
+
+void OoWindow::focus(const json& target)
+{
+    const ooidget_app::FocusTarget to = ooidget_app::focusTargetOf(target);
+    std::string failed;
+    const bool changed = intoHost([&] {
+        if (!to.slot.empty()) {
+            try {
+                slotInput.focus(to);
+            } catch (const std::invalid_argument& e) {
+                failed = e.what();
+            }
+            return failed.empty();
+        }
+        slotInput.focusRoot();
+        if (ooidget_app::focusNode(host, to)) return true;
+        failed = "no shown node " + target.dump() + " to focus";
+        return false;
+    });
+    afterInput(changed);
+    if (!failed.empty()) throw std::invalid_argument(failed);
+}
+
+void OoWindow::listenEditKey(const char* (*fn)(void*, const char*), void* ctx)
+{
+    onEditKey = fn;
+    onEditKeyContext = ctx;
+    host.editKeyHook = fn ? [this](const ooidget::EditKeyOffer& offer) { return askEditKey(offer); } : ooidget::EditKeyHook();
+}
+
+// the app asked what a key in a multi-line input is to do: its reply, or the edit's own key when it has none or says nothing sensible
+std::optional<ooidget::EditKeyReply> OoWindow::askEditKey(const ooidget::EditKeyOffer& offer)
+{
+    if (!onEditKey) return std::nullopt;
+    const std::string event = ooidget_app::editKeyEvent(offer, host.identityAt(offer.path)).dump(-1, ' ', false, json::error_handler_t::replace);
+    const char* answer = onEditKey(onEditKeyContext, event.c_str());
+    if (!answer) return std::nullopt;
+    try {
+        return ooidget_app::editKeyReply(json::parse(answer), offer.text);
+    } catch (const std::exception& e) {
+        ooidget_app::setError(std::string("edit key reply: ") + e.what());
+        return std::nullopt;
+    }
+}
+
+json OoWindow::editState() const
+{
+    const auto state = host.editState();
+    return ooidget_app::editStateJson(state, state ? host.identityAt(state->path) : std::string());
 }
 
 void OoWindow::command(const json& cmd)
@@ -795,6 +863,9 @@ void OoWindow::destroyed()
     // (the app lets go of its side now: nothing it gave may be called after this)
     onCommand = nullptr;
     onChange = nullptr;
+    onFocus = nullptr;
+    onEditKey = nullptr;
+    host.editKeyHook = nullptr;
     onResize = nullptr;
     onRoot = nullptr;
     onSlots = nullptr;
