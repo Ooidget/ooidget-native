@@ -23,6 +23,11 @@ const TOGGLES = [
   { value: 'italic', icon: 'italic', tip: 'Italic' },
   { value: 'underline', icon: 'underline', tip: 'Underline' },
 ]
+const VIEWS = [
+  { value: 'front', label: 'Front', pressed: true },
+  { value: 'side', label: 'Side', tip: 'Side view' },
+  { value: 'top', label: 'Top' },
+]
 const OPTIONS = [{ value: 'a', label: 'Comfortable', checked: true }, { value: 'b', label: 'Compact' }, { value: 'c', label: 'Spacious', disabled: true }]
 
 export const pages1 = [
@@ -40,6 +45,7 @@ export const pages1 = [
     { title: 'Variants and states', rows: rows('variant', ['default', 'outline']), cols: ON_SECOND },
     { title: 'Sizes', rows: rows('size', [...SIZES, ...ICON_SIZES], { variant: 'outline' }), cols: cols('rest') },
     { title: 'Single choice', rows: [{ label: 'single', props: { type: 'single', variant: 'outline' } }], cols: cols('rest', 'focus') },
+    { title: 'Segmented (one trough, the chosen cell raised)', cell: [220, 36], rows: [{ label: 'segmented', props: { type: 'single', variant: 'segmented', size: 'sm', items: VIEWS } }], cols: ON_SECOND },
   ] },
   { id: 'switch', title: 'Switch', component: 'ooi_switch', cell: [136, 28], base: { label: 'Wi-Fi' }, sections: [
     { title: 'States', rows: [{ label: 'off', props: {} }, { label: 'on', props: { checked: true } }], cols: FORM },
@@ -98,7 +104,7 @@ export const pages1 = [
     { title: 'Variants', rows: [{ label: 'default', props: { variant: 'default', icon: 'info' } }, { label: 'destructive', props: { variant: 'destructive', icon: 'circleAlert', title: 'Something went wrong', description: 'Your session has expired. Sign in again.' } }], cols: [{ label: 'Rest', props: {} }] },
   ] },
   { id: 'empty', title: 'Empty', component: 'ooi_empty', cell: [360, 200], base: { title: 'No projects yet', description: 'Create a project to get started.' }, sections: [
-    { title: 'Empty', rows: [{ label: 'empty', props: {} }], cols: [{ label: 'Rest', props: {} }] },
+    { title: 'Variants', cell: [360, 200], rows: rows('variant', ['default', 'compact']), cols: [{ label: 'Rest', props: {} }] },
   ] },
 ]
 

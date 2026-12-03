@@ -1,11 +1,28 @@
 /** ooi_toggle_group's code: the faces of its cells, and what a click or a key does. */
 import { fade, phase } from "./ooi_core.js";
-import { cellBox, cellPhase, hit, stepped } from "./ooi_groups.js";
+import { cellBox, cellPhase, faceOf, hit, segmented, stepped } from "./ooi_groups.js";
 
 const RISE = { rest: ["transparent", "transparent"], hover: ["accent", "accent"], pressed: ["accentPressed", "accentPressed"] };
 
+/** A segmented control: one trough (muted, the input border) and, inside it, the chosen cell raised on the secondary surface and
+ * outlined in the input colour (3:1, so it is told by more than a tint); the others rise to the accent under the pointer. */
+function troughFaces(s, ui) {
+  const dimmed = (c) => (s.disabled ? fade(c, 0.5) : c);
+  const radius = token("radius.md");
+  const trough = `<rect x="0.5" y="0.5" width="${ui.w - 1}" height="${ui.h - 1}" rx="${radius}" fill="${dimmed(token("color.muted"))}" stroke="${dimmed(token("color.input"))}" stroke-width="1"/>`;
+  const cells = s.items.map((item, i) => {
+    const [x, y, w, h] = faceOf(s, ui, i);
+    const ph = cellPhase(s, ui, i);
+    const base = item.pressed ? { rest: "secondary", hover: "secondaryHover", pressed: "secondaryPressed" }[ph] : RISE[ph][0];
+    const edge = item.pressed ? `stroke="${dimmed(token("color.input"))}" stroke-width="1"` : "";
+    return `<rect x="${x + 0.5}" y="${y + 0.5}" width="${w - 1}" height="${h - 1}" rx="${radius - 2}" fill="${dimmed(token(`color.${base}`))}" ${edge}/>`;
+  });
+  return trough + cells.join("");
+}
+
 /** One face per cell: pressed cells hold the accent surface; the others rise to it under the pointer. outline adds the input border. */
 export function faces(s, ui) {
+  if (segmented(s)) return troughFaces(s, ui);
   const edge = token("color.input");
   return s.items
     .map((item, i) => {

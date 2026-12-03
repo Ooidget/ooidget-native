@@ -1,9 +1,10 @@
 {
- "about": "A progress bar, as shadcn's: a track and the value's share of it in the primary. value is 0..100. indeterminate shows a fixed segment moved by phase (0..1, advanced by the app: no widget clock exists). Its name is label.",
+ "about": "A progress bar, as shadcn's: a track and the value's share of it in the primary. value is 0..max (100 unless max says otherwise). indeterminate shows a fixed segment moved by phase (0..1, advanced by the app: no widget clock exists). Its name is label.",
  "folder": "ooi",
  "interface": {
   "props": {
-   "value": {"type": "number", "minimum": 0, "maximum": 100},
+   "value": {"type": "number", "minimum": 0, "description": "0 to max."},
+   "max": {"type": "number", "exclusiveMinimum": 0, "default": 100, "description": "What a full bar is: 100, or 1 for an app that counts a fraction."},
    "indeterminate": {"type": "boolean"},
    "phase": {"type": "number", "minimum": 0, "maximum": 1},
    "label": {"type": "string", "description": "What is progressing."}
@@ -11,9 +12,9 @@
  },
  "widget": {
   "size": [240, 24],
-  "state": {"value": 0, "indeterminate": false, "phase": 0, "label": ""},
+  "state": {"value": 0, "max": 100, "indeterminate": false, "phase": 0, "label": ""},
   "role": "progressbar",
-  "aria": {"valuenow": "s.indeterminate ? '' : s.value", "valuemin": "0", "valuemax": "100"},
+  "aria": {"valuenow": "s.indeterminate ? '' : s.value", "valuemin": "0", "valuemax": "s.max"},
   "label": "s.label || 'Progress'",
   "layers": [
    {"name": "track", "shape": "rect", "radius": "{radius.full}", "boxExpr": {"fn": "trackBox"}, "effects": [{"type": "fill", "color": "{color.muted}"}]},

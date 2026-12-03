@@ -25,8 +25,19 @@ export function hit(s, ui) {
 /** The cell under the pointer, while it is over the group. */
 export const hot = (s, ui) => (ui.hover ? hit(s, ui) : s.force === "hover" ? s.current : -1);
 
-/** The focus ring round the current cell. */
-export const ringBox = (s, ui) => ringAround(cellBox(s, ui, s.current));
+const TROUGH_PAD = 2;
+
+/** Whether the group is a segmented control: its cells sit in one trough and a chosen cell is raised inside it. */
+export const segmented = (s) => s.variant === "segmented";
+
+/** The face of cell `i`: the cell's box, or in a segmented control inset by the trough's padding (the cells keep their centres). */
+export function faceOf(s, ui, i) {
+  const [x, y, w, h] = cellBox(s, ui, i);
+  return segmented(s) ? [x + TROUGH_PAD, y + TROUGH_PAD, w - 2 * TROUGH_PAD, h - 2 * TROUGH_PAD] : [x, y, w, h];
+}
+
+/** The focus ring round the current cell: outside it, or inside the face of a segmented control (its trough has no room outside). */
+export const ringBox = (s, ui) => (segmented(s) ? faceOf(s, ui, s.current) : ringAround(cellBox(s, ui, s.current)));
 export const ringShown = (s, ui) => !s.disabled && (ui.focusVisible || s.force === "focus");
 
 /** The cell's state: "pressed" while the pointer is down on it, "hover" over it, else "rest". */

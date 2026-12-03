@@ -287,3 +287,20 @@ test('O11 icons: every name draws a group in the ink, an "@" in a path is the in
   const editor = 'alert arrowDown arrowUp code cube eye eyeOff flame grid image layers lock lockOpen maximize play redo retry save stop undo'.split(' ')
   assert.deepEqual(editor.filter(n => !ICONS.includes(n)), [], 'the domain icons the editor draws')
 })
+
+// --- the segmented toggle group ------------------------------------------------------------------------------------------------------
+test('O12 segmented toggle group: one trough, the chosen cell raised inside it, the ring inside the face, a click chooses one', async () => {
+  const items = [{ value: 'a', label: 'A', pressed: true }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }]
+  const group = { ...stateOf('ooi_toggle_group'), items, type: 'single', variant: 'segmented', cmd: 'view', current: 1 }
+  const ui = { ...nothing, w: 304, h: 32, hover: false }
+  globalThis.token = n => resolved.light[n]
+  const { faces } = await load('ooi_toggle_group.js')
+  const drawn = faces(group, ui)
+  assert.equal((drawn.match(/<rect/g) ?? []).length, 1 + items.length, 'a trough and one face per cell')
+  assert.ok(drawn.includes(`fill="${resolved.light['color.secondary']}"`), 'the chosen cell is on the secondary surface')
+  const { ringBox } = await load('ooi_groups.js')
+  const [x, y, w, h] = ringBox(group, ui)
+  assert.ok(x >= 0 && y >= 0 && x + w <= ui.w && y + h <= ui.h, 'the ring stays inside the group (a trough has no room outside)')
+  const chosen = await run('ooi_toggle_group.js', 'click', group, { ...ui, hover: true, px: 150, py: 16 })
+  assert.deepEqual([chosen.$args.value, chosen.items.map(i => !!i.pressed)], ['b', [false, true, false]], 'one is chosen, the others released')
+})

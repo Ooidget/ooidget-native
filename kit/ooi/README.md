@@ -26,7 +26,7 @@ node --test kit/ooi/tests/ooi.test.mjs          # no host, no window
 lizard -C 15 -L 150 kit/ooi/components/*.js kit/ooi/*.mjs kit/ooi/tests/*.mjs
 ```
 
-The tests: O11 icons (every name draws, the editor set is there), O1 tokens (same names in both themes, hex only, the roles), O2 no literal colours and every token resolves in both themes, O3 contrast (every ink on its ground in both themes, from the components' own colour functions), O4 targets of 28 and up, O5 roles and names, O6 interface schemas, O7 the gallery shows every enum value and state flag, O8 the pack, O9 every overlay child is bound to its owner (dismiss, when, bind open), O10 handlers on plain state (tabs, accordion, pagination, lists, command, dialogs).
+The tests: O12 segmented toggle group (trough, raised chosen cell, ring inside, one chosen by a click), O11 icons (every name draws, the editor set is there), O1 tokens (same names in both themes, hex only, the roles), O2 no literal colours and every token resolves in both themes, O3 contrast (every ink on its ground in both themes, from the components' own colour functions), O4 targets of 28 and up, O5 roles and names, O6 interface schemas, O7 the gallery shows every enum value and state flag, O8 the pack, O9 every overlay child is bound to its owner (dismiss, when, bind open), O10 handlers on plain state (tabs, accordion, pagination, lists, command, dialogs).
 
 ## Pictures
 

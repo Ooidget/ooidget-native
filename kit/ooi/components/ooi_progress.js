@@ -1,4 +1,4 @@
-/** ooi_progress's code: a track 8 high in the middle of its frame; the fill is the value's share, or a 40% segment at phase. */
+/** ooi_progress's code: a track 8 high in the middle of its frame; the fill is the value's share of max, or a 40% segment at phase. */
 const HEIGHT = 8;
 const SEGMENT = 0.4;
 
@@ -12,5 +12,5 @@ export function fillBox(s, ui) {
     const left = Math.max(0, x);
     return [left, y, Math.max(0, Math.min(ui.w, x + len) - left), HEIGHT];
   }
-  return [0, y, (ui.w * Math.max(0, Math.min(100, s.value))) / 100, HEIGHT];
+  return [0, y, (ui.w * Math.max(0, Math.min(s.max, s.value))) / s.max, HEIGHT];
 }

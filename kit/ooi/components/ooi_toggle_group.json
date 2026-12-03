@@ -1,11 +1,11 @@
 {
- "about": "A set of toggles, as shadcn's Toggle Group: items of icon and label side by side, equal in width, 4 apart. type single: choosing one releases the others (and choosing it again releases it); multiple: each is its own. variant (default, outline) and size are the group's. The group takes the input: a click presses the cell under the pointer, Left and Right move the current cell, Enter and Space press it; one Tab stop for the whole group. Sends cmd with { value, pressed, values }.",
+ "about": "A set of toggles, as shadcn's Toggle Group: items of icon and label side by side, equal in width, 4 apart. type single: choosing one releases the others (and choosing it again releases it); multiple: each is its own. variant (default, outline, segmented) and size are the group's. The group takes the input: a click presses the cell under the pointer, Left and Right move the current cell, Enter and Space press it; one Tab stop for the whole group. Sends cmd with { value, pressed, values }.",
  "folder": "ooi",
  "interface": {
   "props": {
    "items": {"type": "array", "items": {"type": "object", "properties": {"value": {"type": "string"}, "label": {"type": "string"}, "icon": {"type": "string"}, "tip": {"type": "string"}, "pressed": {"type": "boolean"}, "disabled": {"type": "boolean"}}, "required": ["value"]}, "description": "The toggles; pressed is the model (a group-level value cannot yet be mapped onto items: see PLAN.md)."},
    "type": {"type": "string", "enum": ["single", "multiple"], "default": "multiple"},
-   "variant": {"type": "string", "enum": ["default", "outline"], "default": "default"},
+   "variant": {"type": "string", "enum": ["default", "outline", "segmented"], "default": "default", "description": "segmented: one trough (muted, the input border) with the chosen cell raised inside it, as a tab list or a view switch; its cells are inset 2 and the focus ring is drawn inside the chosen face."},
    "size": {"type": "string", "enum": ["xs", "sm", "default", "lg", "icon", "icon-xs", "icon-sm", "icon-lg"], "default": "default"},
    "tip": {"type": "string", "description": "The group's accessible name."},
    "current": {"type": "integer", "minimum": 0, "description": "The index the keyboard is on (the focus ring) and the arrows move; the group keeps it."},
