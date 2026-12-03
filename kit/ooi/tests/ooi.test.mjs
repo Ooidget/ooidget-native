@@ -252,6 +252,22 @@ test('O10 handlers: tabs choose by click and arrows, accordion toggles, paginati
   const tabs = { ...stateOf('ooi_tabs'), items: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B', disabled: true }, { value: 'c', label: 'C' }], value: 'a', cmd: 'tab' }
   assert.equal((await run('ooi_tabs.js', 'key', tabs, { key: 'ArrowRight' }, nothing)).value, 'c', 'arrows skip a disabled tab')
   assert.deepEqual((await run('ooi_tabs.js', 'click', tabs, { ...nothing, px: 4, py: 10 }))?.$cmd, 'tab', 'a click on the first tab')
+  assert.equal(await run('ooi_tabs.js', 'key', tabs, { key: 'ArrowRight', ctrl: true }, nothing), undefined, 'a chord is the window\'s, not the tabs\'')
+  // a bar: equal tabs centred in the frame, each with its own tip; a click and the arrows choose, the tip is a node's (the group gives none)
+  const bar = { ...tabs, variant: 'bar', itemWidth: 100, items: [{ value: 'a', label: 'A', icon: 'cube', tip: 'A, Ctrl+1' }, { value: 'b', label: 'B', icon: 'flame', tip: 'B, Ctrl+2' }, { value: 'c', label: 'C', tip: 'C' }] }
+  const tabsCode = await load('ooi_tabs.js')
+  globalThis.token = n => resolved.light[n]; globalThis.measure = t => String(t).length * 7
+  const at = (x) => ({ ...nothing, px: x, py: 10 })
+  assert.deepEqual(tabsCode.tabBoxes(bar, nothing).map(b => b[0]), [0 + (300 - 304) / 2, 100 + 2 + (300 - 304) / 2, 204 + (300 - 304) / 2], 'the bar centres its equal tabs, 2 apart')
+  assert.equal((await run('ooi_tabs.js', 'click', bar, at(150))).value, 'b', 'a click on the second tab of the bar')
+  assert.equal(tabsCode.tabTip({ ...bar, variant: 'default' }, at(5)), 'A, Ctrl+1', 'the group gives the tip of the tab under the pointer in default and line')
+  assert.equal(tabsCode.tabTip(bar, at(150)), '', 'in a bar the tips are the tabs\' own')
+  assert.deepEqual(tabsCode.ringBox(bar, nothing), [0, 5, 96, 31], 'the ring is inside the chosen tab\'s face')
+  assert.match(tabsCode.tabs(bar, nothing), /<rect[^>]*height="2"/, 'the chosen tab has its rule')
+  const stays = { ...bar, wrap: false, items: bar.items.map(i => ({ ...i })) }
+  assert.equal((await run('ooi_tabs.js', 'key', stays, { key: 'ArrowLeft' }, nothing)).value, 'a', 'wrap false: Left on the first stays on it (and still says so)')
+  assert.equal((await run('ooi_tabs.js', 'key', bar, { key: 'ArrowLeft' }, nothing)).value, 'c', 'wrap (the default): Left on the first goes round to the last')
+  assert.equal((await run('ooi_tabs.js', 'key', { ...stays, value: 'c' }, { key: 'Home' }, nothing)).value, 'a', 'Home goes to the first with wrap false too')
   const acc = { ...stateOf('ooi_accordion'), items: [{ value: 'a', title: 'A', open: true }, { value: 'b', title: 'B' }], current: 1 }
   const opened = await run('ooi_accordion.js', 'key', acc, { key: 'Enter' }, nothing)
   assert.deepEqual(opened.items.map(i => !!i.open), [false, true], 'single: opening closes the others')

@@ -1,5 +1,5 @@
 {
- "about": "Tabs, as shadcn's: a row of tabs, each as wide as its label and 16 each side. variant default: a muted trough with the chosen tab raised; line: a rule with the chosen tab underlined in the primary. A click chooses a tab, Left and Right move the choice (automatic activation), Home and End go to the ends; one Tab stop. The content of each tab is the author's: children shown with `when` against value. Sends cmd with { value }.",
+ "about": "Tabs, as shadcn's: a row of tabs, each as wide as its icon, label and 16 each side. variant default: a muted trough with the chosen tab raised; line: a rule with the chosen tab underlined in the primary; bar: for a bar along a window's edge, equal tabs (itemWidth, 2 apart) centred, the chosen one on the accent face under a 2-high rule in the foreground (no primary), each tab a node of its own (ooi_tab_cell) so it has its own tooltip. A tab may take an icon and a tip (its tooltip; in default and line the group gives it, shown at the group's left edge: the host anchors a tooltip to a node). A click chooses a tab, Left and Right move the choice (automatic activation), Home and End go to the ends; one Tab stop. The content of each tab is the author's: children shown with `when` against value. Sends cmd with { value }.",
  "folder": "ooi",
  "interface": {
   "props": {
@@ -16,6 +16,14 @@
       },
       "disabled": {
        "type": "boolean"
+      },
+      "icon": {
+       "type": "string",
+       "description": "An ooi_icons name, drawn before the label."
+      },
+      "tip": {
+       "type": "string",
+       "description": "The tab's tooltip."
       }
      },
      "required": [
@@ -32,7 +40,8 @@
     "type": "string",
     "enum": [
      "default",
-     "line"
+     "line",
+     "bar"
     ],
     "default": "default"
    },
@@ -62,6 +71,17 @@
    },
    "args": {
     "description": "The command's arguments; { value } is added."
+   },
+   "itemWidth": {
+    "type": "number",
+    "minimum": 28,
+    "default": 112,
+    "description": "variant bar: each tab's width."
+   },
+   "wrap": {
+    "type": "boolean",
+    "default": true,
+    "description": "Whether the arrows go round the ends; false: Left on the first and Right on the last stay on it."
    }
   },
   "events": {
@@ -84,11 +104,13 @@
    "disabled": false,
    "force": "",
    "cmd": "",
-   "args": null
+   "args": null,
+   "itemWidth": 112,
+   "wrap": true
   },
   "role": "tablist",
   "label": "s.tip || 'Tabs'",
-  "ariaItems": "s.items",
+  "ariaItems": "s.variant === 'bar' ? [] : s.items",
   "ariaActive": "s.items.findIndex(i => i.value === s.value)",
   "focusable": true,
   "cursor": "s.disabled ? 'default' : 'pointer'",
@@ -115,6 +137,34 @@
       "position": "inside"
      }
     ]
+   }
+  ],
+  "tooltip": "tabTip(s, ui)",
+  "layout": {
+   "dir": "row",
+   "gap": 2,
+   "justify": "center",
+   "align": "stretch"
+  },
+  "children": [
+   {
+    "use": "ooi_tab_cell",
+    "each": "items",
+    "when": "s.variant === 'bar'",
+    "basis": {
+     "fn": "cellBasis"
+    },
+    "bind": {
+     "chosen": "value",
+     "itemWidth": "itemWidth"
+    },
+    "bindItem": {
+     "value": "value",
+     "label": "label",
+     "icon": "icon",
+     "tip": "tip",
+     "disabled": "disabled"
+    }
    }
   ]
  }

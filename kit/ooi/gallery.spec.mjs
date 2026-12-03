@@ -128,6 +128,7 @@ const COMMANDS = [
   { label: 'Settings', value: 'settings', icon: 'folder', shortcut: 'Ctrl S' },
 ]
 const TABS = [{ value: 'account', label: 'Account' }, { value: 'password', label: 'Password' }, { value: 'billing', label: 'Billing', disabled: true }]
+const TABS_ICONS = [{ value: 'account', label: 'Account', icon: 'user', tip: 'Account, Ctrl+1' }, { value: 'password', label: 'Password', icon: 'lock', tip: 'Password, Ctrl+2' }, { value: 'billing', label: 'Billing', icon: 'download', tip: 'Billing', disabled: true }]
 const FAQ = [
   { value: 'a', title: 'Is it accessible?', content: 'Yes. It follows the WAI-ARIA pattern, with a name, a role and a focus ring in every state.', open: true },
   { value: 'b', title: 'Is it styled?', content: 'It reads the theme tokens, light and dark.' },
@@ -140,6 +141,8 @@ const OPEN = { open: true }
 export const pages2 = [
   { id: 'tabs', title: 'Tabs', component: 'ooi_tabs', cell: [320, 36], base: { items: TABS, value: 'account', tip: 'Settings' }, sections: [
     { title: 'Variants and states', rows: rows('variant', ['default', 'line']), cols: cols('rest', 'hover', 'pressed', 'focus', 'disabled') },
+    { title: 'Icon and tip per tab (default, line)', rows: rows('variant', ['default', 'line'], { items: TABS_ICONS }), cols: cols('rest', 'hover', 'focus') },
+    { title: 'Bar: equal tabs centred, a node each (icon, label, own tooltip), itemWidth', rows: [{ label: 'bar', props: { variant: 'bar', items: TABS_ICONS, itemWidth: 96 } }, { label: 'bar, narrow', props: { variant: 'bar', items: TABS_ICONS, itemWidth: 72 } }], cols: cols('rest', 'hover', 'pressed', 'focus', 'disabled') },
   ] },
   { id: 'accordion', title: 'Accordion', component: 'ooi_accordion', cell: [340, 190], base: { items: FAQ, tip: 'Questions' }, sections: [
     { title: 'Types and states', rows: rows('type', ['single', 'multiple']), cols: cols('rest', 'hover', 'focus', 'disabled') },
