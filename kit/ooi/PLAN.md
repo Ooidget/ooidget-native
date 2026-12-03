@@ -86,6 +86,8 @@ What the host has today, and what ooi uses of it: a child entry with `overlay: t
 
 ## Decisions
 
+- Icons: `ooi_icons.js` also holds the 20 domain icons the editor draws (alert, arrowDown, arrowUp, code, cube, eye, eyeOff, flame, grid, image, layers, lock, lockOpen, maximize, play, redo, retry, save, stop, undo; Lucide, ISC); an `@` in a path is the ink (stop's filled square). No gallery page: icons are a module, not a component with props; O11 holds every name to draw. Button `name`, `tone`, `shape: pill` and a ring-inset option are not added: the editor's adapter (`editor_button`, `extends ooi_button`) covers them.
+
 - Tokens, not opacity maths: each hover and pressed fill is a token, so contrast is testable and a theme owns its states.
 - The state is `force`, not a pointer script, because the snapshot driver cannot hold a button.
 - One module per component importing shared code; `{ fn: "module#name" }` instead of re-exports (the packer only sees `export function/const`).
