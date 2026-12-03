@@ -18,6 +18,9 @@ const GROUP = 80;
 const GAP = 8;
 const NONE = -1;
 const BAR = 2;
+/** A list whose `offInk` names a colour role draws a disabled row (its label, group and shortcut) in it instead of fading the row: a
+ * list that must stay readable where a row cannot be chosen (a command palette teaches its commands). */
+const offInk = (s, r) => (r.disabled && s.offInk ? token(`color.${s.offInk}`) : "");
 /** A list whose `bar` names a colour role draws a leading bar of that colour on the chosen row (`current`), as other lists mark theirs;
  * the labels then start a bar's width and a gap further in. */
 const lead = (s) => (s.bar ? BAR + 2 : 0);
@@ -59,7 +62,7 @@ export const surfaceBox = (s, ui) => [0, 0, ui.w, Math.min(ui.h, height(s))];
 
 function rowInk(s, r, lit) {
   const c = r.destructive ? token("color.destructive") : token(lit ? "color.accentForeground" : "color.popoverForeground");
-  return r.disabled ? fade(c, num("state.disabled")) : c;
+  return offInk(s, r) || (r.disabled ? fade(c, num("state.disabled")) : c);
 }
 
 /** What stands before the labels: the chosen row's bar (when the list names one) and a command's group. */
@@ -75,7 +78,7 @@ function drawRow(s, ui, r, lit) {
   if (r.header) return label(r.header, SIDE + 2, mid, num("type.caption"), num("type.medium"), token("color.mutedForeground"));
   const ink = rowInk(s, r, lit);
   const x = inset(s) + lead(s) + (grouped(s) ? GROUP : 0);
-  const quiet = fade(token("color.mutedForeground"), r.disabled ? num("state.disabled") : 1);
+  const quiet = offInk(s, r) || fade(token("color.mutedForeground"), r.disabled ? num("state.disabled") : 1);
   const body = [lit ? rect(PAD, r.y, ui.w - 2 * PAD, r.h, token("color.accent"), num("radius.sm")) : "", label(r.label, x, mid, num("type.body"), num("type.regular"), ink), leading(s, r, mid, quiet)];
   if (r.icon) body.push(icon(r.icon, ink, SIDE, mid - ICON / 2, ICON));
   if (r.checked && s.kind !== "listbox") body.push(icon("check", ink, SIDE, mid - ICON / 2, ICON));

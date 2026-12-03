@@ -50,3 +50,5 @@ Theme by changing the token sets; compose by `extends` (see `gallery/ooi_card_de
 Wave 5 (the editor overlays): `ooi_slider` takes `rangeColor`; `ooi_alert_dialog` takes `altLabel`/`altCmd` (a third action) and `cancelVariant`; list rows (`ooi_menu`, `ooi_select_list`, `ooi_command`) take `group` and `detail`. Tests O13 and O14 hold them; see PLAN.md "Wave 5 additions" (and the open gap: `ooi_command` rows cannot be clicked in the host).
 
 UI pass 5 (the editor's M6 exit review, all additive): list rows (`ooi_menu`, `ooi_select_list`, `ooi_command`) take `bar` (a colour role: a leading bar on the chosen row); `ooi_toggle_group` segmented takes `chosen` (a colour role for the chosen cell's edge); `ooi_switch` takes `offThumb` (a colour role for the unchecked thumb, the track staying the input colour in every phase). Tests O15 to O17; see PLAN.md "Pass 5 additions".
+
+UI pass 6 (additive): `ooi_list` takes `offInk` (a colour role: a disabled row is drawn in it, whole, instead of faded, for a list that must stay readable, as a command palette must). Test O18.

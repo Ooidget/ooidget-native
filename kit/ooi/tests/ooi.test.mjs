@@ -395,3 +395,15 @@ test('O17 switch: `offThumb` names the unchecked thumb\'s role and holds the tra
     assert.ok(contrast(resolved[theme]['color.foreground'], resolved[theme]['color.input']) >= 3, `${theme}: thumb 3:1 on the track`)
   }
 })
+
+test('O18 list: `offInk` draws a disabled row in that role, whole, in place of the fade; unasked it fades', async () => {
+  globalThis.token = n => resolved.light[n]
+  const { rowsSvg } = await load('ooi_list.js')
+  const ui = { ...nothing, hover: false, w: 300 }
+  const items = [{ label: 'Off', group: 'File', shortcut: 'Ctrl+O', disabled: true }]
+  const list = { items, current: -1, kind: 'command' }
+  const quiet = resolved.light['color.mutedForeground']
+  const fills = svg => [...svg.matchAll(/<text[^>]*fill="([^"]+)"/g)].map(m => m[1])
+  assert.ok(fills(rowsSvg(list, ui)).every(f => f !== quiet), 'unasked: every ink of the row is faded')
+  assert.deepEqual(fills(rowsSvg({ ...list, offInk: 'mutedForeground' }, ui)), [quiet, quiet, quiet], 'asked: group, label and shortcut in the role')
+})
