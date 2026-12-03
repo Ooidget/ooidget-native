@@ -46,3 +46,5 @@ Put `ooi_<name>` children in a widget with a `frame`, `props` and `bind`, and th
 ```
 
 Theme by changing the token sets; compose by `extends` (see `gallery/ooi_card_demo.json`).
+
+Wave 5 (the editor overlays): `ooi_slider` takes `rangeColor`; `ooi_alert_dialog` takes `altLabel`/`altCmd` (a third action) and `cancelVariant`; list rows (`ooi_menu`, `ooi_select_list`, `ooi_command`) take `group` and `detail`. Tests O13 and O14 hold them; see PLAN.md "Wave 5 additions" (and the open gap: `ooi_command` rows cannot be clicked in the host).

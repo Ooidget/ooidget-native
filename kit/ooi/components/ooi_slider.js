@@ -14,7 +14,9 @@ const thumbX = (s, ui) => THUMB / 2 + travel(ui) * share(s);
 
 export const trackBox = (s, ui) => [THUMB / 2, (ui.h - TRACK) / 2, Math.max(0, ui.w - THUMB), TRACK];
 export const rangeBox = (s, ui) => [THUMB / 2, (ui.h - TRACK) / 2, travel(ui) * share(s), TRACK];
-export const rangeInk = (s) => dim(s, token("color.primary"));
+/** The colour of the range and the thumb's border by `rangeColor` (a role, never a literal: the kit holds every ink to its contrast). */
+const rangeRole = (s) => ({ foreground: token("color.foreground"), mutedForeground: token("color.mutedForeground") })[s.rangeColor] ?? token("color.primary");
+export const rangeInk = (s) => dim(s, rangeRole(s));
 export const trackInk = (s) => dim(s, token("color.muted"));
 
 /** The thumb, with a halo under the pointer (and larger pressed) and the focus ring when the keyboard is on it. */
@@ -24,7 +26,7 @@ export function thumb(s, ui) {
   const ph = phase(s, ui);
   const halo = ph === "hover" || ph === "pressed" ? `<circle cx="${cx}" cy="${cy}" r="${HALO / 2 + (ph === "pressed" ? 2 : 0)}" fill="${fade(token("color.ring"), 0.25)}"/>` : "";
   const ring = !s.disabled && (ui.focusVisible || s.force === "focus") ? `<circle cx="${cx}" cy="${cy}" r="${THUMB / 2 + num("stroke.gap") + num("stroke.ring") / 2}" fill="none" stroke="${token("color.ring")}" stroke-width="${num("stroke.ring")}"/>` : "";
-  return `${halo}<circle cx="${cx}" cy="${cy}" r="${THUMB / 2 - 1}" fill="${dim(s, token("color.background"))}" stroke="${dim(s, token("color.primary"))}" stroke-width="2"/>${ring}`;
+  return `${halo}<circle cx="${cx}" cy="${cy}" r="${THUMB / 2 - 1}" fill="${dim(s, token("color.background"))}" stroke="${dim(s, rangeRole(s))}" stroke-width="2"/>${ring}`;
 }
 
 const snap = (s, v) => Math.max(s.min, Math.min(s.max, Math.round((v - s.min) / s.step) * s.step + s.min));

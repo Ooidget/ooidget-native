@@ -1,6 +1,6 @@
 /** The list of a select, a dropdown or context menu and the command palette: rows of items, separators and group headers on the
  * popover surface. It lays the rows out, draws them, finds the row at the pointer and moves, picks and closes by keys. The state
- * it reads: items ({ label, value, icon, shortcut, checked, disabled, destructive } | { separator } | { header }), current (the
+ * it reads: items ({ label, value, icon, shortcut, group, detail, checked, disabled, destructive } | { separator } | { header }), current (the
  * keyboard's row), value (a listbox's chosen one), top (room kept above the rows), kind ("listbox" shows the choice with a check
  * at the right; a menu shows its checked items with one at the left). */
 import { fade, num } from "./ooi_core.js";
@@ -14,6 +14,8 @@ const PAD = 4;
 const SIDE = 8;
 const INSET = 28;
 const ICON = 16;
+const GROUP = 80;
+const GAP = 8;
 const NONE = -1;
 
 const heightOf = (it) => (it.separator ? SEP : it.header ? HEAD : ITEM);
@@ -33,6 +35,8 @@ export function layout(s) {
 export const height = (s) => layout(s).reduce((sum, r) => sum + r.h, (s.top ?? 0) + 2 * PAD);
 
 const inset = (s) => (s.kind !== "listbox" && s.items.some((it) => it.icon || "checked" in it) ? INSET : SIDE);
+/** A command list whose items name a `group` keeps a quiet column of it before the labels (a list ranked best first, not grouped). */
+const grouped = (s) => s.items.some((it) => it.group);
 
 /** The index of the item under the pointer, or -1. */
 export function hit(s, ui) {
@@ -60,12 +64,17 @@ function drawRow(s, ui, r, lit) {
   if (r.separator) return rect(SIDE, mid, ui.w - 2 * SIDE, 1, token("color.border"));
   if (r.header) return label(r.header, SIDE + 2, mid, num("type.caption"), num("type.medium"), token("color.mutedForeground"));
   const ink = rowInk(s, r, lit);
-  const x = inset(s);
+  const x = inset(s) + (grouped(s) ? GROUP : 0);
+  const quiet = fade(token("color.mutedForeground"), r.disabled ? num("state.disabled") : 1);
   const body = [lit ? rect(PAD, r.y, ui.w - 2 * PAD, r.h, token("color.accent"), num("radius.sm")) : "", label(r.label, x, mid, num("type.body"), num("type.regular"), ink)];
+  if (r.group) body.push(label(r.group, inset(s), mid, num("type.caption"), num("type.regular"), quiet));
   if (r.icon) body.push(icon(r.icon, ink, SIDE, mid - ICON / 2, ICON));
   if (r.checked && s.kind !== "listbox") body.push(icon("check", ink, SIDE, mid - ICON / 2, ICON));
   if (s.kind === "listbox" && r.value === s.value) body.push(icon("check", ink, right - ICON, mid - ICON / 2, ICON));
-  if (r.shortcut) body.push(label(r.shortcut, right, mid, num("type.caption"), num("type.regular"), fade(token("color.mutedForeground"), r.disabled ? num("state.disabled") : 1), "end"));
+  // (a detail sits at the right, before the listbox's check)
+  const edge = s.kind === "listbox" ? right - ICON - GAP : right;
+  if (r.detail) body.push(label(r.detail, edge, mid, num("type.caption"), num("type.regular"), quiet, "end"));
+  if (r.shortcut) body.push(label(r.shortcut, right, mid, num("type.caption"), num("type.regular"), quiet, "end"));
   return body.join("");
 }
 

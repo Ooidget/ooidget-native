@@ -68,6 +68,7 @@ export const pages1 = [
   ] },
   { id: 'slider', title: 'Slider', component: 'ooi_slider', cell: [176, 28], base: { label: 'Volume' }, sections: [
     { title: 'States', rows: [{ label: '0', props: { value: 0 } }, { label: '40', props: { value: 40 } }, { label: '100', props: { value: 100 } }], cols: cols('rest', 'hover', 'pressed', 'focus', 'disabled') },
+    { title: 'Range colour', rows: rows('rangeColor', ['primary', 'foreground', 'mutedForeground'], { value: 40 }), cols: cols('rest', 'focus') },
   ] },
   { id: 'label', title: 'Label', component: 'ooi_label', cell: [120, 20], base: { text: 'Email address' }, sections: [
     { title: 'States', rows: [{ label: 'plain', props: {} }, { label: 'required', props: { required: true } }], cols: cols('rest', 'disabled') },
@@ -127,6 +128,14 @@ const COMMANDS = [
   { label: 'Profile', value: 'profile', icon: 'user', shortcut: 'Ctrl P' },
   { label: 'Settings', value: 'settings', icon: 'folder', shortcut: 'Ctrl S' },
 ]
+// (a list the app ranks best first: each row names its group in a quiet column, and may say a detail at the right)
+const RANKED = [
+  { label: 'Undo', value: 'edit.undo', group: 'Edit', shortcut: 'Ctrl+Z' },
+  { label: 'Redo', value: 'edit.redo', group: 'Edit', shortcut: 'Ctrl+Shift+Z', disabled: true },
+  { label: 'Go to Preview', value: 'workspace.preview', group: 'View', shortcut: 'Ctrl+3' },
+  { label: 'Save', value: 'file.save', group: 'File' },
+]
+const DETAILED = [{ label: 'Sphere', value: 'sphere', detail: 'preview 0.5' }, { label: 'Box', value: 'box', detail: 'saved 1' }, { label: 'Cylinder', value: 'cylinder' }]
 const TABS = [{ value: 'account', label: 'Account' }, { value: 'password', label: 'Password' }, { value: 'billing', label: 'Billing', disabled: true }]
 const TABS_ICONS = [{ value: 'account', label: 'Account', icon: 'user', tip: 'Account, Ctrl+1' }, { value: 'password', label: 'Password', icon: 'lock', tip: 'Password, Ctrl+2' }, { value: 'billing', label: 'Billing', icon: 'download', tip: 'Billing', disabled: true }]
 const FAQ = [
@@ -167,6 +176,7 @@ export const pages2 = [
   ] },
   { id: 'select-list', title: 'Select list', component: 'ooi_select_list', cell: [200, 140], base: { items: FRUIT, kind: 'listbox', value: 'banana', tip: 'Fruit' }, sections: [
     { title: 'Rest, pointer, keyboard', rows: [{ label: 'list', props: {} }], cols: [{ label: 'Rest', props: {} }, { label: 'Hover', props: { force: 'hover', current: 0 } }, { label: 'Focus', props: { force: 'focus', current: 3 } }] },
+    { title: 'A detail at the right, before the check', rows: [{ label: 'detail', props: { items: DETAILED, value: 'box' } }], cols: [{ label: 'Rest', props: {} }, { label: 'Focus', props: { force: 'focus', current: 0 } }] },
   ] },
   { id: 'select', title: 'Select', component: 'ooi_select', cell: [200, 36], base: { items: FRUIT, label: 'Fruit' }, sections: [
     { title: 'Closed', rows: [{ label: 'placeholder', props: { placeholder: 'Pick a fruit' } }, { label: 'chosen', props: { value: 'banana' } }], cols: cols('rest', 'hover', 'focus', 'disabled', 'invalid') },
@@ -194,6 +204,8 @@ export const pages2 = [
   ] },
   { id: 'alert-dialog', title: 'Alert Dialog', component: 'ooi_alert_dialog', cell: [560, 300], base: { title: 'Are you absolutely sure?', description: 'This action cannot be undone. This will permanently delete your account.', confirmLabel: 'Delete account' }, sections: [
     { title: 'Destructive and plain', rows: rows('confirmVariant', ['destructive', 'default']), cols: [{ label: 'Rest', props: {} }] },
+    { title: 'Cancel as the primary (the safe default of a destructive question)', rows: rows('cancelVariant', ['default', 'outline'], { confirmLabel: 'Delete' }), cols: [{ label: 'Rest', props: {} }] },
+    { title: 'A third action', rows: [{ label: 'Don\u2019t Save', props: { title: 'Save the changes?', description: 'Your changes are lost if you do not save them.', confirmLabel: 'Save', confirmVariant: 'default', altLabel: 'Don\u2019t Save', altCmd: 'discard' } }], cols: [{ label: 'Rest', props: {} }] },
   ] },
   { id: 'sheet', title: 'Sheet', component: 'ooi_sheet', cell: [560, 300], base: { title: 'Edit profile', description: 'Make changes to your profile here.', confirmLabel: 'Save changes', size: 280 }, sections: [
     { title: 'Sides', rows: rows('side', ['right', 'left', 'top', 'bottom'], { confirmVariant: 'default' }), cols: [{ label: 'Rest', props: {} }] },
@@ -201,6 +213,7 @@ export const pages2 = [
   ] },
   { id: 'command', title: 'Command', component: 'ooi_command', cell: [480, 300], base: { items: COMMANDS, tip: 'Command menu' }, sections: [
     { title: 'Empty field, filtered, nothing found', rows: [{ label: 'all', props: {} }, { label: 'query "set"', props: { query: 'set' } }, { label: 'no match', props: { query: 'zzz' } }], cols: [{ label: 'Rest', props: {} }, { label: 'Hover', props: { force: 'hover', current: 1 } }, { label: 'Focus', props: { force: 'focus', current: 5 } }] },
+    { title: 'Ranked by the app: a group column, shortcuts, a disabled row', rows: [{ label: 'group', props: { items: RANKED } }], cols: [{ label: 'Rest', props: {} }, { label: 'Focus', props: { force: 'focus', current: 2 } }] },
   ] },
 ]
 

@@ -320,3 +320,36 @@ test('O12 segmented toggle group: one trough, the chosen cell raised inside it, 
   const chosen = await run('ooi_toggle_group.js', 'click', group, { ...ui, hover: true, px: 150, py: 16 })
   assert.deepEqual([chosen.$args.value, chosen.items.map(i => !!i.pressed)], ['b', [false, true, false]], 'one is chosen, the others released')
 })
+
+// --- the slider's range colour -----------------------------------------------------------------------------------------------------
+test('O13 slider: rangeColor picks the role of the range and the thumb border (primary by default), each 3:1 on the card in both themes', async () => {
+  const { rangeInk, thumb } = await load('ooi_slider.js')
+  const ink = (theme, rangeColor) => { globalThis.token = n => resolved[theme][n]; return rangeInk({ ...stateOf('ooi_slider'), value: 40, rangeColor }) }
+  for (const theme of THEMES) {
+    const role = { primary: 'color.primary', foreground: 'color.foreground', mutedForeground: 'color.mutedForeground' }
+    for (const [rangeColor, token] of Object.entries(role)) {
+      assert.equal(ink(theme, rangeColor), resolved[theme][token], `${rangeColor} in ${theme}`)
+      assert.ok(contrast(resolved[theme][token], resolved[theme]['color.card']) >= 3, `${rangeColor} is 3:1 on the card in ${theme}`)
+    }
+    assert.equal(ink(theme, ''), resolved[theme]['color.primary'], 'an unknown role falls back to the primary')
+  }
+  globalThis.token = n => resolved.light[n]
+  const drawn = thumb({ ...stateOf('ooi_slider'), value: 40, rangeColor: 'foreground' }, { ...nothing, w: 176, h: 28 })
+  assert.ok(drawn.includes(`stroke="${resolved.light['color.foreground']}"`), 'the thumb border follows the range colour')
+})
+
+// --- a list's group column and detail ----------------------------------------------------------------------------------------------------
+test('O14 list rows: a group is a quiet column before the labels, a detail sits at the right (before a listbox\'s check), neither without being asked', async () => {
+  globalThis.token = n => resolved.light[n]
+  const { rowsSvg } = await load('ooi_list.js')
+  const ui = { ...nothing, hover: false, w: 300 }
+  const plain = rowsSvg({ items: [{ label: 'Undo' }], current: 0, kind: 'command' }, ui)
+  const grouped = rowsSvg({ items: [{ label: 'Undo', group: 'Edit', detail: 'was 1' }], current: 0, kind: 'command' }, ui)
+  assert.ok(!plain.includes('Edit') && !plain.includes('was 1'), 'nothing extra drawn unasked')
+  assert.ok(grouped.includes('Edit') && grouped.includes('was 1'), 'the group and the detail are drawn')
+  const xOf = (svg, word) => Number(new RegExp(`<text[^>]*x="([\\d.]+)"[^>]*>${word}<`).exec(svg)?.[1])
+  assert.ok(xOf(grouped, 'Undo') > xOf(plain, 'Undo'), 'the label moves right of the group column')
+  const listbox = rowsSvg({ items: [{ label: 'Box', value: 'b', detail: 'saved 1' }], value: 'b', current: 0, kind: 'listbox' }, ui)
+  const detailX = Number(/<text[^>]*x="([\d.]+)"[^>]*>saved 1</.exec(listbox)?.[1])
+  assert.ok(detailX <= ui.w - 8 - 16 - 8, 'the detail ends before the check (at the right edge less the side, the check and a gap)')
+})

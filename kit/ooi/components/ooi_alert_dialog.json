@@ -1,5 +1,5 @@
 {
- "about": "An alert dialog, as shadcn's: a modal that interrupts for a decision (delete, discard): a dimmed window, a card with a title, a description and two buttons - Cancel and the confirm, destructive by default - and no close button, no way out but its buttons and Escape (cancel). Role alertdialog, modal. An overlay child of the app (drawn over everything, hit first); it takes the focus as it shows. The app's own fields go in a component that extends it. Sends cmd (confirm) or cancelCmd, and writes open false.",
+ "about": "An alert dialog, as shadcn's: a modal that interrupts for a decision (delete, discard): a dimmed window, a card with a title, a description and two buttons - Cancel and the confirm, destructive by default (a third at the left when altLabel is set; Cancel can be the primary: cancelVariant) - and no close button, no way out but its buttons and Escape (cancel). Role alertdialog, modal. An overlay child of the app (drawn over everything, hit first); it takes the focus as it shows. The app's own fields go in a component that extends it. Sends cmd (confirm) or cancelCmd, and writes open false.",
  "folder": "ooi",
  "interface": {
   "props": {
@@ -31,6 +31,23 @@
    },
    "cancelLabel": {
     "type": "string"
+   },
+   "cancelVariant": {
+    "type": "string",
+    "enum": [
+     "outline",
+     "default"
+    ],
+    "default": "outline",
+    "description": "default makes Cancel the dialog's primary button: the safe answer of a destructive question."
+   },
+   "altLabel": {
+    "type": "string",
+    "description": "A third action at the card's left (Don't Save beside Cancel and Save); none while empty."
+   },
+   "altCmd": {
+    "type": "string",
+    "description": "Sent by the third action."
    },
    "cmd": {
     "type": "string",
@@ -68,6 +85,9 @@
    "confirmLabel": "Continue",
    "confirmVariant": "destructive",
    "cancelLabel": "Cancel",
+   "cancelVariant": "outline",
+   "altLabel": "",
+   "altCmd": "",
    "cmd": "",
    "cancelCmd": "",
    "args": null,
@@ -159,12 +179,30 @@
      "h": 36
     },
     "props": {
-     "size": "default",
-     "variant": "outline"
+     "size": "default"
     },
     "bind": {
      "label": "cancelLabel",
-     "cmd": "cancelCmd"
+     "cmd": "cancelCmd",
+     "variant": "cancelVariant"
+    }
+   },
+   {
+    "use": "ooi_button",
+    "when": "!!s.altLabel",
+    "frame": {
+     "l": "(ui.w - s.width) / 2 + 24 - 12",
+     "t": "(ui.h + s.height) / 2 - 24 - 36",
+     "w": 112,
+     "h": 36
+    },
+    "props": {
+     "size": "default",
+     "variant": "ghost"
+    },
+    "bind": {
+     "label": "altLabel",
+     "cmd": "altCmd"
     }
    }
   ]

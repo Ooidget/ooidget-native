@@ -5,7 +5,7 @@
   "props": {
    "items": {
     "type": "array",
-    "description": "Each { label, value, icon, shortcut, disabled } or { header: 'Group' } or { separator: true }."
+    "description": "Each { label, value, icon, shortcut, group, detail, disabled } or { header: 'Group' } or { separator: true }."
    },
    "query": {
     "type": "string",
