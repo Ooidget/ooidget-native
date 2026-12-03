@@ -7,6 +7,7 @@
    "checked": {"type": "boolean"},
    "disabled": {"type": "boolean"},
    "invalid": {"type": "boolean"},
+   "offThumb": {"type": "string", "description": "A colour role (\"foreground\", ...): the unchecked thumb, on a track that keeps the input colour in every phase (for a dark ground, where the page colour is dark). The ground's colour while empty."},
    "force": {"type": "string", "enum": ["", "hover", "pressed", "focus"]},
    "tip": {"type": "string"},
    "cmd": {"type": "string"},
@@ -16,7 +17,7 @@
  },
  "widget": {
   "size": [160, 28],
-  "state": {"label": "", "checked": false, "disabled": false, "invalid": false, "force": "", "tip": "", "cmd": "", "args": null, "markW": 32},
+  "state": {"label": "", "checked": false, "disabled": false, "invalid": false, "offThumb": "", "force": "", "tip": "", "cmd": "", "args": null, "markW": 32},
   "role": "switch",
   "aria": {"checked": "s.checked ? 'true' : 'false'"},
   "label": "s.tip || s.label",

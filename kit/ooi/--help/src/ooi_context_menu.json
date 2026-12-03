@@ -1,0 +1,112 @@
+{
+ "about": "A context menu, as shadcn's: an area (the frame) that opens ooi_menu at the pointer on a secondary click or the menu key. The area draws a dashed edge and its label (the author's own content goes over it as siblings); the menu is an overlay child with the keys and the pick of ooi_menu. The host's own $menu is not used: it is drawn in the host's tokens, not ooi's.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "label": {
+    "type": "string",
+    "description": "What the area says, and its accessible name."
+   },
+   "items": {
+    "type": "array",
+    "description": "Each { label, value, icon, shortcut, group, detail, checked, disabled, destructive } or { separator: true } or { header: 'Group' }."
+   },
+   "disabled": {
+    "type": "boolean"
+   },
+   "open": {
+    "type": "boolean"
+   },
+   "cmd": {
+    "type": "string"
+   },
+   "args": {
+    "description": "The command's arguments."
+   },
+   "current": {
+    "type": "integer",
+    "minimum": 0,
+    "description": "The keyboard's row in the open list; it opens on the chosen one."
+   },
+   "mx": {
+    "type": "number",
+    "description": "Where the menu opens: the pointer's x in the area."
+   },
+   "my": {
+    "type": "number"
+   }
+  },
+  "events": {
+   "(cmd)": {
+    "description": "A pick: args, { value, checked }."
+   }
+  }
+ },
+ "widget": {
+  "size": [
+   300,
+   150
+  ],
+  "state": {
+   "label": "Right click here",
+   "items": [],
+   "open": false,
+   "current": 0,
+   "mx": 0,
+   "my": 0,
+   "disabled": false,
+   "cmd": "",
+   "args": null
+  },
+  "role": "group",
+  "label": "s.label",
+  "layers": [
+   {
+    "name": "edge",
+    "svgExpr": {
+     "fn": "border"
+    }
+   },
+   {
+    "name": "label",
+    "text": "s.label",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "size": "{type.body}",
+    "font": "{font.sans}",
+    "colorExpr": {
+     "fn": "inkOf"
+    },
+    "align": "center"
+   }
+  ],
+  "children": [
+   {
+    "use": "ooi_menu",
+    "overlay": true,
+    "dismiss": "open",
+    "when": "s.open",
+    "frame": {
+     "l": "s.mx",
+     "t": "s.my",
+     "w": 224,
+     "h": "s.items.reduce((a, i) => a + (i.separator ? 9 : i.header ? 28 : 32), 8)"
+    },
+    "props": {
+     "force": "focus"
+    },
+    "bind": {
+     "items": "items",
+     "open": "open",
+     "current": "current",
+     "cmd": "cmd",
+     "args": "args"
+    }
+   }
+  ]
+ }
+}

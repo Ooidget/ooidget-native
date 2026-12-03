@@ -1,0 +1,17 @@
+{
+ "about": "One toggle of a toggle group: its icon and label, centred. The group draws its face and takes the input; the cell only carries the content, so it is not in the Tab order. Named by tip or label, pressed in its aria.",
+ "folder": "ooi",
+ "interface": {"props": {"label": {"type": "string"}, "icon": {"type": "string"}, "tip": {"type": "string"}, "size": {"type": "string"}, "pressed": {"type": "boolean"}, "disabled": {"type": "boolean"}}},
+ "widget": {
+  "size": [48, 36],
+  "state": {"label": "", "icon": "", "iconEnd": "", "tip": "", "size": "default", "align": "center", "pressed": false, "disabled": false, "loading": false},
+  "role": "button",
+  "aria": {"pressed": "s.pressed ? 'true' : 'false'"},
+  "label": "s.tip || s.label",
+  "tooltip": "s.tip",
+  "layers": [
+   {"name": "glyphs", "svgExpr": {"fn": "ooi_cell#glyphs"}},
+   {"name": "label", "text": "s.label", "when": "!!s.label && !s.size.startsWith('icon')", "boxExpr": {"fn": "ooi_cell#labelBox"}, "sizeExpr": {"fn": "ooi_content#textSize"}, "weight": "{type.medium}", "font": "{font.sans}", "colorExpr": {"fn": "ooi_cell#textInk"}, "align": "left"}
+  ]
+ }
+}

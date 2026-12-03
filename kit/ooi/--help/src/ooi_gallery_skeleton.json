@@ -1,0 +1,186 @@
+{
+ "about": "Every state of ooi_skeleton, drawn by the real component (generated from gallery.spec.mjs).",
+ "folder": "ooi gallery",
+ "widget": {
+  "size": [
+   336,
+   308
+  ],
+  "fit": "fill",
+  "state": {},
+  "layers": [
+   {
+    "name": "page",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.background}"
+     }
+    ]
+   },
+   {
+    "name": "title",
+    "text": "\"Skeleton\"",
+    "frame": {
+     "l": 24,
+     "t": 24,
+     "w": 480,
+     "h": 28
+    },
+    "size": "{type.heading}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   },
+   {
+    "name": "section",
+    "text": "\"Shapes\"",
+    "frame": {
+     "l": 24,
+     "t": 60,
+     "w": 480,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 136,
+     "t": 92,
+     "w": 160,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"line\"",
+    "frame": {
+     "l": 24,
+     "t": 112,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"pulse 0.5\"",
+    "frame": {
+     "l": 24,
+     "t": 144,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "section",
+    "text": "\"Circle\"",
+    "frame": {
+     "l": 24,
+     "t": 192,
+     "w": 480,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 136,
+     "t": 224,
+     "w": 72,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"circle\"",
+    "frame": {
+     "l": 24,
+     "t": 252,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   }
+  ],
+  "children": [
+   {
+    "use": "ooi_skeleton",
+    "frame": {
+     "l": 136,
+     "t": 112,
+     "w": 160,
+     "h": 16
+    },
+    "props": {}
+   },
+   {
+    "use": "ooi_skeleton",
+    "frame": {
+     "l": 136,
+     "t": 144,
+     "w": 160,
+     "h": 16
+    },
+    "props": {
+     "pulse": 0.5
+    }
+   },
+   {
+    "use": "ooi_skeleton",
+    "frame": {
+     "l": 136,
+     "t": 244,
+     "w": 32,
+     "h": 32
+    },
+    "props": {
+     "circle": true
+    }
+   }
+  ]
+ }
+}

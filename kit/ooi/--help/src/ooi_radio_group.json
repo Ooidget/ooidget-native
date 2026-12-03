@@ -1,0 +1,33 @@
+{
+ "about": "A set of radio options, as shadcn's Radio Group: one is chosen. The group takes the input: a click chooses the option under the pointer; Up and Down (and Left and Right) move the choice, as radios do; Space chooses the current one; one Tab stop for the whole group. Options are 28 high, 4 apart. Sends cmd with { value }.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "items": {"type": "array", "items": {"type": "object", "properties": {"value": {"type": "string"}, "label": {"type": "string"}, "checked": {"type": "boolean"}, "disabled": {"type": "boolean"}}, "required": ["value", "label"]}, "description": "The options; checked is the model."},
+   "tip": {"type": "string", "description": "The group's accessible name."},
+   "invalid": {"type": "boolean"},
+   "current": {"type": "integer", "minimum": 0, "description": "The index the keyboard is on (the focus ring) and the arrows move; the group keeps it."},
+   "disabled": {"type": "boolean"},
+   "force": {"type": "string", "enum": ["", "hover", "pressed", "focus"]},
+   "cmd": {"type": "string"},
+   "args": {"description": "The command's arguments."}
+  },
+  "events": {"(cmd)": {"description": "Each choice: args and { value }."}}
+ },
+ "widget": {
+  "size": [200, 96],
+  "state": {"items": [], "tip": "", "invalid": false, "disabled": false, "force": "", "cmd": "", "args": null, "current": 0, "axis": "column", "value": ""},
+  "role": "radiogroup",
+  "label": "s.tip || 'Options'",
+  "focusable": true,
+  "cursor": "s.disabled ? 'default' : 'pointer'",
+  "layout": {"dir": "column", "gap": 4, "align": "stretch"},
+  "layers": [
+   {"name": "marks", "svgExpr": {"fn": "marks"}},
+   {"name": "ring", "shape": "rect", "radius": "{radius.full}", "boxExpr": {"fn": "ringBox"}, "when": "!s.disabled && (ui.focusVisible || s.force === 'focus')", "effects": [{"type": "stroke", "width": "{stroke.ring}", "color": "{color.ring}", "position": "inside"}]}
+  ],
+  "children": [
+   {"use": "ooi_radio_cell", "each": "items", "basis": 28, "bindItem": {"label": "label", "checked": "checked", "disabled": "disabled"}}
+  ]
+ }
+}

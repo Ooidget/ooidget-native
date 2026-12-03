@@ -1,0 +1,185 @@
+{
+ "about": "Every state of ooi_kbd, drawn by the real component (generated from gallery.spec.mjs).",
+ "folder": "ooi gallery",
+ "widget": {
+  "size": [
+   512,
+   164
+  ],
+  "fit": "fill",
+  "state": {},
+  "layers": [
+   {
+    "name": "page",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.background}"
+     }
+    ]
+   },
+   {
+    "name": "title",
+    "text": "\"Kbd\"",
+    "frame": {
+     "l": 24,
+     "t": 24,
+     "w": 480,
+     "h": 28
+    },
+    "size": "{type.heading}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   },
+   {
+    "name": "section",
+    "text": "\"Keys\"",
+    "frame": {
+     "l": 24,
+     "t": 60,
+     "w": 480,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Ctrl\"",
+    "frame": {
+     "l": 136,
+     "t": 92,
+     "w": 72,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"K\"",
+    "frame": {
+     "l": 224,
+     "t": 92,
+     "w": 72,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Esc\"",
+    "frame": {
+     "l": 312,
+     "t": 92,
+     "w": 72,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Enter\"",
+    "frame": {
+     "l": 400,
+     "t": 92,
+     "w": 72,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"keys\"",
+    "frame": {
+     "l": 24,
+     "t": 114,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   }
+  ],
+  "children": [
+   {
+    "use": "ooi_kbd",
+    "frame": {
+     "l": 136,
+     "t": 112,
+     "w": 48,
+     "h": 20
+    },
+    "props": {
+     "label": "Ctrl"
+    }
+   },
+   {
+    "use": "ooi_kbd",
+    "frame": {
+     "l": 224,
+     "t": 112,
+     "w": 48,
+     "h": 20
+    },
+    "props": {
+     "label": "K"
+    }
+   },
+   {
+    "use": "ooi_kbd",
+    "frame": {
+     "l": 312,
+     "t": 112,
+     "w": 48,
+     "h": 20
+    },
+    "props": {
+     "label": "Esc"
+    }
+   },
+   {
+    "use": "ooi_kbd",
+    "frame": {
+     "l": 400,
+     "t": 112,
+     "w": 48,
+     "h": 20
+    },
+    "props": {
+     "label": "Enter"
+    }
+   }
+  ]
+ }
+}

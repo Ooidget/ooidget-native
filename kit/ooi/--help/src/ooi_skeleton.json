@@ -1,0 +1,19 @@
+{
+ "about": "A skeleton, as shadcn's: a muted block standing in for content that is coming. Its shape is its frame (radius: md, or a circle). pulse (0..1, advanced by the app: no widget clock exists) fades it; at 0 it is still. Decorative.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "circle": {"type": "boolean"},
+   "pulse": {"type": "number", "minimum": 0, "maximum": 1}
+  }
+ },
+ "widget": {
+  "size": [160, 16],
+  "state": {"circle": false, "pulse": 0},
+  "role": "presentation",
+  "label": "''",
+  "layers": [
+   {"name": "block", "shape": "rect", "frame": {"l": 0, "t": 0, "r": 0, "b": 0}, "radiusExpr": {"fn": "radius"}, "opacityExpr": "1 - 0.5 * Math.sin(Math.PI * (s.pulse % 1))", "effects": [{"type": "fill", "color": "{color.border}"}]}
+  ]
+ }
+}

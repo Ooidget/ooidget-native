@@ -1,0 +1,15 @@
+{
+ "about": "A keyboard key, as shadcn's Kbd: its label (a key name or a symbol) on the muted surface, 20 high, at least 20 wide. Not interactive.",
+ "folder": "ooi",
+ "interface": {"props": {"label": {"type": "string"}}},
+ "widget": {
+  "size": [24, 20],
+  "state": {"label": ""},
+  "role": "note",
+  "label": "s.label",
+  "layers": [
+   {"name": "face", "shape": "rect", "radius": "{radius.sm}", "boxExpr": {"fn": "box"}, "effects": [{"type": "fill", "color": "{color.muted}"}]},
+   {"name": "label", "text": "s.label", "frame": {"l": 0, "t": 0, "r": 0, "b": 0}, "size": "{type.caption}", "weight": "{type.medium}", "font": "{font.sans}", "color": "{color.mutedForeground}", "align": "center"}
+  ]
+ }
+}

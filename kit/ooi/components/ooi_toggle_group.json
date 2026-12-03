@@ -10,6 +10,7 @@
    "tip": {"type": "string", "description": "The group's accessible name."},
    "current": {"type": "integer", "minimum": 0, "description": "The index the keyboard is on (the focus ring) and the arrows move; the group keeps it."},
    "disabled": {"type": "boolean"},
+   "chosen": {"type": "string", "description": "Segmented only: a colour role (\"foreground\", ...) for the chosen cell's edge, where the trough's own edge and the chosen one would read as one. The input colour while empty."},
    "force": {"type": "string", "enum": ["", "hover", "pressed", "focus"]},
    "cmd": {"type": "string"},
    "args": {"description": "The command's arguments."}
@@ -18,7 +19,7 @@
  },
  "widget": {
   "size": [220, 36],
-  "state": {"items": [], "type": "multiple", "variant": "default", "size": "default", "tip": "", "disabled": false, "force": "", "cmd": "", "args": null, "current": 0, "axis": "row"},
+  "state": {"items": [], "type": "multiple", "variant": "default", "size": "default", "tip": "", "disabled": false, "chosen": "", "force": "", "cmd": "", "args": null, "current": 0, "axis": "row"},
   "role": "group",
   "label": "s.tip || 'Toggle group'",
   "focusable": true,

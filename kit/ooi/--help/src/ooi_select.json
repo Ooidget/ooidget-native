@@ -1,0 +1,180 @@
+{
+ "about": "A select, as shadcn's: a trigger that shows the chosen option's label (or the placeholder in the muted colour) and a chevron, and a list that opens under it. States: rest, hover, focus-visible, open (ring border), disabled, invalid. A click, Enter, Space or Down opens the list, which is an overlay child (ooi_select_list: drawn over everything, hit first, closed by a press outside or Escape); choosing writes value back and sends cmd with { value }. The list's height is 32 per option and 8; the frame under the trigger must hold it.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "items": {
+    "type": "array",
+    "description": "Each { label, value, disabled }."
+   },
+   "value": {
+    "type": "string"
+   },
+   "placeholder": {
+    "type": "string"
+   },
+   "label": {
+    "type": "string",
+    "description": "The accessible name."
+   },
+   "open": {
+    "type": "boolean"
+   },
+   "size": {
+    "type": "string",
+    "enum": [
+     "sm",
+     "default",
+     "lg"
+    ],
+    "default": "default"
+   },
+   "disabled": {
+    "type": "boolean"
+   },
+   "invalid": {
+    "type": "boolean"
+   },
+   "force": {
+    "type": "string",
+    "enum": [
+     "",
+     "hover",
+     "focus"
+    ]
+   },
+   "cmd": {
+    "type": "string"
+   },
+   "args": {
+    "description": "The command's arguments; { value } is added."
+   },
+   "current": {
+    "type": "integer",
+    "minimum": 0,
+    "description": "The keyboard's row in the open list; it opens on the chosen one."
+   }
+  },
+  "events": {
+   "(cmd)": {
+    "description": "A choice: args and { value }."
+   }
+  }
+ },
+ "widget": {
+  "size": [
+   200,
+   36
+  ],
+  "state": {
+   "items": [],
+   "value": "",
+   "placeholder": "Select...",
+   "label": "",
+   "open": false,
+   "current": 0,
+   "size": "default",
+   "disabled": false,
+   "invalid": false,
+   "force": "",
+   "cmd": "",
+   "args": null
+  },
+  "role": "combobox",
+  "aria": {
+   "expanded": "s.open ? 'true' : 'false'",
+   "haspopup": "'listbox'"
+  },
+  "label": "s.label || s.placeholder",
+  "focusable": true,
+  "cursor": "s.disabled ? 'default' : 'pointer'",
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "radius": "{radius.md}",
+    "boxExpr": {
+     "fn": "ooi_core#faceBox"
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "colorExpr": {
+       "fn": "face"
+      }
+     },
+     {
+      "type": "stroke",
+      "width": "{stroke.hair}",
+      "colorExpr": {
+       "fn": "edge"
+      },
+      "position": "inside"
+     }
+    ]
+   },
+   {
+    "name": "text",
+    "text": "(s.items.find(i => i.value === s.value) || { label: s.placeholder }).label",
+    "boxExpr": {
+     "fn": "textBox"
+    },
+    "size": "{type.body}",
+    "font": "{font.sans}",
+    "colorExpr": {
+     "fn": "textInk"
+    },
+    "align": "left"
+   },
+   {
+    "name": "chevron",
+    "svgExpr": {
+     "fn": "chevron"
+    }
+   },
+   {
+    "name": "ring",
+    "shape": "rect",
+    "radius": "{radius.lg}",
+    "boxExpr": {
+     "fn": "ooi_core#ringBox"
+    },
+    "when": "!s.disabled && (ui.focusVisible || s.force === 'focus')",
+    "effects": [
+     {
+      "type": "stroke",
+      "width": "{stroke.ring}",
+      "color": "{color.ring}",
+      "position": "inside"
+     }
+    ]
+   }
+  ],
+  "children": [
+   {
+    "use": "ooi_select_list",
+    "overlay": true,
+    "dismiss": "open",
+    "when": "s.open",
+    "frame": {
+     "l": 0,
+     "t": "ui.h + 4",
+     "r": 0,
+     "h": "s.items.length * 32 + 8"
+    },
+    "props": {
+     "kind": "listbox",
+     "force": "focus"
+    },
+    "bind": {
+     "items": "items",
+     "value": "value",
+     "open": "open",
+     "current": "current",
+     "cmd": "cmd",
+     "args": "args"
+    }
+   }
+  ]
+ }
+}

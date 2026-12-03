@@ -5,7 +5,8 @@ import { cellBox, cellPhase, faceOf, hit, segmented, stepped } from "./ooi_group
 const RISE = { rest: ["transparent", "transparent"], hover: ["accent", "accent"], pressed: ["accentPressed", "accentPressed"] };
 
 /** A segmented control: one trough (muted, the input border) and, inside it, the chosen cell raised on the secondary surface and
- * outlined in the input colour (3:1, so it is told by more than a tint); the others rise to the accent under the pointer. */
+ * outlined in the input colour (3:1, so it is told by more than a tint); the others rise to the accent under the pointer. An app whose
+ * trough edge and chosen edge would read as one sets `chosen` to a colour role: the chosen cell's edge is that role instead. */
 function troughFaces(s, ui) {
   const dimmed = (c) => (s.disabled ? fade(c, 0.5) : c);
   const radius = token("radius.md");
@@ -14,7 +15,7 @@ function troughFaces(s, ui) {
     const [x, y, w, h] = faceOf(s, ui, i);
     const ph = cellPhase(s, ui, i);
     const base = item.pressed ? { rest: "secondary", hover: "secondaryHover", pressed: "secondaryPressed" }[ph] : RISE[ph][0];
-    const edge = item.pressed ? `stroke="${dimmed(token("color.input"))}" stroke-width="1"` : "";
+    const edge = item.pressed ? `stroke="${dimmed(token(`color.${s.chosen || "input"}`))}" stroke-width="1"` : "";
     return `<rect x="${x + 0.5}" y="${y + 0.5}" width="${w - 1}" height="${h - 1}" rx="${radius - 2}" fill="${dimmed(token(`color.${base}`))}" ${edge}/>`;
   });
   return trough + cells.join("");

@@ -1,0 +1,423 @@
+{
+ "about": "Every state of ooi_table, drawn by the real component (generated from gallery.spec.mjs).",
+ "folder": "ooi gallery",
+ "widget": {
+  "size": [
+   1288,
+   496
+  ],
+  "fit": "fill",
+  "state": {},
+  "layers": [
+   {
+    "name": "page",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.background}"
+     }
+    ]
+   },
+   {
+    "name": "title",
+    "text": "\"Table\"",
+    "frame": {
+     "l": 24,
+     "t": 24,
+     "w": 480,
+     "h": 28
+    },
+    "size": "{type.heading}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   },
+   {
+    "name": "section",
+    "text": "\"Plain and selectable\"",
+    "frame": {
+     "l": 24,
+     "t": 60,
+     "w": 480,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 136,
+     "t": 92,
+     "w": 360,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Hover\"",
+    "frame": {
+     "l": 512,
+     "t": 92,
+     "w": 360,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Focus\"",
+    "frame": {
+     "l": 888,
+     "t": 92,
+     "w": 360,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"plain\"",
+    "frame": {
+     "l": 24,
+     "t": 188,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"selectable\"",
+    "frame": {
+     "l": 24,
+     "t": 372,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   }
+  ],
+  "children": [
+   {
+    "use": "ooi_table",
+    "frame": {
+     "l": 136,
+     "t": 112,
+     "w": 360,
+     "h": 168
+    },
+    "props": {
+     "columns": [
+      {
+       "key": "invoice",
+       "label": "Invoice",
+       "w": 1.2
+      },
+      {
+       "key": "status",
+       "label": "Status",
+       "w": 1.2
+      },
+      {
+       "key": "amount",
+       "label": "Amount",
+       "align": "right"
+      }
+     ],
+     "rows": [
+      {
+       "invoice": "INV001",
+       "status": "Paid",
+       "amount": "$250.00"
+      },
+      {
+       "invoice": "INV002",
+       "status": "Pending",
+       "amount": "$150.00"
+      },
+      {
+       "invoice": "INV003",
+       "status": "Unpaid",
+       "amount": "$350.00"
+      }
+     ],
+     "tip": "Invoices"
+    }
+   },
+   {
+    "use": "ooi_table",
+    "frame": {
+     "l": 512,
+     "t": 112,
+     "w": 360,
+     "h": 168
+    },
+    "props": {
+     "columns": [
+      {
+       "key": "invoice",
+       "label": "Invoice",
+       "w": 1.2
+      },
+      {
+       "key": "status",
+       "label": "Status",
+       "w": 1.2
+      },
+      {
+       "key": "amount",
+       "label": "Amount",
+       "align": "right"
+      }
+     ],
+     "rows": [
+      {
+       "invoice": "INV001",
+       "status": "Paid",
+       "amount": "$250.00"
+      },
+      {
+       "invoice": "INV002",
+       "status": "Pending",
+       "amount": "$150.00"
+      },
+      {
+       "invoice": "INV003",
+       "status": "Unpaid",
+       "amount": "$350.00"
+      }
+     ],
+     "tip": "Invoices",
+     "force": "hover"
+    }
+   },
+   {
+    "use": "ooi_table",
+    "frame": {
+     "l": 888,
+     "t": 112,
+     "w": 360,
+     "h": 168
+    },
+    "props": {
+     "columns": [
+      {
+       "key": "invoice",
+       "label": "Invoice",
+       "w": 1.2
+      },
+      {
+       "key": "status",
+       "label": "Status",
+       "w": 1.2
+      },
+      {
+       "key": "amount",
+       "label": "Amount",
+       "align": "right"
+      }
+     ],
+     "rows": [
+      {
+       "invoice": "INV001",
+       "status": "Paid",
+       "amount": "$250.00"
+      },
+      {
+       "invoice": "INV002",
+       "status": "Pending",
+       "amount": "$150.00"
+      },
+      {
+       "invoice": "INV003",
+       "status": "Unpaid",
+       "amount": "$350.00"
+      }
+     ],
+     "tip": "Invoices",
+     "force": "focus"
+    }
+   },
+   {
+    "use": "ooi_table",
+    "frame": {
+     "l": 136,
+     "t": 296,
+     "w": 360,
+     "h": 168
+    },
+    "props": {
+     "columns": [
+      {
+       "key": "invoice",
+       "label": "Invoice",
+       "w": 1.2
+      },
+      {
+       "key": "status",
+       "label": "Status",
+       "w": 1.2
+      },
+      {
+       "key": "amount",
+       "label": "Amount",
+       "align": "right"
+      }
+     ],
+     "rows": [
+      {
+       "invoice": "INV001",
+       "status": "Paid",
+       "amount": "$250.00"
+      },
+      {
+       "invoice": "INV002",
+       "status": "Pending",
+       "amount": "$150.00"
+      },
+      {
+       "invoice": "INV003",
+       "status": "Unpaid",
+       "amount": "$350.00"
+      }
+     ],
+     "tip": "Invoices",
+     "selectable": true,
+     "selected": 1
+    }
+   },
+   {
+    "use": "ooi_table",
+    "frame": {
+     "l": 512,
+     "t": 296,
+     "w": 360,
+     "h": 168
+    },
+    "props": {
+     "columns": [
+      {
+       "key": "invoice",
+       "label": "Invoice",
+       "w": 1.2
+      },
+      {
+       "key": "status",
+       "label": "Status",
+       "w": 1.2
+      },
+      {
+       "key": "amount",
+       "label": "Amount",
+       "align": "right"
+      }
+     ],
+     "rows": [
+      {
+       "invoice": "INV001",
+       "status": "Paid",
+       "amount": "$250.00"
+      },
+      {
+       "invoice": "INV002",
+       "status": "Pending",
+       "amount": "$150.00"
+      },
+      {
+       "invoice": "INV003",
+       "status": "Unpaid",
+       "amount": "$350.00"
+      }
+     ],
+     "tip": "Invoices",
+     "selectable": true,
+     "selected": 1,
+     "force": "hover"
+    }
+   },
+   {
+    "use": "ooi_table",
+    "frame": {
+     "l": 888,
+     "t": 296,
+     "w": 360,
+     "h": 168
+    },
+    "props": {
+     "columns": [
+      {
+       "key": "invoice",
+       "label": "Invoice",
+       "w": 1.2
+      },
+      {
+       "key": "status",
+       "label": "Status",
+       "w": 1.2
+      },
+      {
+       "key": "amount",
+       "label": "Amount",
+       "align": "right"
+      }
+     ],
+     "rows": [
+      {
+       "invoice": "INV001",
+       "status": "Paid",
+       "amount": "$250.00"
+      },
+      {
+       "invoice": "INV002",
+       "status": "Pending",
+       "amount": "$150.00"
+      },
+      {
+       "invoice": "INV003",
+       "status": "Unpaid",
+       "amount": "$350.00"
+      }
+     ],
+     "tip": "Invoices",
+     "selectable": true,
+     "selected": 1,
+     "force": "focus"
+    }
+   }
+  ]
+ }
+}

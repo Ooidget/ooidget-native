@@ -1,0 +1,33 @@
+{
+ "about": "One radio button and its label: a 16 circle with a dot when checked. Used alone it chooses itself on a click, Enter or Space and sends cmd with { ...args, value }; ooi_radio_group is the exclusive set. States: rest, hover, pressed, focus-visible ring, disabled, invalid.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "label": {"type": "string"},
+   "value": {"type": "string", "description": "What choosing it sends."},
+   "checked": {"type": "boolean"},
+   "disabled": {"type": "boolean"},
+   "invalid": {"type": "boolean"},
+   "force": {"type": "string", "enum": ["", "hover", "pressed", "focus"]},
+   "tip": {"type": "string"},
+   "cmd": {"type": "string"},
+   "args": {"description": "The command's arguments; { value } is added."}
+  },
+  "events": {"(cmd)": {"description": "Chosen: args and { value }."}}
+ },
+ "widget": {
+  "size": [160, 28],
+  "state": {"label": "", "value": "", "checked": false, "disabled": false, "invalid": false, "force": "", "tip": "", "cmd": "", "args": null, "markW": 16},
+  "role": "radio",
+  "aria": {"checked": "s.checked ? 'true' : 'false'"},
+  "label": "s.tip || s.label",
+  "tooltip": "s.tip",
+  "focusable": true,
+  "cursor": "s.disabled ? 'default' : 'pointer'",
+  "layers": [
+   {"name": "mark", "svgExpr": {"fn": "mark"}},
+   {"name": "label", "text": "s.label", "boxExpr": {"fn": "ooi_marks#labelBox"}, "sizeExpr": {"fn": "ooi_marks#textSize"}, "weight": "{type.regular}", "font": "{font.sans}", "colorExpr": {"fn": "ooi_marks#labelInk"}, "align": "left"},
+   {"name": "ring", "shape": "rect", "radius": "{radius.full}", "boxExpr": {"fn": "ooi_marks#ringBoxOfMark"}, "when": "!s.disabled && (ui.focusVisible || s.force === 'focus')", "effects": [{"type": "stroke", "width": "{stroke.ring}", "color": "{color.ring}", "position": "inside"}]}
+  ]
+ }
+}

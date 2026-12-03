@@ -1,0 +1,34 @@
+{
+ "about": "A switch, as shadcn's: a track and a thumb that slides, its label after it. States: rest, hover, pressed, focus-visible ring, disabled, invalid. A click, Enter or Space turns it and sends cmd with { ...args, checked }. Unchecked, the track is 3:1 on its ground, so the state is told by position as well as colour.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "label": {"type": "string"},
+   "checked": {"type": "boolean"},
+   "disabled": {"type": "boolean"},
+   "invalid": {"type": "boolean"},
+   "offThumb": {"type": "string", "description": "A colour role (\"foreground\", ...): the unchecked thumb, on a track that keeps the input colour in every phase (for a dark ground, where the page colour is dark). The ground's colour while empty."},
+   "force": {"type": "string", "enum": ["", "hover", "pressed", "focus"]},
+   "tip": {"type": "string"},
+   "cmd": {"type": "string"},
+   "args": {"description": "The command's arguments; { checked } is added."}
+  },
+  "events": {"(cmd)": {"description": "Each turn: args and { checked }."}}
+ },
+ "widget": {
+  "size": [160, 28],
+  "state": {"label": "", "checked": false, "disabled": false, "invalid": false, "offThumb": "", "force": "", "tip": "", "cmd": "", "args": null, "markW": 32},
+  "role": "switch",
+  "aria": {"checked": "s.checked ? 'true' : 'false'"},
+  "label": "s.tip || s.label",
+  "tooltip": "s.tip",
+  "focusable": true,
+  "cursor": "s.disabled ? 'default' : 'pointer'",
+  "motions": {"slide": {"follow": "s.checked ? 1 : 0", "duration": "{motion.hover}", "easing": "ease-out"}},
+  "layers": [
+   {"name": "mark", "svgExpr": {"fn": "mark"}},
+   {"name": "label", "text": "s.label", "boxExpr": {"fn": "ooi_marks#labelBox"}, "sizeExpr": {"fn": "ooi_marks#textSize"}, "weight": "{type.regular}", "font": "{font.sans}", "colorExpr": {"fn": "ooi_marks#labelInk"}, "align": "left"},
+   {"name": "ring", "shape": "rect", "radius": "{radius.full}", "boxExpr": {"fn": "ooi_marks#ringBoxOfMark"}, "when": "!s.disabled && (ui.focusVisible || s.force === 'focus')", "effects": [{"type": "stroke", "width": "{stroke.ring}", "color": "{color.ring}", "position": "inside"}]}
+  ]
+ }
+}

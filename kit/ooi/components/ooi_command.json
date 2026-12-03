@@ -24,6 +24,10 @@
    "tip": {
     "type": "string"
    },
+   "bar": {
+    "type": "string",
+    "description": "A colour role (\"foreground\", ...): the chosen row gets a leading bar of it. None while empty."
+   },
    "force": {
     "type": "string",
     "enum": [
@@ -61,6 +65,7 @@
    "current": 0,
    "tip": "",
    "force": "",
+   "bar": "",
    "cmd": "",
    "args": null,
    "open": true

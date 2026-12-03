@@ -1,0 +1,203 @@
+{
+ "about": "A dropdown menu, as shadcn's: a button (any ooi_button variant and size) that opens ooi_menu under it. A click, Enter, Space or Down opens it; the menu is an overlay child (drawn over everything, hit first, closed by a press outside, Escape or Tab, or a pick), takes the focus and moves by the arrows. A pick sends cmd with { ...args, value, checked }. Its height is 32 per item, 9 per separator, 28 per header, and 8: the entry's frame must hold it.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "variant": {
+    "type": "string",
+    "enum": [
+     "default",
+     "secondary",
+     "outline",
+     "ghost",
+     "destructive",
+     "link"
+    ],
+    "default": "outline"
+   },
+   "size": {
+    "type": "string",
+    "enum": [
+     "xs",
+     "sm",
+     "default",
+     "lg",
+     "icon",
+     "icon-xs",
+     "icon-sm",
+     "icon-lg"
+    ],
+    "default": "default"
+   },
+   "label": {
+    "type": "string"
+   },
+   "icon": {
+    "type": "string"
+   },
+   "iconEnd": {
+    "type": "string"
+   },
+   "tip": {
+    "type": "string"
+   },
+   "disabled": {
+    "type": "boolean"
+   },
+   "force": {
+    "type": "string",
+    "enum": [
+     "",
+     "hover",
+     "pressed",
+     "focus"
+    ]
+   },
+   "open": {
+    "type": "boolean"
+   },
+   "items": {
+    "type": "array",
+    "description": "Each { label, value, icon, shortcut, group, detail, checked, disabled, destructive } or { separator: true } or { header: 'Group' }."
+   },
+   "cmd": {
+    "type": "string"
+   },
+   "args": {
+    "description": "The command's arguments."
+   },
+   "current": {
+    "type": "integer",
+    "minimum": 0,
+    "description": "The keyboard's row in the open list; it opens on the chosen one."
+   }
+  },
+  "events": {
+   "(cmd)": {
+    "description": "A pick: args, { value, checked }."
+   }
+  }
+ },
+ "widget": {
+  "size": [
+   140,
+   36
+  ],
+  "state": {
+   "variant": "outline",
+   "size": "default",
+   "label": "",
+   "icon": "",
+   "iconEnd": "",
+   "loading": false,
+   "invalid": false,
+   "tip": "",
+   "disabled": false,
+   "force": "",
+   "open": false,
+   "items": [],
+   "current": 0,
+   "cmd": "",
+   "args": null
+  },
+  "role": "button",
+  "aria": {
+   "expanded": "s.open ? 'true' : 'false'",
+   "haspopup": "'menu'"
+  },
+  "label": "s.tip || s.label",
+  "tooltip": "s.tip",
+  "focusable": true,
+  "cursor": "s.disabled ? 'default' : 'pointer'",
+  "layers": [
+   {
+    "name": "face",
+    "shape": "rect",
+    "radius": "{radius.md}",
+    "boxExpr": {
+     "fn": "ooi_core#faceBox"
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "colorExpr": {
+       "fn": "ooi_button#face"
+      }
+     },
+     {
+      "type": "stroke",
+      "width": "{stroke.hair}",
+      "colorExpr": {
+       "fn": "ooi_button#border"
+      },
+      "position": "inside"
+     }
+    ]
+   },
+   {
+    "name": "glyphs",
+    "svgExpr": {
+     "fn": "ooi_button#glyphs"
+    }
+   },
+   {
+    "name": "label",
+    "text": "s.label",
+    "when": "!!s.label && !s.size.startsWith('icon')",
+    "boxExpr": {
+     "fn": "ooi_content#labelBox"
+    },
+    "sizeExpr": {
+     "fn": "ooi_content#textSize"
+    },
+    "weight": "{type.medium}",
+    "font": "{font.sans}",
+    "colorExpr": {
+     "fn": "ooi_button#textInk"
+    },
+    "align": "left"
+   },
+   {
+    "name": "ring",
+    "shape": "rect",
+    "radius": "{radius.lg}",
+    "boxExpr": {
+     "fn": "ooi_core#ringBox"
+    },
+    "when": "!s.disabled && (ui.focusVisible || s.force === 'focus')",
+    "effects": [
+     {
+      "type": "stroke",
+      "width": "{stroke.ring}",
+      "color": "{color.ring}",
+      "position": "inside"
+     }
+    ]
+   }
+  ],
+  "children": [
+   {
+    "use": "ooi_menu",
+    "overlay": true,
+    "dismiss": "open",
+    "when": "s.open",
+    "frame": {
+     "l": 0,
+     "t": "ui.h + 4",
+     "w": 224,
+     "h": "s.items.reduce((a, i) => a + (i.separator ? 9 : i.header ? 28 : 32), 8)"
+    },
+    "props": {
+     "force": "focus"
+    },
+    "bind": {
+     "items": "items",
+     "open": "open",
+     "current": "current",
+     "cmd": "cmd",
+     "args": "args"
+    }
+   }
+  ]
+ }
+}

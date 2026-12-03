@@ -46,9 +46,11 @@ export const pages1 = [
     { title: 'Sizes', rows: rows('size', [...SIZES, ...ICON_SIZES], { variant: 'outline' }), cols: cols('rest') },
     { title: 'Single choice', rows: [{ label: 'single', props: { type: 'single', variant: 'outline' } }], cols: cols('rest', 'focus') },
     { title: 'Segmented (one trough, the chosen cell raised)', cell: [220, 36], rows: [{ label: 'segmented', props: { type: 'single', variant: 'segmented', size: 'sm', items: VIEWS } }], cols: ON_SECOND },
+    { title: 'Segmented, the chosen edge in its own role (an app whose trough edge and chosen edge read as one)', cell: [220, 36], rows: [{ label: 'chosen: foreground', props: { type: 'single', variant: 'segmented', size: 'sm', items: VIEWS, chosen: 'foreground' } }], cols: ON_SECOND },
   ] },
   { id: 'switch', title: 'Switch', component: 'ooi_switch', cell: [136, 28], base: { label: 'Wi-Fi' }, sections: [
     { title: 'States', rows: [{ label: 'off', props: {} }, { label: 'on', props: { checked: true } }], cols: FORM },
+    { title: 'A light thumb when off, for a dark ground (offThumb)', rows: [{ label: 'off, foreground', props: { offThumb: 'foreground' } }, { label: 'on', props: { checked: true, offThumb: 'foreground' } }], cols: FORM },
   ] },
   { id: 'checkbox', title: 'Checkbox', component: 'ooi_checkbox', cell: [136, 28], base: { label: 'Accept' }, sections: [
     { title: 'States', rows: [{ label: 'unchecked', props: {} }, { label: 'checked', props: { checked: true } }, { label: 'indeterminate', props: { checked: null } }], cols: FORM },
@@ -214,6 +216,7 @@ export const pages2 = [
   { id: 'command', title: 'Command', component: 'ooi_command', cell: [480, 300], base: { items: COMMANDS, tip: 'Command menu' }, sections: [
     { title: 'Empty field, filtered, nothing found', rows: [{ label: 'all', props: {} }, { label: 'query "set"', props: { query: 'set' } }, { label: 'no match', props: { query: 'zzz' } }], cols: [{ label: 'Rest', props: {} }, { label: 'Hover', props: { force: 'hover', current: 1 } }, { label: 'Focus', props: { force: 'focus', current: 5 } }] },
     { title: 'Ranked by the app: a group column, shortcuts, a disabled row', rows: [{ label: 'group', props: { items: RANKED } }], cols: [{ label: 'Rest', props: {} }, { label: 'Focus', props: { force: 'focus', current: 2 } }] },
+    { title: 'A leading bar on the chosen row (bar: a colour role)', rows: [{ label: 'bar: foreground', props: { items: RANKED, bar: 'foreground' } }], cols: [{ label: 'Rest', props: {} }, { label: 'Focus', props: { force: 'focus', current: 2 } }] },
   ] },
 ]
 

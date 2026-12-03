@@ -353,3 +353,45 @@ test('O14 list rows: a group is a quiet column before the labels, a detail sits 
   const detailX = Number(/<text[^>]*x="([\d.]+)"[^>]*>saved 1</.exec(listbox)?.[1])
   assert.ok(detailX <= ui.w - 8 - 16 - 8, 'the detail ends before the check (at the right edge less the side, the check and a gap)')
 })
+
+// --- a list's leading bar ----------------------------------------------------------------------------------------------------------------
+test('O15 list rows: `bar` names a colour role and marks the chosen row with a leading bar; the labels shift, nothing is drawn unasked', async () => {
+  globalThis.token = n => resolved.light[n]
+  const { rowsSvg } = await load('ooi_list.js')
+  const ui = { ...nothing, hover: false, w: 300 }
+  const items = [{ label: 'One' }, { label: 'Two' }]
+  const without = rowsSvg({ items, current: 1, kind: 'command' }, ui)
+  const marked = rowsSvg({ items, current: 1, bar: 'foreground', kind: 'command' }, ui)
+  const bars = svg => (svg.match(/<rect[^>]*width="2"[^>]*\/>/g) ?? [])
+  assert.equal(bars(without).length, 0, 'no bar unasked')
+  assert.equal(bars(marked).length, 1, 'one bar, on the chosen row only')
+  assert.ok(bars(marked)[0].includes(`fill="${resolved.light['color.foreground']}"`), 'in the named role')
+  const xOf = (svg, word) => Number(new RegExp(`<text[^>]*x="([\\d.]+)"[^>]*>${word}<`).exec(svg)?.[1])
+  assert.ok(xOf(marked, 'One') > xOf(without, 'One'), 'the labels start further in, clear of the bar')
+})
+
+test('O16 segmented toggle group: `chosen` names the role of the chosen cell\'s edge (the input colour unasked); the trough keeps its input edge', async () => {
+  const items = [{ value: 'a', label: 'A', pressed: true }, { value: 'b', label: 'B' }]
+  const group = { ...stateOf('ooi_toggle_group'), items, type: 'single', variant: 'segmented', current: 0 }
+  const ui = { ...nothing, w: 200, h: 32, hover: false }
+  globalThis.token = n => resolved.light[n]
+  const { faces } = await load('ooi_toggle_group.js')
+  const strokes = svg => [...svg.matchAll(/stroke="([^"]+)"/g)].map(m => m[1])
+  const input = resolved.light['color.input'], foreground = resolved.light['color.foreground']
+  assert.deepEqual(strokes(faces(group, ui)), [input, input], 'unasked: trough and chosen cell share the input edge')
+  assert.deepEqual(strokes(faces({ ...group, chosen: 'foreground' }, ui)), [input, foreground], 'asked: only the chosen cell\'s edge changes')
+})
+
+test('O17 switch: `offThumb` names the unchecked thumb\'s role and holds the track at the input colour (3:1 for the thumb) in every phase; unasked, the thumb is the ground', async () => {
+  const base = { ...stateOf('ooi_switch'), checked: false }
+  const ui = { ...nothing, w: 40, h: 24, hover: false }
+  for (const theme of THEMES) {
+    globalThis.token = n => resolved[theme][n]
+    const { mark } = await load('ooi_switch.js')
+    const fills = svg => [...svg.matchAll(/fill="([^"]+)"/g)].map(m => m[1])
+    assert.deepEqual(fills(mark(base, ui)), [resolved[theme]['color.input'], resolved[theme]['color.background']], `${theme}: unasked, the ground`)
+    const hovered = fills(mark({ ...base, offThumb: 'foreground' }, { ...ui, hover: true }))
+    assert.deepEqual(hovered, [resolved[theme]['color.input'], resolved[theme]['color.foreground']], `${theme}: the track keeps the input colour under the pointer, the thumb is the role`)
+    assert.ok(contrast(resolved[theme]['color.foreground'], resolved[theme]['color.input']) >= 3, `${theme}: thumb 3:1 on the track`)
+  }
+})

@@ -1,0 +1,2057 @@
+{
+ "about": "The ooi gallery: a page per component in its own navigation; state page picks the one shown (the app sets it from the gallery.page command).",
+ "folder": "ooi gallery",
+ "interface": {
+  "props": {
+   "page": {
+    "type": "string",
+    "enum": [
+     "button",
+     "toggle",
+     "toggle-group",
+     "switch",
+     "checkbox",
+     "radio",
+     "radio-group",
+     "input",
+     "textarea",
+     "slider",
+     "label",
+     "badge",
+     "separator",
+     "kbd",
+     "spinner",
+     "progress",
+     "skeleton",
+     "avatar",
+     "card",
+     "card-demo",
+     "alert",
+     "empty",
+     "tabs",
+     "accordion",
+     "collapsible",
+     "table",
+     "breadcrumb",
+     "pagination",
+     "tooltip",
+     "menu",
+     "select-list",
+     "select",
+     "dropdown-menu",
+     "context-menu",
+     "popover",
+     "popover-panel",
+     "dialog",
+     "alert-dialog",
+     "sheet",
+     "command"
+    ]
+   }
+  },
+  "events": {
+   "gallery.page": {
+    "description": "A navigation button: { page }."
+   }
+  }
+ },
+ "widget": {
+  "size": [
+   1600,
+   900
+  ],
+  "fit": "fill",
+  "state": {
+   "page": "button"
+  },
+  "role": "application",
+  "label": "'ooi gallery'",
+  "layers": [
+   {
+    "name": "page",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.background}"
+     }
+    ]
+   },
+   {
+    "name": "nav",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "w": 424,
+     "b": 0
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.card}"
+     }
+    ]
+   },
+   {
+    "name": "rule",
+    "shape": "rect",
+    "frame": {
+     "l": 423,
+     "t": 0,
+     "w": 1,
+     "b": 0
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.border}"
+     }
+    ]
+   },
+   {
+    "name": "brand",
+    "text": "\"ooi\"",
+    "frame": {
+     "l": 16,
+     "t": 16,
+     "w": 160,
+     "h": 24
+    },
+    "size": "{type.heading}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   }
+  ],
+  "children": [
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 52,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'button')",
+    "props": {
+     "label": "Button",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "button"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 52,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'button')",
+    "props": {
+     "label": "Button",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "button"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_button",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'button'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 82,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'toggle')",
+    "props": {
+     "label": "Toggle",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "toggle"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 82,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'toggle')",
+    "props": {
+     "label": "Toggle",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "toggle"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_toggle",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'toggle'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 112,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'toggle-group')",
+    "props": {
+     "label": "Toggle Group",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "toggle-group"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 112,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'toggle-group')",
+    "props": {
+     "label": "Toggle Group",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "toggle-group"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_toggle-group",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'toggle-group'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 142,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'switch')",
+    "props": {
+     "label": "Switch",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "switch"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 142,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'switch')",
+    "props": {
+     "label": "Switch",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "switch"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_switch",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'switch'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 172,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'checkbox')",
+    "props": {
+     "label": "Checkbox",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "checkbox"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 172,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'checkbox')",
+    "props": {
+     "label": "Checkbox",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "checkbox"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_checkbox",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'checkbox'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 202,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'radio')",
+    "props": {
+     "label": "Radio",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "radio"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 202,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'radio')",
+    "props": {
+     "label": "Radio",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "radio"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_radio",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'radio'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 232,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'radio-group')",
+    "props": {
+     "label": "Radio Group",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "radio-group"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 232,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'radio-group')",
+    "props": {
+     "label": "Radio Group",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "radio-group"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_radio-group",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'radio-group'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 262,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'input')",
+    "props": {
+     "label": "Input",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "input"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 262,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'input')",
+    "props": {
+     "label": "Input",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "input"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_input",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'input'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 292,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'textarea')",
+    "props": {
+     "label": "Textarea",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "textarea"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 292,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'textarea')",
+    "props": {
+     "label": "Textarea",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "textarea"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_textarea",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'textarea'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 322,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'slider')",
+    "props": {
+     "label": "Slider",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "slider"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 322,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'slider')",
+    "props": {
+     "label": "Slider",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "slider"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_slider",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'slider'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 352,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'label')",
+    "props": {
+     "label": "Label",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "label"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 352,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'label')",
+    "props": {
+     "label": "Label",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "label"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_label",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'label'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 382,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'badge')",
+    "props": {
+     "label": "Badge",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "badge"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 382,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'badge')",
+    "props": {
+     "label": "Badge",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "badge"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_badge",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'badge'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 412,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'separator')",
+    "props": {
+     "label": "Separator",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "separator"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 412,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'separator')",
+    "props": {
+     "label": "Separator",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "separator"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_separator",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'separator'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 442,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'kbd')",
+    "props": {
+     "label": "Kbd",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "kbd"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 442,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'kbd')",
+    "props": {
+     "label": "Kbd",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "kbd"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_kbd",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'kbd'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 472,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'spinner')",
+    "props": {
+     "label": "Spinner",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "spinner"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 472,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'spinner')",
+    "props": {
+     "label": "Spinner",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "spinner"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_spinner",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'spinner'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 502,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'progress')",
+    "props": {
+     "label": "Progress",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "progress"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 502,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'progress')",
+    "props": {
+     "label": "Progress",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "progress"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_progress",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'progress'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 532,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'skeleton')",
+    "props": {
+     "label": "Skeleton",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "skeleton"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 532,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'skeleton')",
+    "props": {
+     "label": "Skeleton",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "skeleton"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_skeleton",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'skeleton'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 562,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'avatar')",
+    "props": {
+     "label": "Avatar",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "avatar"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 562,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'avatar')",
+    "props": {
+     "label": "Avatar",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "avatar"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_avatar",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'avatar'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 592,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'card')",
+    "props": {
+     "label": "Card",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "card"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 592,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'card')",
+    "props": {
+     "label": "Card",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "card"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_card",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'card'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 622,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'card-demo')",
+    "props": {
+     "label": "Card composed",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "card-demo"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 8,
+     "t": 622,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'card-demo')",
+    "props": {
+     "label": "Card composed",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "card-demo"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_card-demo",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'card-demo'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 52,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'alert')",
+    "props": {
+     "label": "Alert",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "alert"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 52,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'alert')",
+    "props": {
+     "label": "Alert",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "alert"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_alert",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'alert'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 82,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'empty')",
+    "props": {
+     "label": "Empty",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "empty"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 82,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'empty')",
+    "props": {
+     "label": "Empty",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "empty"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_empty",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'empty'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 112,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'tabs')",
+    "props": {
+     "label": "Tabs",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "tabs"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 112,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'tabs')",
+    "props": {
+     "label": "Tabs",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "tabs"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_tabs",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'tabs'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 142,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'accordion')",
+    "props": {
+     "label": "Accordion",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "accordion"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 142,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'accordion')",
+    "props": {
+     "label": "Accordion",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "accordion"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_accordion",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'accordion'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 172,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'collapsible')",
+    "props": {
+     "label": "Collapsible",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "collapsible"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 172,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'collapsible')",
+    "props": {
+     "label": "Collapsible",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "collapsible"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_collapsible",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'collapsible'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 202,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'table')",
+    "props": {
+     "label": "Table",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "table"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 202,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'table')",
+    "props": {
+     "label": "Table",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "table"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_table",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'table'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 232,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'breadcrumb')",
+    "props": {
+     "label": "Breadcrumb",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "breadcrumb"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 232,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'breadcrumb')",
+    "props": {
+     "label": "Breadcrumb",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "breadcrumb"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_breadcrumb",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'breadcrumb'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 262,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'pagination')",
+    "props": {
+     "label": "Pagination",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "pagination"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 262,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'pagination')",
+    "props": {
+     "label": "Pagination",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "pagination"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_pagination",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'pagination'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 292,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'tooltip')",
+    "props": {
+     "label": "Tooltip",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "tooltip"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 292,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'tooltip')",
+    "props": {
+     "label": "Tooltip",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "tooltip"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_tooltip",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'tooltip'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 322,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'menu')",
+    "props": {
+     "label": "Menu (dropdown and context content)",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "menu"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 322,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'menu')",
+    "props": {
+     "label": "Menu (dropdown and context content)",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "menu"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_menu",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'menu'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 352,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'select-list')",
+    "props": {
+     "label": "Select list",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "select-list"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 352,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'select-list')",
+    "props": {
+     "label": "Select list",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "select-list"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_select-list",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'select-list'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 382,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'select')",
+    "props": {
+     "label": "Select",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "select"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 382,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'select')",
+    "props": {
+     "label": "Select",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "select"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_select",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'select'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 412,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'dropdown-menu')",
+    "props": {
+     "label": "Dropdown Menu",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "dropdown-menu"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 412,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'dropdown-menu')",
+    "props": {
+     "label": "Dropdown Menu",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "dropdown-menu"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_dropdown-menu",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'dropdown-menu'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 442,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'context-menu')",
+    "props": {
+     "label": "Context Menu",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "context-menu"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 442,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'context-menu')",
+    "props": {
+     "label": "Context Menu",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "context-menu"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_context-menu",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'context-menu'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 472,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'popover')",
+    "props": {
+     "label": "Popover",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "popover"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 472,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'popover')",
+    "props": {
+     "label": "Popover",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "popover"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_popover",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'popover'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 502,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'popover-panel')",
+    "props": {
+     "label": "Popover panel",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "popover-panel"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 502,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'popover-panel')",
+    "props": {
+     "label": "Popover panel",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "popover-panel"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_popover-panel",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'popover-panel'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 532,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'dialog')",
+    "props": {
+     "label": "Dialog",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "dialog"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 532,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'dialog')",
+    "props": {
+     "label": "Dialog",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "dialog"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_dialog",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'dialog'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 562,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'alert-dialog')",
+    "props": {
+     "label": "Alert Dialog",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "alert-dialog"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 562,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'alert-dialog')",
+    "props": {
+     "label": "Alert Dialog",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "alert-dialog"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_alert-dialog",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'alert-dialog'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 592,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'sheet')",
+    "props": {
+     "label": "Sheet",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "sheet"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 592,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'sheet')",
+    "props": {
+     "label": "Sheet",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "sheet"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_sheet",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'sheet'"
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 622,
+     "w": 192,
+     "h": 28
+    },
+    "when": "!(s.page === 'command')",
+    "props": {
+     "label": "Command",
+     "size": "xs",
+     "variant": "ghost",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "command"
+     }
+    }
+   },
+   {
+    "use": "ooi_button",
+    "frame": {
+     "l": 216,
+     "t": 622,
+     "w": 192,
+     "h": 28
+    },
+    "when": "(s.page === 'command')",
+    "props": {
+     "label": "Command",
+     "size": "xs",
+     "variant": "secondary",
+     "cmd": "gallery.page",
+     "args": {
+      "page": "command"
+     }
+    }
+   },
+   {
+    "use": "ooi_gallery_command",
+    "frame": {
+     "l": 424,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "when": "s.page === 'command'"
+   }
+  ]
+ }
+}

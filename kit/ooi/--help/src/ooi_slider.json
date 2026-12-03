@@ -1,0 +1,33 @@
+{
+ "about": "A slider, as shadcn's: a track, the range in the primary (or a neutral: `rangeColor`) and a thumb. A press or drag sets the value from the pointer; arrows step it, Page Up and Down by ten steps, Home and End go to the ends. States: rest, hover (a halo on the thumb), pressed (a larger one), focus-visible ring round the thumb, disabled. The track is decorative; the range and the thumb are 3:1 on the ground. Sends cmd with { value } at each change.",
+ "folder": "ooi",
+ "interface": {
+  "props": {
+   "value": {"type": "number"},
+   "min": {"type": "number", "default": 0},
+   "max": {"type": "number", "default": 100},
+   "step": {"type": "number", "default": 1},
+   "rangeColor": {"type": "string", "enum": ["primary", "foreground", "mutedForeground"], "default": "primary", "description": "The colour role of the range and the thumb's border: primary (amber in the editor), or a neutral for a control that is not the window's main action."},
+   "label": {"type": "string", "description": "The accessible name."},
+   "disabled": {"type": "boolean"},
+   "force": {"type": "string", "enum": ["", "hover", "pressed", "focus"]},
+   "cmd": {"type": "string"},
+   "args": {"description": "The command's arguments; { value } is added."}
+  },
+  "events": {"(cmd)": {"description": "Each change: args and { value }."}}
+ },
+ "widget": {
+  "size": [240, 28],
+  "state": {"value": 0, "min": 0, "max": 100, "step": 1, "rangeColor": "primary", "label": "", "disabled": false, "force": "", "cmd": "", "args": null},
+  "role": "slider",
+  "aria": {"valuenow": "s.value", "valuemin": "s.min", "valuemax": "s.max"},
+  "label": "s.label || 'Slider'",
+  "focusable": true,
+  "cursor": "s.disabled ? 'default' : 'pointer'",
+  "layers": [
+   {"name": "track", "shape": "rect", "radius": "{radius.full}", "boxExpr": {"fn": "trackBox"}, "effects": [{"type": "fill", "colorExpr": {"fn": "trackInk"}}]},
+   {"name": "range", "shape": "rect", "radius": "{radius.full}", "boxExpr": {"fn": "rangeBox"}, "effects": [{"type": "fill", "colorExpr": {"fn": "rangeInk"}}]},
+   {"name": "thumb", "svgExpr": {"fn": "thumb"}}
+  ]
+ }
+}

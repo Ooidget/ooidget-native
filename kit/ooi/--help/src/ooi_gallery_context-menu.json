@@ -1,0 +1,267 @@
+{
+ "about": "Every state of ooi_context_menu, drawn by the real component (generated from gallery.spec.mjs).",
+ "folder": "ooi gallery",
+ "widget": {
+  "size": [
+   1168,
+   384
+  ],
+  "fit": "fill",
+  "state": {},
+  "layers": [
+   {
+    "name": "page",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.background}"
+     }
+    ]
+   },
+   {
+    "name": "title",
+    "text": "\"Context Menu\"",
+    "frame": {
+     "l": 24,
+     "t": 24,
+     "w": 480,
+     "h": 28
+    },
+    "size": "{type.heading}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   },
+   {
+    "name": "section",
+    "text": "\"States\"",
+    "frame": {
+     "l": 24,
+     "t": 60,
+     "w": 480,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 136,
+     "t": 92,
+     "w": 320,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Open at the pointer\"",
+    "frame": {
+     "l": 472,
+     "t": 92,
+     "w": 320,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Disabled\"",
+    "frame": {
+     "l": 808,
+     "t": 92,
+     "w": 320,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"area\"",
+    "frame": {
+     "l": 24,
+     "t": 224,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   }
+  ],
+  "children": [
+   {
+    "use": "ooi_context_menu",
+    "frame": {
+     "l": 136,
+     "t": 112,
+     "w": 320,
+     "h": 240
+    },
+    "props": {
+     "items": [
+      {
+       "header": "My account"
+      },
+      {
+       "label": "Profile",
+       "value": "profile",
+       "icon": "user",
+       "shortcut": "Ctrl P"
+      },
+      {
+       "label": "Inbox",
+       "value": "inbox",
+       "icon": "inbox",
+       "shortcut": "Ctrl I"
+      },
+      {
+       "separator": true
+      },
+      {
+       "label": "Show toolbar",
+       "value": "toolbar",
+       "checked": true
+      },
+      {
+       "label": "Delete",
+       "value": "delete",
+       "icon": "trash",
+       "destructive": true
+      },
+      {
+       "label": "Archive",
+       "value": "archive",
+       "disabled": true
+      }
+     ]
+    }
+   },
+   {
+    "use": "ooi_context_menu",
+    "frame": {
+     "l": 472,
+     "t": 112,
+     "w": 320,
+     "h": 240
+    },
+    "props": {
+     "items": [
+      {
+       "header": "My account"
+      },
+      {
+       "label": "Profile",
+       "value": "profile",
+       "icon": "user",
+       "shortcut": "Ctrl P"
+      },
+      {
+       "label": "Inbox",
+       "value": "inbox",
+       "icon": "inbox",
+       "shortcut": "Ctrl I"
+      },
+      {
+       "separator": true
+      },
+      {
+       "label": "Show toolbar",
+       "value": "toolbar",
+       "checked": true
+      },
+      {
+       "label": "Delete",
+       "value": "delete",
+       "icon": "trash",
+       "destructive": true
+      },
+      {
+       "label": "Archive",
+       "value": "archive",
+       "disabled": true
+      }
+     ],
+     "open": true,
+     "mx": 60,
+     "my": 36
+    }
+   },
+   {
+    "use": "ooi_context_menu",
+    "frame": {
+     "l": 808,
+     "t": 112,
+     "w": 320,
+     "h": 240
+    },
+    "props": {
+     "items": [
+      {
+       "header": "My account"
+      },
+      {
+       "label": "Profile",
+       "value": "profile",
+       "icon": "user",
+       "shortcut": "Ctrl P"
+      },
+      {
+       "label": "Inbox",
+       "value": "inbox",
+       "icon": "inbox",
+       "shortcut": "Ctrl I"
+      },
+      {
+       "separator": true
+      },
+      {
+       "label": "Show toolbar",
+       "value": "toolbar",
+       "checked": true
+      },
+      {
+       "label": "Delete",
+       "value": "delete",
+       "icon": "trash",
+       "destructive": true
+      },
+      {
+       "label": "Archive",
+       "value": "archive",
+       "disabled": true
+      }
+     ],
+     "disabled": true
+    }
+   }
+  ]
+ }
+}

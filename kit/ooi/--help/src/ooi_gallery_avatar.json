@@ -1,0 +1,164 @@
+{
+ "about": "Every state of ooi_avatar, drawn by the real component (generated from gallery.spec.mjs).",
+ "folder": "ooi gallery",
+ "widget": {
+  "size": [
+   248,
+   320
+  ],
+  "fit": "fill",
+  "state": {},
+  "layers": [
+   {
+    "name": "page",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.background}"
+     }
+    ]
+   },
+   {
+    "name": "title",
+    "text": "\"Avatar\"",
+    "frame": {
+     "l": 24,
+     "t": 24,
+     "w": 480,
+     "h": 28
+    },
+    "size": "{type.heading}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   },
+   {
+    "name": "section",
+    "text": "\"Sizes (fallback initials)\"",
+    "frame": {
+     "l": 24,
+     "t": 60,
+     "w": 480,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 136,
+     "t": 92,
+     "w": 72,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"sm\"",
+    "frame": {
+     "l": 24,
+     "t": 128,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"default\"",
+    "frame": {
+     "l": 24,
+     "t": 192,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"lg\"",
+    "frame": {
+     "l": 24,
+     "t": 256,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   }
+  ],
+  "children": [
+   {
+    "use": "ooi_avatar",
+    "frame": {
+     "l": 136,
+     "t": 112,
+     "w": 48,
+     "h": 48
+    },
+    "props": {
+     "fallback": "AL",
+     "name": "Ada Lovelace",
+     "size": "sm"
+    }
+   },
+   {
+    "use": "ooi_avatar",
+    "frame": {
+     "l": 136,
+     "t": 176,
+     "w": 48,
+     "h": 48
+    },
+    "props": {
+     "fallback": "AL",
+     "name": "Ada Lovelace",
+     "size": "default"
+    }
+   },
+   {
+    "use": "ooi_avatar",
+    "frame": {
+     "l": 136,
+     "t": 240,
+     "w": 48,
+     "h": 48
+    },
+    "props": {
+     "fallback": "AL",
+     "name": "Ada Lovelace",
+     "size": "lg"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,566 @@
+{
+ "about": "Every state of ooi_slider, drawn by the real component (generated from gallery.spec.mjs).",
+ "folder": "ooi gallery",
+ "widget": {
+  "size": [
+   1120,
+   460
+  ],
+  "fit": "fill",
+  "state": {},
+  "layers": [
+   {
+    "name": "page",
+    "shape": "rect",
+    "frame": {
+     "l": 0,
+     "t": 0,
+     "r": 0,
+     "b": 0
+    },
+    "effects": [
+     {
+      "type": "fill",
+      "color": "{color.background}"
+     }
+    ]
+   },
+   {
+    "name": "title",
+    "text": "\"Slider\"",
+    "frame": {
+     "l": 24,
+     "t": 24,
+     "w": 480,
+     "h": 28
+    },
+    "size": "{type.heading}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   },
+   {
+    "name": "section",
+    "text": "\"States\"",
+    "frame": {
+     "l": 24,
+     "t": 60,
+     "w": 480,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 136,
+     "t": 92,
+     "w": 176,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Hover\"",
+    "frame": {
+     "l": 328,
+     "t": 92,
+     "w": 176,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Pressed\"",
+    "frame": {
+     "l": 520,
+     "t": 92,
+     "w": 176,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Focus\"",
+    "frame": {
+     "l": 712,
+     "t": 92,
+     "w": 176,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Disabled\"",
+    "frame": {
+     "l": 904,
+     "t": 92,
+     "w": 176,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"0\"",
+    "frame": {
+     "l": 24,
+     "t": 118,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"40\"",
+    "frame": {
+     "l": 24,
+     "t": 162,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"100\"",
+    "frame": {
+     "l": 24,
+     "t": 206,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "section",
+    "text": "\"Range colour\"",
+    "frame": {
+     "l": 24,
+     "t": 260,
+     "w": 480,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.semibold}",
+    "font": "{font.sans}",
+    "color": "{color.foreground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Rest\"",
+    "frame": {
+     "l": 136,
+     "t": 292,
+     "w": 176,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "column",
+    "text": "\"Focus\"",
+    "frame": {
+     "l": 328,
+     "t": 292,
+     "w": 176,
+     "h": 20
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"primary\"",
+    "frame": {
+     "l": 24,
+     "t": 318,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"foreground\"",
+    "frame": {
+     "l": 24,
+     "t": 362,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   },
+   {
+    "name": "row",
+    "text": "\"mutedForeground\"",
+    "frame": {
+     "l": 24,
+     "t": 406,
+     "w": 104,
+     "h": 16
+    },
+    "size": "{type.caption}",
+    "weight": "{type.regular}",
+    "font": "{font.sans}",
+    "color": "{color.mutedForeground}",
+    "align": "left"
+   }
+  ],
+  "children": [
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 136,
+     "t": 112,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 0
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 328,
+     "t": 112,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 0,
+     "force": "hover"
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 520,
+     "t": 112,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 0,
+     "force": "pressed"
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 712,
+     "t": 112,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 0,
+     "force": "focus"
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 904,
+     "t": 112,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 0,
+     "disabled": true
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 136,
+     "t": 156,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 40
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 328,
+     "t": 156,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 40,
+     "force": "hover"
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 520,
+     "t": 156,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 40,
+     "force": "pressed"
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 712,
+     "t": 156,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 40,
+     "force": "focus"
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 904,
+     "t": 156,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 40,
+     "disabled": true
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 136,
+     "t": 200,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 100
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 328,
+     "t": 200,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 100,
+     "force": "hover"
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 520,
+     "t": 200,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 100,
+     "force": "pressed"
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 712,
+     "t": 200,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 100,
+     "force": "focus"
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 904,
+     "t": 200,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "value": 100,
+     "disabled": true
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 136,
+     "t": 312,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "rangeColor": "primary",
+     "value": 40
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 328,
+     "t": 312,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "rangeColor": "primary",
+     "value": 40,
+     "force": "focus"
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 136,
+     "t": 356,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "rangeColor": "foreground",
+     "value": 40
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 328,
+     "t": 356,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "rangeColor": "foreground",
+     "value": 40,
+     "force": "focus"
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 136,
+     "t": 400,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "rangeColor": "mutedForeground",
+     "value": 40
+    }
+   },
+   {
+    "use": "ooi_slider",
+    "frame": {
+     "l": 328,
+     "t": 400,
+     "w": 176,
+     "h": 28
+    },
+    "props": {
+     "label": "Volume",
+     "rangeColor": "mutedForeground",
+     "value": 40,
+     "force": "focus"
+    }
+   }
+  ]
+ }
+}
