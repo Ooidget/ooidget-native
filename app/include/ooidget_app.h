@@ -98,7 +98,13 @@ OO_APP_API const char* oo_app_call(OoApp* app, const char* module, const char* f
  * the module's, as an import would name it. Needs no app; callable from any thread. */
 OO_APP_API const char* oo_check_module(const char* name, const char* source);
 OO_APP_API int oo_app_run(OoApp* app); /* until the last window closes, or quit */
-OO_APP_API void oo_app_quit(OoApp* app);
+OO_APP_API void oo_app_quit(OoApp* app); /* the run loop ended at once: no window is asked (the app's own decision) */
+/* The person asking to quit: from the run loop (soon, never from inside this call) every window is asked in the order
+ * opened, as a close of it asked from outside is (oo_window_on_close_request). All willing: each is closed as by
+ * oo_window_close - on_close told - and the run loop ends with the last. One refusing: no window is closed and the app goes
+ * on (the windows asked before it have had their edits committed); once it has what it refused for, the app closes that
+ * window or asks to quit again. With no window the loop just ends. 1, or 0 with the reason in oo_app_last_error. */
+OO_APP_API int oo_app_request_quit(OoApp* app);
 /* fn(ctx) on the UI thread, soon: callable from any thread (a server's). Returns 0 (and fn is never called) when the app
  * has no window, or its wake-up could not be sent. Every fn accepted runs exactly once: by the run loop, or - if the last
  * window closed before it ran - in oo_app_free, on the thread that frees the app. */
@@ -156,7 +162,7 @@ OO_APP_API OoWindow* oo_window_new(OoApp* app, const char* title, int width, int
 /* A window that is never shown (a message-only window): its state, commands, text measures and lifetime without a
  * screen - for tests and headless hosts. */
 OO_APP_API OoWindow* oo_window_new_headless(OoApp* app, int width, int height, const char* bundle_json, const char* root);
-/* Closes (destroys) the window. First its root is left, as oo_window_set_root leaves one: an edit under way is
+/* Closes (destroys) the window, asking no one (the app's own decision: oo_window_on_close_request is not called). First its root is left, as oo_window_set_root leaves one: an edit under way is
  * committed, and its commands and what the root wrote and on_change had not yet told are told. Then on_close's fn is
  * called, and the app frees the window - its handle must not be used once on_close's fn ran, whoever closed it (this
  * call, or the window's own close button). All before this returns, but when called from inside the window's input or
@@ -164,6 +170,19 @@ OO_APP_API OoWindow* oo_window_new_headless(OoApp* app, int width, int height, c
 OO_APP_API void oo_window_close(OoWindow* window);
 /* fn(ctx) once, as the window goes away; after it, no callback the window was given is called again. */
 OO_APP_API void oo_window_on_close(OoWindow* window, void (*fn)(void* ctx), void* ctx);
+/* A close asked by someone other than the app may be refused: the system's (a title bar's button, Alt+F4, the compositor's
+ * xdg_toplevel close, macOS's Quit while the window is the key one), a root's "window.close" command,
+ * oo_window_request_close and oo_app_request_quit. fn(ctx) on the UI thread, from the run loop, answers 1: close it, or 0:
+ * keep it - to ask the person first, say, and later close it with oo_window_close (which asks no one). Before fn is called
+ * an edit under way in the root is committed, its commands and writes told, so that what fn judges is all there is; the
+ * focus stays on the node, the edit over. fn may set state, move the focus or close the window; a close asked again from
+ * inside it is refused. NULL: no one is asked, every request closes (as before). Not asked: oo_window_close, oo_app_quit,
+ * oo_app_free, a layer surface the compositor closed (its surface is gone), a lost connection to the display, and the
+ * process being told to end (SIGTERM, SIGINT: the library handles no signals). */
+OO_APP_API void oo_window_on_close_request(OoWindow* window, int (*fn)(void* ctx), void* ctx);
+/* The window asked to close, as its close button does: posted, answered from the run loop. 1, or 0 with the reason in
+ * oo_app_last_error. */
+OO_APP_API int oo_window_request_close(OoWindow* window);
 /* The window's client area made w x h design units, as oo_window_new sizes one, its place kept: a window that grows with
  * what it shows (a search field that opens a list under it). On Wayland the compositor takes the next frame's size; a
  * maximised window keeps what the system gave it. 1, or 0 with the reason in oo_last_error. */

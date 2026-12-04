@@ -1331,7 +1331,7 @@ const zwlr_layer_surface_v1_listener kLayer = {
         win->pendingActivated = win->layerAs->keyboard != win32ui::Layer::None;
         configured(win);
     },
-    [](void* data, zwlr_layer_surface_v1*) { post((Window*)data, WM_CLOSE, 0, 0); },   // closed: its output gone
+    [](void* data, zwlr_layer_surface_v1*) { post((Window*)data, WM_CLOSE, win32ui::kCloseSurfaceGone, 0); },   // closed: its output gone
 };
 // the frame the compositor settled on: its own over one the window asked to draw (a compositor that insists) - the
 // window's chrome told by windowState, a paint

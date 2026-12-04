@@ -35,6 +35,14 @@ instance whose `clip` is true clips its own layers as well as its children (a sc
 An application tests its screens' input with `ooidget_app_drive` (built with the tests): a script of input to a headless
 window, and what the window was after it, for tests in any language ([`tests/Drive.cpp`](tests/Drive.cpp)).
 
+**Closing, refusable** (`oo_window_on_close_request`, `oo_window_request_close`, `oo_app_request_quit`; the header says
+the rest, tests in `tests/CloseRequestTest.cpp`). A close asked by someone other than the app - the system's `WM_CLOSE` (a
+title bar's button, the compositor's `xdg_toplevel` close, macOS's Quit on the key window), a root's `window.close`, a
+request or a quit - is put to the app's function, which keeps the window (0) or lets it go (1); an edit under way is
+committed and told first. `oo_window_close` and `oo_app_quit` are the app's own and ask no one, as do a layer surface the
+compositor closed and a lost display. No signal is handled: SIGTERM ends the process as before. Not wired: Windows'
+`WM_QUERYENDSESSION` (a log-off) and macOS's `applicationShouldTerminate` (the Dock's Quit).
+
 **Checking a module** (`oo_check_module`; ooidget-core's `checkModule` in `ModuleCalls.h`, tests in
 `tests/ModuleCheckTest.cpp`). Whether a text compiles as an ES module, for an editor of modules: NULL, else
 `{ "message", "line", "column" }`, line and column from 1, the column in UTF-16 units; `line` and `column` are left out

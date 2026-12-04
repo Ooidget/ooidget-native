@@ -72,6 +72,8 @@ struct OoWindow {
     void* onEditKeyContext = nullptr;
     void (*onClose)(void*) = nullptr;
     void* onCloseContext = nullptr;
+    int (*onCloseRequest)(void*) = nullptr;   // (a close asked from outside: 0, the app keeps the window)
+    void* onCloseRequestContext = nullptr;
     void (*onSlots)(void*, const char*) = nullptr;
     void* onSlotsContext = nullptr;
     void (*onSlotCommand)(void*, const char*, const char*) = nullptr;   // (a nested document's commands: slot, command JSON)
@@ -140,9 +142,12 @@ struct OoWindow {
     // during an input or a frame), it waits until the host returns: the host is never left holding a tree it was let go
     // of mid-call.
     void show(const std::string& root, const json& state);
-    // the window closed, whoever asked - the app, its close button, a window.close command -, its root left first
+    // the window closed, no one asked - what the app does, and a request it let through -, its root left first
     // (leaveRoot). Asked from inside the host while an edit is under way, it waits until the host returns, as a switch.
     void close();
+    // whether the window may go, someone other than the app asking - its close button, a window.close command, a quit:
+    // the app's answer (onCloseRequest), its root's edit committed first; yes where it has no say
+    bool mayClose();
     // the bundle's themes on, the root drawn again, a press or key held let go of, an edit under way going on. Asked
     // from inside the host it waits too: the tree the host is in the middle of reads the tokens this replaces.
     void useThemes(std::vector<std::string> themes);
@@ -205,6 +210,9 @@ private:
     std::optional<Pending> pending;   // (a root shown from inside the host: shown once it returns)
     std::optional<std::vector<std::string>> pendingThemes;   // (themes set from inside the host: on once it returns)
     bool closeAsked = false;   // (closed from inside the host mid-edit: closed once it returns)
+    bool askingToClose = false;   // (the app is being asked whether the window may go)
+    bool closeRequestWaits = false;   // (asked to close while inside the host: put to the app once it returns)
+    void commitEdit();   // (the edit under way committed, what it sends told, the focus left on its node)
     int inHost = 0;   // (calls into the host under way: an input's, a frame's)
     bool intoHost(const std::function<bool()>& call);   // (call, into the host: a root or themes set meanwhile wait)
     // the shown root let go of with nothing of it lost, before another takes its place: its edit under way committed,
@@ -246,6 +254,7 @@ struct OoApp {
     ooidget_ui::Canvas& textCanvas();   // (text measured with the app's faces, no window: made on first use and after a face is added)
     void opened(OoWindow* window);
     void closed(OoWindow* window);
+    void quitAsked();   // (a quit asked from outside: every window's say first, then all closed - or none)
     // a destroyed window (WM_NCDESTROY), freed by sweep: not at once, as code still on the stack (a click that closed
     // it) may touch it after DestroyWindow returns
     void bury(OoWindow* window);

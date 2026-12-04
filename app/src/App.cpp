@@ -156,6 +156,36 @@ void OoWindow::close()
     if (hwnd) DestroyWindow(hwnd);   // (the app may have closed it as it heard the root's last)
 }
 
+void OoWindow::commitEdit()
+{
+    if (!host.editing()) return;
+    intoHost([&] {
+        const json at = host.focusedNode();
+        host.focusOut();   // (the core's only commit from outside: the focus goes with it, and is put back)
+        if (at.is_object()) host.focusPath(at.value("path", std::string()));
+        reportChanges();
+        return true;
+    });
+    afterInput(true);
+}
+
+bool OoWindow::mayClose()
+{
+    if (!onCloseRequest) return true;
+    if (askingToClose) return false;   // (asked again from inside the answer: the first asking decides)
+    if (inHost) {   // (a loop run from inside the host: the app cannot be asked with the host's tree in use)
+        closeRequestWaits = true;
+        return false;
+    }
+    struct Asking {
+        bool& on;
+        ~Asking() { on = false; }
+    } asking{ askingToClose = true };
+    commitEdit();
+    // (gone already: the app closed it as it heard the commit)
+    return !hwnd || !onCloseRequest || onCloseRequest(onCloseRequestContext) != 0;
+}
+
 void OoWindow::replaceThemes(std::vector<std::string> themes)
 {
     // (a press or key held released first, on the tree as it is, its handlers' commands and what they wrote the app's to
@@ -397,6 +427,7 @@ void OoWindow::afterInput(bool changed)
     if (!hwnd) return;   // (the input closed the window: nothing to draw or tell)
     changed |= showPending();   // (a root or themes asked for: now the host has returned)
     if (!hwnd) return;   // (the app closed the window as it heard the old root's last)
+    if (!inHost && std::exchange(closeRequestWaits, false)) PostMessageW(hwnd, WM_CLOSE, 0, 0);
     if (changed) InvalidateRect(hwnd, nullptr, FALSE);
     reportChanges();
     reportFocus();
@@ -824,6 +855,18 @@ LRESULT OoWindow::activation(WPARAM wp, LPARAM lp)
     return DefWindowProcW(hwnd, WM_ACTIVATE, wp, lp);
 }
 
+namespace {
+// (a WM_CLOSE for a layer surface the compositor has closed already: nothing is left to keep)
+bool surfaceGone([[maybe_unused]] WPARAM wp)
+{
+#if defined(__linux__)
+    return wp == win32ui::kCloseSurfaceGone;
+#else
+    return false;
+#endif
+}
+}
+
 LRESULT OoWindow::message(UINT m, WPARAM wp, LPARAM lp)
 {
     switch (m) {
@@ -831,7 +874,9 @@ LRESULT OoWindow::message(UINT m, WPARAM wp, LPARAM lp)
     case WM_PAINT: paint(); return 0;
     case WM_TIMER: timer(wp); return 0;
     case kPosted: app->runPosted(); return 0;
-    case WM_CLOSE: close(); return 0;
+    case WM_CLOSE:
+        if (surfaceGone(wp) || mayClose()) close();
+        return 0;
     case WM_DESTROY: destroyed(); return 0;
     case WM_ACTIVATE: return activation(wp, lp);
     default: return input(m, wp, lp) ? 0 : frameMessage(m, wp, lp);
@@ -869,6 +914,7 @@ void OoWindow::destroyed()
     onSlotCommand = nullptr;
     slotInput.listen(nullptr, nullptr);
     onClose = nullptr;
+    onCloseRequest = nullptr;
     if (close) close(context);
 }
 
@@ -974,6 +1020,18 @@ void OoApp::closed(OoWindow* window)
     }
     window->hwnd = nullptr;
     if (last) PostQuitMessage(0);
+}
+
+void OoApp::quitAsked()
+{
+    // (held weakly: an answer may close windows, and one closed is not asked or closed again)
+    std::vector<std::pair<OoWindow*, std::weak_ptr<int>>> asked;
+    for (OoWindow* window : windows) asked.emplace_back(window, window->alive);
+    const auto open = [](const auto& entry) { return !entry.second.expired() && entry.first->hwnd; };
+    for (const auto& entry : asked)
+        if (open(entry) && !entry.first->mayClose()) return;
+    for (const auto& entry : asked)
+        if (open(entry)) entry.first->close();   // (the last one's going ends the run loop)
 }
 
 void OoApp::bury(OoWindow* window) { graveyard.emplace_back(window); }

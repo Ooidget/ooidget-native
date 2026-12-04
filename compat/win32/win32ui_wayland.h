@@ -7,6 +7,9 @@
 #include "../FrameShape.h"
 
 namespace win32ui {
+// WM_CLOSE's wParam when the surface is gone already (a layer surface the compositor closed: its output went): a window
+// cannot choose to stay. 0, as Windows sends it, for a close that is asked for.
+inline constexpr unsigned kCloseSurfaceGone = 1;
 // A layer surface (zwlr_layer_shell_v1) instead of a toplevel: its layer, the output edges it is anchored to (both of
 // two opposite ones: it spans that axis, its size there the output's), the room it keeps for itself along its edge (its
 // exclusive zone: other windows placed beside it; 0 moves aside for others' zones, -1 ignores them), its margins (DIPs)

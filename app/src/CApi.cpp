@@ -425,6 +425,16 @@ OO_APP_API int oo_app_run(OoApp* app)
     return 1;
 }
 OO_APP_API void oo_app_quit(OoApp*) { PostQuitMessage(0); }
+OO_APP_API int oo_app_request_quit(OoApp* app)
+{
+    return guarded(0, [&] {
+        if (!app) throw std::invalid_argument("no app");
+        if (app->post([app] { app->quitAsked(); })) return 1;
+        if (!app->windows.empty()) throw std::runtime_error("the quit could not be posted");
+        PostQuitMessage(0);
+        return 1;
+    });
+}
 OO_APP_API int oo_app_post(OoApp* app, void (*fn)(void*), void* ctx)
 {
     return guarded(0, [&] { return app && fn && app->post([fn, ctx] { fn(ctx); }) ? 1 : 0; });
@@ -517,6 +527,20 @@ OO_APP_API void oo_window_on_close(OoWindow* window, void (*fn)(void*), void* ct
     if (!window) return;
     window->onClose = fn;
     window->onCloseContext = ctx;
+}
+OO_APP_API void oo_window_on_close_request(OoWindow* window, int (*fn)(void*), void* ctx)
+{
+    if (!window) return;
+    window->onCloseRequest = fn;
+    window->onCloseRequestContext = ctx;
+}
+OO_APP_API int oo_window_request_close(OoWindow* window)
+{
+    return guarded(0, [&] {
+        if (!window || !window->hwnd) throw std::invalid_argument("no window");
+        if (!PostMessageW(window->hwnd, WM_CLOSE, 0, 0)) throw std::runtime_error("the close could not be posted");
+        return 1;
+    });
 }
 OO_APP_API void oo_window_close(OoWindow* window)
 {
