@@ -30,7 +30,9 @@
 #include <wincodec.h>
 #include <d2d1effects.h>
 #include <numbers>
+#ifdef _WIN32
 #include <regex>
+#endif
 #pragma comment(lib, "dxguid.lib")   // (CLSID_D2D1GaussianBlur)
 
 namespace ooidget_ui {
@@ -2985,41 +2987,51 @@ bool Canvas::svg(Rect r, const std::wstring& key, std::string_view text, float v
     return true;
 }
 namespace {
-// Direct2D's SVG reads #rrggbb, not #rrggbbaa or #rgba: it draws such a fill or stroke black (the reader's listings and
-// tables, #0000000a, came out solid). The alpha goes to the element's own opacity attribute, as SVG 1.1 has it; one that
-// has the attribute already keeps it (the colour made opaque).
-std::string withOpacityNotAlphaHex(std::string_view svg)
+#ifdef _WIN32
+// (one tag's colours written #rrggbbaa or #rgba made opaque, each one's alpha its own opacity attribute)
+std::string tagWithOpacity(const std::string& tag, const std::regex& colours)
+{
+    std::string out;
+    auto from = tag.cbegin();
+    for (std::sregex_iterator hit(tag.begin(), tag.end(), colours), end; hit != end; ++hit) {
+        const std::string attribute = (*hit)[1], quote = (*hit)[2];
+        std::string hex = (*hit)[3];
+        if (hex.size() == 4) hex = std::string{ hex[0], hex[0], hex[1], hex[1], hex[2], hex[2], hex[3], hex[3] };
+        const std::string opacity = attribute == "stop-color" ? "stop-opacity" : attribute + "-opacity";
+        char alpha[16];
+        std::snprintf(alpha, sizeof alpha, "%.4g", std::stoi(hex.substr(6), nullptr, 16) / 255.0);
+        out.append(from, (*hit)[0].first);
+        out += attribute + "=" + quote + "#" + hex.substr(0, 6) + quote;
+        if (tag.find(opacity + "=") == std::string::npos) out += " " + opacity + "=" + quote + alpha + quote;
+        from = (*hit)[0].second;
+    }
+    out.append(from, tag.cend());
+    return out;
+}
+// An SVG as the target's reader takes it. Direct2D's reads #rrggbb, not #rrggbbaa or #rgba: it draws such a fill or
+// stroke black (the reader's listings and tables, #0000000a, came out solid). The alpha goes to the element's own opacity
+// attribute, as SVG 1.1 has it; one that has the attribute already keeps it (the colour made opaque).
+std::string svgForReader(std::string_view svg)
 {
     static const std::regex tags(R"(<[A-Za-z][^>]*>)");
-    static const std::regex colours(R"re(\b(fill|stroke|stop-color)\s*=\s*(["'])#([0-9a-fA-F]{8}|[0-9a-fA-F]{4})\2)re");
+    // (escaped, not a raw string: lizard loses its place at a raw one holding quotes and counts the file's rest as one function)
+    static const std::regex colours("\\b(fill|stroke|stop-color)\\s*=\\s*([\"'])#([0-9a-fA-F]{8}|[0-9a-fA-F]{4})\\2");
     std::string out;
     const std::string text(svg);
     auto last = text.cbegin();
     for (std::sregex_iterator tag(text.begin(), text.end(), tags), end; tag != end; ++tag) {
-        const std::string element = tag->str();
-        if (!std::regex_search(element, colours)) continue;
         out.append(last, (*tag)[0].first);
+        out += tagWithOpacity(tag->str(), colours);
         last = (*tag)[0].second;
-        std::string rewritten;
-        auto from = element.cbegin();
-        for (std::sregex_iterator hit(element.begin(), element.end(), colours); hit != std::sregex_iterator(); ++hit) {
-            const std::string attribute = (*hit)[1], quote = (*hit)[2];
-            std::string hex = (*hit)[3];
-            if (hex.size() == 4) hex = std::string{ hex[0], hex[0], hex[1], hex[1], hex[2], hex[2], hex[3], hex[3] };
-            const std::string opacity = attribute == "stop-color" ? "stop-opacity" : attribute + "-opacity";
-            char alpha[16];
-            std::snprintf(alpha, sizeof alpha, "%.4g", std::stoi(hex.substr(6), nullptr, 16) / 255.0);
-            rewritten.append(from, (*hit)[0].first);
-            rewritten += attribute + "=" + quote + "#" + hex.substr(0, 6) + quote;
-            if (element.find(opacity + "=") == std::string::npos) rewritten += " " + opacity + "=" + quote + alpha + quote;
-            from = (*hit)[0].second;
-        }
-        rewritten.append(from, element.cend());
-        out += rewritten;
     }
     out.append(last, text.cend());
     return out;
 }
+#else
+// An SVG as the target's reader takes it: as written. The stand-ins' readers take a colour's own alpha (the core's
+// parser) and multiply the opacity attributes by it, which a rewrite into those attributes would lose.
+std::string_view svgForReader(std::string_view svg) { return svg; }
+#endif
 }
 // svg's stages. Its document, parsed once a key (a failed one stays null: not parsed again each frame).
 ID2D1SvgDocument* Canvas::svgDocument(const std::wstring& k, std::string_view text, float vw, float vh)
@@ -3028,8 +3040,8 @@ ID2D1SvgDocument* Canvas::svgDocument(const std::wstring& k, std::string_view te
     if (it == icons.end()) {
         Microsoft::WRL::ComPtr<IStream> stream;
         Microsoft::WRL::ComPtr<ID2D1SvgDocument> doc;
-        const std::string opaque = withOpacityNotAlphaHex(text);
-        stream.Attach(SHCreateMemStream(reinterpret_cast<const BYTE*>(opaque.data()), (UINT)opaque.size()));
+        const auto source = svgForReader(text);
+        stream.Attach(SHCreateMemStream(reinterpret_cast<const BYTE*>(source.data()), (UINT)source.size()));
         if (!stream || FAILED(target->CreateSvgDocument(stream.Get(), D2D1::SizeF(vw, vh), doc.GetAddressOf()))) doc.Reset();
         it = icons.emplace(k, std::move(doc)).first;
     }

@@ -394,7 +394,8 @@ void documentInput(OoApp* app, const std::string& outer, const std::string& inne
     check(slotGet(window, 0).value("on", true) == false && n.heard.slotCommands.empty() && n.heard.events.empty(), "a click outside the box is not the document's");
     click(window, 90, 60);
     check(slotGet(window, 0).value("on", false) && n.heard.slotCommands.size() == 1, "a click on the pill: its state, and its command");
-    check(n.heard.slotCommands[0].value("method", "") == "picked" && n.heard.slotCommands[0]["params"].value("v", 0) == 7 && n.heard.slotCommands[0]["slot"] == "stage", "the command, its params and its slot");
+    check(n.heard.slotCommands[0].value("method", "") == "picked" && n.heard.slotCommands[0]["params"].value("v", 0) == 7 && n.heard.slotCommands[0]["slot"] == "stage",
+          "the command, its params and its slot");
     check(colourAt(n.screen->shot(), 90, 60) == kGreen, "the pill drawn green");
     check(n.heard.events.empty(), "none of it the app's input");
 
@@ -427,7 +428,8 @@ void documentPick(OoApp* app, const std::string& outer, const std::string& inner
     check(!json::parse(oo_window_slot_pick(n.window, "stage", 500, 500)).value("hit", true), "a pick off the root misses");
     oo_window_slot_view(n.window, "stage", 2, 0, 0);
     n.screen->shot();
-    check(slotGet(n.window, 3)[pillPath] == json::parse("[20, 20, 100, 40]") && json::parse(oo_window_slot_pick(n.window, "stage", 70, 40)).value("path", "") == pillPath, "boxes and picks stay in the root's own units at zoom 2");
+    check(slotGet(n.window, 3)[pillPath] == json::parse("[20, 20, 100, 40]") && json::parse(oo_window_slot_pick(n.window, "stage", 70, 40)).value("path", "") == pillPath,
+          "boxes and picks stay in the root's own units at zoom 2");
     check(oo_window_slot_get(n.window, "other", 0) == nullptr && oo_app_last_error() != nullptr, "a slot with no document: refused");
     oo_window_close(n.window);
 }
@@ -455,7 +457,8 @@ void documentWheelAndMode(OoApp* app, const std::string& outer, const std::strin
     OoWindow* const window = n.window;
     n.screen->shot();
     wheelNotch(window, 100, 100);
-    check(n.heard.events.size() == 1 && n.heard.events[0]["type"] == "wheel" && n.heard.events[0]["dy"] == 1 && n.heard.events[0]["slot"] == "stage", "a wheel the document does not use goes to the app");
+    check(n.heard.events.size() == 1 && n.heard.events[0]["type"] == "wheel" && n.heard.events[0]["dy"] == 1 && n.heard.events[0]["slot"] == "stage",
+          "a wheel the document does not use goes to the app");
     check(oo_window_slot_mode(window, "stage", 1) == 1, "the app takes the input");
     n.heard.events.clear();
     click(window, 90, 60);

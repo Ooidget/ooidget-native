@@ -109,13 +109,34 @@ bool NestedSlot::run(Modifiers m, const std::function<bool()>& call)
     return within(call);
 }
 
-bool NestedSlot::move(float x, float y, Modifiers m) { return run(m, [&] { return host.mouseMove(x, y); }); }
-bool NestedSlot::down(float x, float y, Modifiers m) { return run(m, [&] { return host.mouseDown(x, y); }); }
-bool NestedSlot::up(float x, float y, Modifiers m) { return run(m, [&] { return host.mouseUp(x, y); }); }
-bool NestedSlot::context(float x, float y, Modifiers m) { return run(m, [&] { return host.contextMenu(x, y); }); }
-bool NestedSlot::character(wchar_t ch, Modifiers m) { return run(m, [&] { return host.character(ch); }); }
-bool NestedSlot::leave(Modifiers m) { return run(m, [&] { return host.mouseMove(kNowhere, kNowhere); }); }
-bool NestedSlot::cancel(Modifiers m) { return run(m, [&] { return host.mouseCancel(); }); }
+bool NestedSlot::move(float x, float y, Modifiers m)
+{
+    return run(m, [&] { return host.mouseMove(x, y); });
+}
+bool NestedSlot::down(float x, float y, Modifiers m)
+{
+    return run(m, [&] { return host.mouseDown(x, y); });
+}
+bool NestedSlot::up(float x, float y, Modifiers m)
+{
+    return run(m, [&] { return host.mouseUp(x, y); });
+}
+bool NestedSlot::context(float x, float y, Modifiers m)
+{
+    return run(m, [&] { return host.contextMenu(x, y); });
+}
+bool NestedSlot::character(wchar_t ch, Modifiers m)
+{
+    return run(m, [&] { return host.character(ch); });
+}
+bool NestedSlot::leave(Modifiers m)
+{
+    return run(m, [&] { return host.mouseMove(kNowhere, kNowhere); });
+}
+bool NestedSlot::cancel(Modifiers m)
+{
+    return run(m, [&] { return host.mouseCancel(); });
+}
 
 bool NestedSlot::focusOut(Modifiers m)
 {
@@ -156,12 +177,8 @@ json NestedSlot::pick(float x, float y) const
     const auto hit = host.pick(origin.x + x * z, origin.y + y * z);
     if (!hit.hit) return { { "hit", false } };
     const ooidget::Rect r = hit.r;
-    return { { "hit", true },
-             { "path", hit.path },
-             { "use", hit.use },
-             { "layer", hit.layer },
-             { "layerKind", hit.layerKind },
-             { "box", { (r.x - origin.x) / z, (r.y - origin.y) / z, r.w / z, r.h / z } } };
+    return { { "hit", true },        { "path", hit.path },           { "use", hit.use },
+             { "layer", hit.layer }, { "layerKind", hit.layerKind }, { "box", { (r.x - origin.x) / z, (r.y - origin.y) / z, r.w / z, r.h / z } } };
 }
 
 }

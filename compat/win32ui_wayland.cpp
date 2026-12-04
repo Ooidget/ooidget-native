@@ -1469,13 +1469,16 @@ void map(Window* w)
     w->configured = w->mapped = false;
     wl_surface_commit(w->surface);
 }
+// (a window no longer the one the pointer, the keyboard, the text input or a drag is over)
+void forgetOver(const Window* w)
+{
+    for (Window** over : { &gWl.pointerOver, &gWl.keyboardOver, &gWl.textOver, &gDrag.over })
+        if (*over == w) *over = nullptr;
+}
 void unmap(Window* w)   // (hidden: its role and surface gone, its frames with them)
 {
     if (!w->surface) return;
-    if (gWl.pointerOver == w) gWl.pointerOver = nullptr;
-    if (gWl.keyboardOver == w) gWl.keyboardOver = nullptr;
-    if (gWl.textOver == w) gWl.textOver = nullptr;
-    if (gDrag.over == w) gDrag.over = nullptr;
+    forgetOver(w);
     if (w->locked) zwp_locked_pointer_v1_destroy(w->locked);
     if (w->frame) wl_callback_destroy(w->frame);
     if (w->decoration) zxdg_toplevel_decoration_v1_destroy(w->decoration);

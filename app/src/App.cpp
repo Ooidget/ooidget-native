@@ -223,10 +223,7 @@ void OoWindow::startState()
     seen = host.state;   // (the app's own and the component's: none of it told back)
 }
 
-void OoWindow::merge(const json& patch)
-{
-    document.mergeState(host, pending ? pending->root : document.root, pending ? pending->state : host.state, patch, pending ? nullptr : &seen);
-}
+void OoWindow::merge(const json& patch) { document.mergeState(host, pending ? pending->root : document.root, pending ? pending->state : host.state, patch, pending ? nullptr : &seen); }
 
 const json& OoWindow::state() const { return pending ? pending->state : host.state; }
 

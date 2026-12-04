@@ -31,9 +31,7 @@ public:
 
     // The input, the pointer in the outer window's own units - the document is laid out where it is drawn. Each answers
     // whether the document changed what it shows.
-    struct Modifiers {
-        bool shift, ctrl, alt;
-    };
+    struct Modifiers { bool shift, ctrl, alt; };
     bool move(float x, float y, Modifiers m);
     bool down(float x, float y, Modifiers m);
     bool up(float x, float y, Modifiers m);

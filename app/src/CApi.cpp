@@ -84,6 +84,44 @@ ClientPixels windowSize(int w, int h, bool ownFrame, UINT dpi)
     return client;
 #endif
 }
+
+// what a window's host asks of it: its commands, the app's fills of the root's slots, and the clipboard
+void hookHost(OoWindow& window)
+{
+    window.host.onCommand = [raw = &window](const json& cmd) { raw->command(cmd); };
+    // (an app's fills of the root's slots; a slot it has not filled keeps the host's placeholder)
+    window.host.drawSlot = [raw = &window](ooidget_ui::Canvas& c, const std::string& name, Rect at) { return raw->drawSlot(c, name, at); };
+    // (the host's copy and paste through the window's clipboard: the system's, set once makeWindow has made the window)
+    window.host.clipboardGet = [raw = &window] { return raw->clipboard.get ? raw->clipboard.get() : std::string(); };
+    // (a copy the clipboard did not take - a selection's Ctrl+C, the menu's Copy - told to the app as clipboardFailed:
+    //  from the UI loop once the host has returned, never from inside it - the app's handler may show another root or
+    //  close the window -; to a window still there)
+    window.host.clipboardSet = [raw = &window](const std::string& text) {
+        if (raw->clipboard.set && raw->clipboard.set(text)) return;
+        const std::weak_ptr<int> alive = raw->alive;
+        const bool posted = raw->app->post([raw, alive] {
+            if (!alive.expired()) raw->command(json{ { "method", "clipboardFailed" } });
+        });
+        if (!posted) std::fprintf(stderr, "ooidget_app: a refused copy could not be told to the app\n");
+    };
+}
+
+#if defined(__linux__)
+// a layer surface: placed by the compositor at the edges it is anchored to
+void placeOnLayer(const OoApp& app, HWND hwnd)
+{
+    win32ui::Layer layer;
+    layer.layer = win32ui::Layer::Top;
+    layer.anchors = (unsigned)app.layerAnchors;
+    layer.marginTop = app.layerMargins[0];
+    layer.marginRight = app.layerMargins[1];
+    layer.marginBottom = app.layerMargins[2];
+    layer.marginLeft = app.layerMargins[3];
+    layer.keyboard = app.layerKeyboard == 1 ? win32ui::Layer::Exclusive : app.layerKeyboard == 2 ? win32ui::Layer::OnDemand : win32ui::Layer::None;
+    layer.name = app.name;
+    win32ui::setLayer(hwnd, layer);   // (false: no layer shell here: an ordinary window)
+}
+#endif
 }
 
 // A window of root; shown, or headless (a message-only window: its state, commands, text measures and lifetime, nothing
@@ -94,40 +132,14 @@ OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bu
     window->host.fillArea = true;
     window->document.adopt(window->host);
     app->prepare(window->canvas);
-    window->host.onCommand = [raw = window.get()](const json& cmd) { raw->command(cmd); };
-    // (an app's fills of the root's slots; a slot it has not filled keeps the host's placeholder)
-    window->host.drawSlot = [raw = window.get()](ooidget_ui::Canvas& c, const std::string& name, Rect at) { return raw->drawSlot(c, name, at); };
-    // (the host's copy and paste through the window's clipboard: the system's once the window is made, below)
-    window->host.clipboardGet = [raw = window.get()] { return raw->clipboard.get ? raw->clipboard.get() : std::string(); };
-    // (a copy the clipboard did not take - a selection's Ctrl+C, the menu's Copy - told to the app as clipboardFailed:
-    //  from the UI loop once the host has returned, never from inside it - the app's handler may show another root or
-    //  close the window -; to a window still there)
-    window->host.clipboardSet = [raw = window.get()](const std::string& text) {
-        if (raw->clipboard.set && raw->clipboard.set(text)) return;
-        const std::weak_ptr<int> alive = raw->alive;
-        const bool posted = raw->app->post([raw, alive] {
-            if (!alive.expired()) raw->command(json{ { "method", "clipboardFailed" } });
-        });
-        if (!posted) std::fprintf(stderr, "ooidget_app: a refused copy could not be told to the app\n");
-    };
+    hookHost(*window);
     const std::wstring wide = ooidget::render::wide(title ? title : app->name);
     const ClientPixels size = windowSize(w, h, app->ownTitleBar > 0, GetDpiForSystem());
     const HWND hwnd = CreateWindowExW(0, kWindowClass, wide.c_str(), headless ? kHeadlessStyle : kShownStyle, CW_USEDEFAULT, CW_USEDEFAULT, size.w, size.h, headless ? HWND_MESSAGE : nullptr, nullptr,
                                       nullptr, window.get());
     if (!hwnd) throw std::runtime_error("the window could not be made");
 #if defined(__linux__)
-    if (app->useLayer) {   // (a layer surface: placed by the compositor at the edges it is anchored to)
-        win32ui::Layer layer;
-        layer.layer = win32ui::Layer::Top;
-        layer.anchors = (unsigned)app->layerAnchors;
-        layer.marginTop = app->layerMargins[0];
-        layer.marginRight = app->layerMargins[1];
-        layer.marginBottom = app->layerMargins[2];
-        layer.marginLeft = app->layerMargins[3];
-        layer.keyboard = app->layerKeyboard == 1 ? win32ui::Layer::Exclusive : app->layerKeyboard == 2 ? win32ui::Layer::OnDemand : win32ui::Layer::None;
-        layer.name = app->name;
-        win32ui::setLayer(hwnd, layer);   // (false: no layer shell here: an ordinary window)
-    }
+    if (app->useLayer) placeOnLayer(*app, hwnd);
 #endif
     OoWindow* const raw = window.release();   // (the window system's now)
 #if defined(_WIN32)

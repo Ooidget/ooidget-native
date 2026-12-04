@@ -6,16 +6,15 @@
 
 namespace headless {
 
-struct WindowPixels {
-    int w, h;
-};
+struct WindowPixels { int w, h; };
 
 // the window's size, in the system's pixels, whose client is w x h: as OoWindow::minimumSize takes the frame
 inline WindowPixels windowFor(const OoWindow* window, int w, int h)
 {
 #if defined(_WIN32)
     RECT r{ 0, 0, w, h };
-    AdjustWindowRectExForDpi(&r, (DWORD)GetWindowLongPtrW(window->hwnd, GWL_STYLE), FALSE, 0, GetDpiForWindow(window->hwnd));   // (the frame the system really draws: a test may make window->dpi() another scale)
+    AdjustWindowRectExForDpi(&r, (DWORD)GetWindowLongPtrW(window->hwnd, GWL_STYLE), FALSE, 0,
+                             GetDpiForWindow(window->hwnd));   // (the frame the system really draws: a test may make window->dpi() another scale)
     if (window->app->ownTitleBar > 0) r.top = 0;   // (no title bar above the client)
     return { (int)(r.right - r.left), (int)(r.bottom - r.top) };
 #else
