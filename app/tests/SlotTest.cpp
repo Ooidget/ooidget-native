@@ -450,6 +450,23 @@ void documentText(OoApp* app, const std::string& outer, const std::string& inner
     oo_window_close(window);
 }
 
+void documentUnusedKeys(OoApp* app, const std::string& outer, const std::string& inner)
+{
+    Nested n(app, outer, inner);
+    if (!n.window) return;
+    OoWindow* const window = n.window;
+    n.screen->shot();
+    click(window, 90, 60);   // (the pill: the document has the keys now)
+    n.heard.events.clear();
+    SendMessageW(window->hwnd, WM_KEYDOWN, 'Q', 0);
+    check(n.heard.events.size() == 1 && n.heard.events[0]["type"] == "key" && n.heard.events[0]["key"] == 'Q' && n.heard.events[0]["slot"] == "stage",
+          "a key the document does not use goes to the app");
+    n.heard.events.clear();
+    SendMessageW(window->hwnd, WM_KEYDOWN, VK_TAB, 0);
+    check(n.heard.events.empty(), "a key the document uses (Tab to its field) does not");
+    oo_window_close(window);
+}
+
 void documentWheelAndMode(OoApp* app, const std::string& outer, const std::string& inner)
 {
     Nested n(app, outer, inner);
@@ -544,6 +561,7 @@ void documents(OoApp* app, const std::string& fixtures)
     documentInput(app, outer, inner);
     documentPick(app, outer, inner);
     documentText(app, outer, inner);
+    documentUnusedKeys(app, outer, inner);
     documentWheelAndMode(app, outer, inner);
     documentPacing(app, outer, inner);
     documentReplaced(app, outer, inner);

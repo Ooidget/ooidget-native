@@ -287,7 +287,18 @@ bool SlotInput::takesKeys() const
 SlotInput::Taken SlotInput::key(int vk, bool pressed)
 {
     if (!takesKeys()) return std::nullopt;
-    return forward(focus_, pressed ? "key" : "keyup", { { "key", vk } }, [&](NestedSlot& n) { return n.key(vk, pressed, held()); });
+    const char* type = pressed ? "key" : "keyup";
+    json event{ { "key", vk } };
+    // (a press or a release the document did not use is the app's, as an unused wheel is: its shortcuts, or the way out of
+    // the document; a release is often unused though its press was used)
+    if (const auto document = taker(focus_)) {
+        const std::string slot = focus_;   // (the document's answer may move the keys)
+        const bool used = document->key(vk, pressed, held());
+        if (!used) emit(slot, type, std::move(event));
+        return used;
+    }
+    emit(focus_, type, std::move(event));
+    return false;
 }
 
 SlotInput::Taken SlotInput::character(wchar_t ch)

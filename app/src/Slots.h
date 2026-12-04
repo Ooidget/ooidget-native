@@ -74,7 +74,7 @@ private:
 // design units: { "type": "move" | "down" | "up" | "context" | "wheel" | "key" | "keyup" | "char" | "leave" | "cancel", ... },
 // each with "shift", "ctrl" and "alt". The slot's box is {"w","h"} on the pointer events, so the app maps them.
 // A slot filled with a document (mode 0) takes them itself instead: the pointer and keys given to its own host, and the app
-// told only of a wheel the document did not use.
+// told only of a wheel, a key press or a release the document did not use.
 // A press that begins on a slot is the slot's until its release - wherever the pointer goes -, and one that begins
 // elsewhere is the root's until its release, over a slot or not. Each call answers whether the root's widgets are to see the
 // event: nullopt, they are; a value, the slot took it, and the value is whether it changed what the root shows.

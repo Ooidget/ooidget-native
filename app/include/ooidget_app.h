@@ -273,7 +273,9 @@ OO_APP_API const char* oo_window_slots(OoWindow* window);
  *   { "type": "wheel", "x", "y", "w", "h", "dx", "dy" }: notches, + UP (dy: a wheel turned away from you, as a Windows wheel message) or right (dx); over a document, only a wheel it did
  *     not use (so the app may zoom or pan with it);
  *   { "type": "key" | "keyup", "key": the virtual key } and { "type": "char", "text" }: the keys go to the slot the last press
- *     began on - every key, Tab and Escape too -, until a press elsewhere or while a field of the root is edited;
+ *     began on - every key, Tab and Escape too -, until a press elsewhere or while a field of the root is edited; over a
+ *     document, only a press or release it did not use (so the release of a key it used may arrive alone; no char: an app's
+ *     shortcuts, or its way out of the document);
  *   { "type": "leave" }: the pointer left the slot (for another, the root, or the window);
  *   { "type": "cancel" }: a press under way will not end - the window lost the focus, or its root went.
  * A press that begins on a slot is the slot's until its button is up, wherever the pointer goes (its x, y then fall outside

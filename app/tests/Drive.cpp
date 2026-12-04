@@ -311,10 +311,9 @@ struct Driver {
 
     void key(std::string name)
     {
-        static const std::map<std::string, int> kKeys = {
-            { "Tab", VK_TAB },   { "Enter", VK_RETURN }, { "Escape", VK_ESCAPE }, { "Backspace", VK_BACK }, { "Home", VK_HOME }, { "End", VK_END },
-            { "Left", VK_LEFT }, { "Right", VK_RIGHT },  { "Up", VK_UP },         { "Down", VK_DOWN },      { "F2", VK_F2 },     { "Menu", 0x5D }
-        };   // (VK_APPS: the context menu key)
+        static const std::map<std::string, int> kKeys = { { "Tab", VK_TAB },   { "Enter", VK_RETURN }, { "Escape", VK_ESCAPE }, { "Backspace", VK_BACK }, { "Home", VK_HOME }, { "End", VK_END },
+                                                          { "Left", VK_LEFT }, { "Right", VK_RIGHT },  { "Up", VK_UP },         { "Down", VK_DOWN },      { "F2", VK_F2 },     { "Menu", 0x5D },
+                                                          { "=", 0xBB },       { "-", 0xBD } };   // (VK_APPS: the context menu key; "=" and "-" are not their characters' codes)
         const auto held = [&name](std::string_view modifier) {
             const bool is = name.starts_with(modifier);
             if (is) name.erase(0, modifier.size());
