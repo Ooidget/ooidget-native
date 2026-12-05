@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 da-z
+// SPDX-FileCopyrightText: 2026 Ooidget Contributors
 // SPDX-License-Identifier: MIT
 
 // One frame component for compositor and client chrome on every platform.

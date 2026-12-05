@@ -3,13 +3,13 @@
 # the last one here is the one that counts.
 version = 1
 SPDX-PackageName = "Ooidget native (ooidget-native)"
-SPDX-PackageSupplier = "da-z"
+SPDX-PackageSupplier = "Ooidget Contributors"
 
 # Ours: everything without a header of its own.
 [[annotations]]
 path = "**"
 precedence = "closest"
-SPDX-FileCopyrightText = "2026 da-z"
+SPDX-FileCopyrightText = "2026 Ooidget Contributors"
 SPDX-License-Identifier = "MIT"
 
 # NanoVG (Mikko Mononen), vendored with our changes (compat/nanovg/README.md): zlib.
@@ -17,7 +17,7 @@ SPDX-License-Identifier = "MIT"
 path = ["compat/nanovg/nanovg.c", "compat/nanovg/nanovg.h", "compat/nanovg/nanovg_gl.h", "compat/nanovg/fontstash.h",
         "compat/nanovg/LICENSE-nanovg.txt"]
 precedence = "override"
-SPDX-FileCopyrightText = ["2009-2013 Mikko Mononen", "2008-2010 Bjoern Hoehrmann", "2026 da-z"]
+SPDX-FileCopyrightText = ["2009-2013 Mikko Mononen", "2008-2010 Bjoern Hoehrmann", "2026 Ooidget Contributors"]
 SPDX-License-Identifier = "Zlib"
 
 # MetalNanoVG (Ollix), vendored with our changes: MIT.
@@ -25,7 +25,7 @@ SPDX-License-Identifier = "Zlib"
 path = ["compat/nanovg/nanovg_mtl.h", "compat/nanovg/nanovg_mtl.m", "compat/nanovg/nanovg_mtl_shaders.metal",
         "compat/nanovg/nanovg_mtl_shaders.inc", "compat/nanovg/LICENSE-MetalNanoVG.txt"]
 precedence = "override"
-SPDX-FileCopyrightText = ["2017 Ollix", "2026 da-z"]
+SPDX-FileCopyrightText = ["2017 Ollix", "2026 Ooidget Contributors"]
 SPDX-License-Identifier = "MIT"
 
 # stb_image, stb_truetype (Sean Barrett): MIT OR Unlicense, as each file's own licence section says.
@@ -102,19 +102,19 @@ SPDX-License-Identifier = "MIT"
 [[annotations]]
 path = ["ooidget-cortex/cortex-redmond/brushes.json", "ooidget-cortex/cortex-redmond/controls.json", "ooidget-cortex/cortex-redmond/geometry.json", "ooidget-cortex/cortex-redmond/glyph.json", "ooidget-cortex/cortex-redmond/metrics.json", "ooidget-cortex/cortex-redmond/type.json", "ooidget-cortex/cortex-redmond/native-definition.json.gz"]
 precedence = "override"
-SPDX-FileCopyrightText = ["2026 da-z", "Microsoft Corporation"]
+SPDX-FileCopyrightText = ["2026 Ooidget Contributors", "Microsoft Corporation"]
 SPDX-License-Identifier = "MIT"
 
 # ooi kit, after shadcn/ui (component set, token scale)
 [[annotations]]
 path = "kit/ooi/**"
 precedence = "override"
-SPDX-FileCopyrightText = ["2026 da-z", "2023 shadcn"]
+SPDX-FileCopyrightText = ["2026 Ooidget Contributors", "2023 shadcn"]
 SPDX-License-Identifier = "MIT"
 
 # Lucide icon paths
 [[annotations]]
 path = ["kit/ooi/components/ooi_icons.js", "kit/build.mjs", "kit/chrome.kit.json", "kit/KitBundle.inc"]
 precedence = "override"
-SPDX-FileCopyrightText = ["2026 da-z", "Lucide Icons and Contributors", "2013-present Cole Bemis"]
+SPDX-FileCopyrightText = ["2026 Ooidget Contributors", "Lucide Icons and Contributors", "2013-present Cole Bemis"]
 SPDX-License-Identifier = "MIT AND ISC"

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 da-z
+// SPDX-FileCopyrightText: 2026 Ooidget Contributors
 // SPDX-License-Identifier: MIT
 
 // The kit's tests: the few Lucide icons Chrome.cpp and Widgets.cpp draw by name (minus, x, check), as an app's assets

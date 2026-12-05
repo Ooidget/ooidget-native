@@ -33,6 +33,6 @@ No personal data in the tree: `perl tools/check-personal-data.pl` fails on a mai
 
 ## Licence
 
-MIT (`LICENSE`), copyright (c) 2026 da-z; vendored code, fonts, icons and WinUI-derived definitions keep their own licences
+MIT (`LICENSE`), copyright (c) 2026 Ooidget Contributors; vendored code, fonts, icons and WinUI-derived definitions keep their own licences
 (`THIRD-PARTY.md`, `REUSE.toml`, `LICENSES/`): NanoVG and NanoSVG (Zlib), MetalNanoVG (MIT), stb (MIT OR Unlicense), the
 wlr layer-shell protocol (HPND-sell-variant), Fluent UI System Icons (MIT), WinUI (MIT), Lucide (ISC), the fonts (OFL-1.1).
