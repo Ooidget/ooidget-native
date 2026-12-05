@@ -1,5 +1,5 @@
-// SPDX-FileCopyrightText: 2026 The OoidOS Contributors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 da-z
+// SPDX-License-Identifier: MIT
 
 // The kit's tests: the few Lucide icons Chrome.cpp and Widgets.cpp draw by name (minus, x, check), as an app's assets
 // give them - so the immediate-mode drawing the kit is held to has its icons - and Inter, read from kit/fonts.

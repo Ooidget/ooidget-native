@@ -1,5 +1,5 @@
-// SPDX-FileCopyrightText: The OoidOS Contributors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 da-z
+// SPDX-License-Identifier: MIT
 #pragma once
 #include "../PrimitiveScene.h"
 #include <GLES3/gl3.h>

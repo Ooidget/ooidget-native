@@ -1,5 +1,5 @@
-// SPDX-FileCopyrightText: 2026 The OoidOS Contributors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 da-z
+// SPDX-License-Identifier: MIT
 
 // One frame component for compositor and client chrome on every platform.
 // The caller supplies semantic brushes and the selected token contract.

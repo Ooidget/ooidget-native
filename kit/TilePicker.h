@@ -1,5 +1,5 @@
-// SPDX-FileCopyrightText: 2026 The Ooidget Contributors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 da-z
+// SPDX-License-Identifier: MIT
 #pragma once
 #include <array>
 #include <optional>

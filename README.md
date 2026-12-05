@@ -25,7 +25,7 @@ Shared, as a framework (Linux only for now): by default every library is static 
 
 Part of ../ooidget-ui.
 
-Plugins: `plugin/ooidget_plugin.h` is the C ABI a plugin implements, natively as a shared library and on the web as its own WebAssembly module (`wasm/build-plugin.mjs`, `wasm/plugins.mjs`). `plugin/Plugins.h` loads plugins and resolves them by their extensions' dependencies. The plugin interface is MIT licensed and the runtime Apache-2.0, so a plugin may take any licence.
+Plugins: `plugin/ooidget_plugin.h` is the C ABI a plugin implements, natively as a shared library and on the web as its own WebAssembly module (`wasm/build-plugin.mjs`, `wasm/plugins.mjs`). `plugin/Plugins.h` loads plugins and resolves them by their extensions' dependencies. The plugin interface and the runtime are MIT licensed, so a plugin may take any licence.
 
 ## Personal data
 
@@ -33,6 +33,6 @@ No personal data in the tree: `perl tools/check-personal-data.pl` fails on a mai
 
 ## Licence
 
-Apache-2.0 (`LICENSE`, `NOTICE`), copyright The OoidOS Contributors; vendored code and fonts keep their own licences
-(`REUSE.toml`, their texts in `LICENSES/`): NanoVG and NanoSVG (Zlib), MetalNanoVG (MIT), stb (MIT OR Unlicense), the
-wlr layer-shell protocol (HPND-sell-variant), Fluent UI System Icons (MIT), Inter, Source Sans 3 and Tektur (OFL-1.1).
+MIT (`LICENSE`), copyright (c) 2026 da-z; vendored code, fonts, icons and WinUI-derived definitions keep their own licences
+(`THIRD-PARTY.md`, `REUSE.toml`, `LICENSES/`): NanoVG and NanoSVG (Zlib), MetalNanoVG (MIT), stb (MIT OR Unlicense), the
+wlr layer-shell protocol (HPND-sell-variant), Fluent UI System Icons (MIT), WinUI (MIT), Lucide (ISC), the fonts (OFL-1.1).

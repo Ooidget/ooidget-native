@@ -1,5 +1,5 @@
-// SPDX-FileCopyrightText: 2026 The OoidOS Contributors
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 da-z
+// SPDX-License-Identifier: MIT
 
 const channels = hex => {
   if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new TypeError('Expected an opaque RGB colour')
