@@ -291,7 +291,7 @@ test('O10 handlers: tabs choose by click and arrows, accordion toggles, paginati
 })
 
 // --- icons ---------------------------------------------------------------------------------------------------------------------
-test('O11 icons: every name draws a group in the ink, an "@" in a path is the ink, an unknown name draws nothing, and the editor set is there', async () => {
+test('O11 icons: every name draws a group in the ink, an "@" in a path is the ink, an unknown name draws nothing, and the domain set is there', async () => {
   const { ICONS, icon } = await load('ooi_icons.js')
   for (const name of ICONS) {
     const drawn = icon(name, '#123456', 1, 2, 16)
@@ -301,7 +301,7 @@ test('O11 icons: every name draws a group in the ink, an "@" in a path is the in
   assert.ok(icon('stop', '#123456', 0, 0).includes('fill="#123456"'), 'stop is a filled square in the ink')
   assert.equal(icon('no-such-icon', '#000000', 0, 0), '')
   const editor = 'alert arrowDown arrowUp code cube eye eyeOff flame grid image layers lock lockOpen maximize play redo retry save stop undo'.split(' ')
-  assert.deepEqual(editor.filter(n => !ICONS.includes(n)), [], 'the domain icons the editor draws')
+  assert.deepEqual(editor.filter(n => !ICONS.includes(n)), [], 'the domain icons an app draws')
 })
 
 // --- the segmented toggle group ------------------------------------------------------------------------------------------------------

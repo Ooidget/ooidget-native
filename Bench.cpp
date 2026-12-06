@@ -149,7 +149,7 @@ void Bench::drawFloor(const Frame& f)
     const Rect prev = f.prev;
     const float y = yaw * std::numbers::pi_v<float> / 180, t = std::clamp(tilt, 0.f, 89.5f) * std::numbers::pi_v<float> / 180;
     const float rx = std::cos(y), ry = std::sin(y);   // (the camera's right, level)
-    const float ux = std::cos(t) * std::sin(y), uy = -std::cos(t) * std::cos(y);   // (its up's level part, as the baker's camera has it: whole from above, nothing from the side)
+    const float ux = std::cos(t) * std::sin(y), uy = -std::cos(t) * std::cos(y);   // (its up's level part, as an app's camera has it: whole from above, nothing from the side)
     const float ox = prev.x + prev.w / 2 + panX, oy = prev.y + prev.h / 2 + panY + std::sin(t) * std::min(prev.w, prev.h) * .25f * zoom;   // (the floor a little below the part's middle)
     const float sp = 40 * zoom, reach = std::hypot(prev.w, prev.h) / std::max(.15f, std::cos(t)) + std::hypot(panX, panY);
     const int n = std::min(400, (int)std::ceil(reach / sp));

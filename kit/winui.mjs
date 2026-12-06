@@ -13,7 +13,7 @@
 // and ui.down give the rest. accent: the accent colour (light: SystemAccentColorDark1, dark: Light2), WinUI's default
 // blue unless set. Behaviours return the changed state, and a command for the host where WinUI raises an event.
 //
-// Type: installed Segoe UI Variable first on Windows; the open Selawik substitute on OoidOS,
+// Type: installed Segoe UI Variable first on Windows; the open Selawik substitute on systems without Segoe,
 // then Noto Sans and Inter (K.type.family). No proprietary font is bundled. Glyphs: Fluent UI System Icons' paths
 // (MIT, kit/icons), never Segoe Fluent Icons' code points, which draw nothing where that font is not installed.
 import fs from 'node:fs'
@@ -66,7 +66,7 @@ const P = {
     attentionBg: '#ffffff08', successBg: '#393d1b', cautionBg: '#433519', criticalBg: '#442726', onSeverity: '#000000e4'
   }
 }
-// Prefer the installed native font. OoidOS resolves the same list to licensed substitutes.
+// Prefer the installed native font. A system without Segoe resolves the same list to its own substitutes.
 const FAMILY = ['Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Selawik', 'Noto Sans', 'Inter', 'sans-serif']
 const INPUT_FAMILY = [...new Set([TYPE['input.family'], ...FAMILY])]
 // WinUI's measures (its templates' and its theme resources'): corner radii, a control's height, the type ramp and how it is

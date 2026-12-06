@@ -1,7 +1,7 @@
 # ooidget_fields: procedural fields, as the Ooidget Component Format's "Procedural fields" section defines them - the field model
 # and its registry, the CPU reference, the compiler of author fields (ECMAScript's field subset to GLSL and WGSL), a description
 # as one shader, and the GPU library's GLSL (shaders/Fields.inc). No GPU here: a program registers one (fields::setGpuEvaluator -
-# The baker's Vulkan). Built once, by whichever comes first: core, or the baker (which needs it before its renderer).
+# a Vulkan one, say). Built once, by whichever project comes first: core, or a program that needs it before its renderer.
 cmake_minimum_required(VERSION 3.22)
 if(NOT TARGET nlohmann_json::nlohmann_json)
     include(FetchContent)

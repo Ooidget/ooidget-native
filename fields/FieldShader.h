@@ -16,7 +16,7 @@ struct Shader {
 };   // (a language it has no form in: empty, and why)
 Shader compileShader(const nlohmann::json& description);
 
-// A GPU that evaluates fields: a program registers one (the baker: Vulkan, the GLSL compiled at run time); none, and fields
+// A GPU that evaluates fields: a program registers one (a Vulkan one, say, the GLSL compiled at run time); none, and fields
 // are evaluated on the CPU. raster: "vec4 field(vec3 p)" (compileShader's GLSL) over the grid - RGBA, 4 floats a point
 struct GpuEvaluator {
     virtual ~GpuEvaluator() = default;

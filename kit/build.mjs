@@ -1,6 +1,6 @@
 // The chrome kit: a frameless window's header with its caption buttons, the toolbar's icon buttons, separators and
 // hatched drag spacers, flat buttons, the stepper, a menu and the status bar - as Ooidget components, one definition
-// drawn natively (OoidgetHost) and on the web (ooidget-ui-widgets.js). Drawn as Chrome.cpp and Widgets.cpp draw them,
+// drawn natively (OoidgetHost) and on the web (the web runtime, ooidget-web). Drawn as Chrome.cpp and Widgets.cpp draw them,
 // pixel for pixel (tests/Kit_test.cpp and kit/webparity.mjs hold them to it).
 //   node kit/build.mjs   -> kit/chrome.kit.json (the bundle) and kit/KitBundle.inc (the same, built into the library)
 //

@@ -269,7 +269,7 @@ json loadDir(const fs::path& d, json into = json::object())
 }
 }
 
-// frame times on a busy component, Release: OOIDGET_BENCH_UI=<a components folder, the editor's ui> ooidget_ui_kit_tests [.bench]
+// frame times on a busy component, Release: OOIDGET_BENCH_UI=<a components folder, an app's ui> ooidget_ui_kit_tests [.bench]
 // median ms of draw() alone, not the GPU's work. Timings are noisy: compare medians of several runs.
 TEST_CASE("bench: frame times", "[.bench]")
 {
@@ -351,7 +351,7 @@ TEST_CASE("bench: frame times", "[.bench]")
     for (int k = 0; k < 40; ++k) panel["children"].push_back({ { "use", "row" }, { "flex", 1 } });
     const OoidgetHost::Resolve pr = [&](const std::string& n) -> const json* { return n == "cell" ? &cell : n == "row" ? &rowDef : nullptr; };
     layoutPass("panel_40x12", panel, pr, json::object());
-    // (the editor's header, from its own components)
+    // (an app's header, from its own components)
     if (const char* ui = std::getenv("OOIDGET_BENCH_UI")) {
         json all = json::object();
         for (const auto& e : fs::recursive_directory_iterator(ui))

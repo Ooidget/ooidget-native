@@ -11,7 +11,7 @@
 #include "SlotPlaceholder.h"
 #include "Dither.h"
 #include "Snap.h"
-#include "FieldShader.h"   // (procedural fields: core's own; on the GPU where a program registered one - the baker's Vulkan)
+#include "FieldShader.h"   // (procedural fields: core's own; on the GPU where a program registered one, a Vulkan one say)
 #include <atomic>
 #include <chrono>
 #include <list>

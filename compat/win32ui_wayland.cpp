@@ -2732,7 +2732,7 @@ void win32ui::showWindowMenu(HWND h, bool keyboard)
     Window* w = W(h);
     // App keyboard navigation can activate a control through a synthetic internal click.
     keyboard = keyboard || dispatchingKeyboard;
-    // OoidOS reserves (-1, -1) for an explicitly keyboard-invoked window menu.
+    // A desktop shell may reserve (-1, -1) for an explicitly keyboard-invoked window menu.
     if (w && w->toplevel && gWl.seat)
         xdg_toplevel_show_window_menu(w->toplevel, gWl.seat, keyboard ? gWl.keyboardSerial : gWl.serial, keyboard ? -1 : (int32_t)gWl.px, keyboard ? -1 : (int32_t)gWl.py);
 }

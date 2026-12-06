@@ -26,4 +26,4 @@ A token is used where a whole value is `"{name}"`: a colour, a number, a gradien
 
 The controls' text reads `{font.family.label}` (and a title `{font.family.title}`): Inter in Tonal; a theme sets its own.
 
-Resolve a file with `resolveTokens` (`TokenResolve.h`, or the web runtime's export), and `resolveComponents` (`ComponentResolve.h`) for `extends` and `behaviours`. Set the result as `host.tokens`, or as the web bundle's `tokens`. The editor's `tests/tonal.test.mjs` holds the kit to contrast, target size, no literal colours and native against web.
+Resolve a file with `resolveTokens` (`TokenResolve.h`, or the web runtime's export), and `resolveComponents` (`ComponentResolve.h`) for `extends` and `behaviours`. Set the result as `host.tokens`, or as the web bundle's `tokens`. An app's `tests/tonal.test.mjs` holds the kit to contrast, target size, no literal colours and native against web.

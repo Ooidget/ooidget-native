@@ -112,7 +112,7 @@ export const interaction = {
     return i >= 0 && !s.items[i].disabled ? pickTab(s, i) : undefined;
   },
   key(s, k) {
-    // (a chord is the window's: Ctrl+1 to 5 in the editor's tab bar)
+    // (a chord is the window's: Ctrl+1 to 5 in an app's tab bar)
     if (s.disabled || k.ctrl || k.meta || k.alt) return;
     const i = k.key === "Home" ? edge(s, 1) : k.key === "End" ? edge(s, -1) : k.key in DIRS ? step(s, Math.max(0, chosen(s)), DIRS[k.key]) : -1;
     return i >= 0 ? pickTab(s, i) : undefined;

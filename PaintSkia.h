@@ -1,6 +1,6 @@
 #pragma once
 // Painters on Skia (OOIDGET_UI_SKIA): a painter layer drawn on Skia's CPU raster - the pixels CanvasKit draws on the web
-// (ooidget-ui-widgets.js paintCanvasKit: this mapping of each call, line for line; held by the editor's own tests). Its bitmap is then shown by the Canvas.
+// (the web runtime's paintCanvasKit: this mapping of each call, line for line; held by that runtime's tests). Its bitmap is then shown by the Canvas.
 #include "PaintTarget.h"
 #include <cstdint>
 #include <functional>

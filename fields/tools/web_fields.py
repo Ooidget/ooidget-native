@@ -2,7 +2,7 @@
 # interface FieldsWasm.cpp) as WebAssembly - the same code native runs, so a field becomes the same WGSL there as here - and the
 # GPU library (shaders/Fields.inc) as WGSL (glslang's preprocessor, then naga), as an ES module.
 #   python fields/tools/web_fields.py <out folder>   -> fields.wasm, fields-shaders.js
-#   (zig: on PATH; nlohmann/json: OOIDGET_UI_JSON_INCLUDE, else a baker build folder's; glslang: OOIDGET_UI_GLSLANG; naga: on PATH)
+#   (zig: on PATH; nlohmann/json: OOIDGET_UI_JSON_INCLUDE, else a build-bake* folder's beside this repository (a sibling program's build); glslang: OOIDGET_UI_GLSLANG; naga: on PATH)
 import glob, os, shutil, subprocess, sys
 import json, re, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(HERE); DECK = os.path.dirname(os.path.dirname(R))

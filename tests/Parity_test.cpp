@@ -148,7 +148,7 @@ struct Window {
     uint32_t at(int x, int y) const { return px[(size_t)y * w + x] & 0xffffff; }   // (a device pixel: 0xRRGGBB)
     uint32_t atUnits(double x, double y) const { return at((int)std::lround(x * k), (int)std::lround(y * k)); }
 };
-// (skia: the frame drawn by Skia, as the editor's window is, not by Direct2D)
+// (skia: the frame drawn by Skia, as an app's window is, not by Direct2D)
 Window drawWindow(const json& def, const OoidgetHost::Resolve& resolve, int percent, const json& styles = json::object(), bool retain = false, bool skia = false)
 {
     const int W = def["size"][0], H = def["size"][1];
@@ -255,7 +255,7 @@ TEST_CASE("parity: an arranged page in the window, frame by frame, its pixels fo
     }
 }
 
-// (the Skia frame as the editor's window draws: the Direct2D window's pixels, but for a level here and there)
+// (the Skia frame as an app's window draws: the Direct2D window's pixels, but for a level here and there)
 static void checkSkiaAsDirect2D(const Window& w, const json& def, const json& comps, int percent)
 {
     const Window d = drawWindow(def, resolverOf(comps), percent);
@@ -462,7 +462,7 @@ TEST_CASE("parity: hairlines snapped in the window - one device pixel wide at an
     }
 }
 
-// A kept picture holds all its node draws: a layer past the node's box (a pill a button shares with the next, as the editor's FL
+// A kept picture holds all its node draws: a layer past the node's box (a pill a button shares with the next, as an app's FL
 // transport draws it) kept whole, the same pixels retained as drawn live - at 100 % and at 125 %, where the box lands off the grid
 TEST_CASE("parity: a layer past its node's box, kept whole in a retained picture", "[parity][kept]")
 {
@@ -614,7 +614,7 @@ TEST_CASE("parity: a layer's edge formula reading the state redraws as it change
     c.resizeOffscreen(320, 240);
 }
 
-// (an editor component's tokens a stand-in each: a colour grey, a number 2 - what is drawn does not matter here, only when)
+// (an app component's tokens a stand-in each: a colour grey, a number 2 - what is drawn does not matter here, only when)
 static void untoken(json& v, const std::string& key)
 {
     if (v.is_object()) {
@@ -643,10 +643,10 @@ static void loadEditorComponents(const char* dir, std::map<std::string, json>& c
         }
 }
 
-TEST_CASE("parity: the editor's own panel - its sections ease their fold", "[parity][motion][editor]")
+TEST_CASE("parity: an app's own panel - its sections ease their fold", "[parity][motion][editor]")
 {
     const char* dir = std::getenv("EDITOR_UI");
-    if (!dir) SKIP("EDITOR_UI=<a folder of the editor's panel components>");
+    if (!dir) SKIP("EDITOR_UI=<a folder of an app's panel components>");
     static std::map<std::string, json> comps;
     loadEditorComponents(dir, comps);
     const OoidgetHost::Resolve resolve = [](const std::string& n) -> const json* {

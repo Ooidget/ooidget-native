@@ -1,5 +1,5 @@
 // ooidget_ui::kit - the window chrome, toolbars and buttons as Ooidget components (kit/build.mjs: chrome.kit.json), drawn
-// by OoidgetHost here and by ooidget-ui-widgets.js on the web - one definition, the same pixels. Chrome.h / Widgets.h
+// by OoidgetHost here and by the web runtime (ooidget-web) on the web - one definition, the same pixels. Chrome.h / Widgets.h
 // draw the same immediate-mode; this is them as data an app composes.
 //
 //   chrome_window   a frameless window's body and raised right edge (its children: the rest)

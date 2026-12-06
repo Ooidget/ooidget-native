@@ -1,4 +1,17 @@
 #pragma once
+// Canvas: a small vector drawing library over Direct2D / DirectWrite (off Windows, compat/'s stand-ins over Cairo, Core
+// Graphics or OpenGL ES): one Canvas draws one window or one offscreen picture.
+//
+// Threads: a Canvas and every drawing, measuring, caching and window call on it belong to one thread, the UI thread
+// (the one that called initialise); it has no lock of its own to share it. The exceptions are the async rasters:
+// rasterImageAsync and rasterPixelsAsync run their `make` on library worker threads (a queue behind one mutex), so `make`
+// must own everything it reads (capture by value), and onAsyncReady is called from such a worker and must be thread-safe
+// (invalidate the window, nothing more). lifetime() is the weak handle for a callback that may outlive the canvas.
+// Ownership: the Canvas owns its device, its surfaces and every cache (images, pictures, blurs, rasters); caches are
+// keyed by the caller's std::wstring keys, so a key must name its content, and discardCachedDrawing evicts one. Arguments
+// (references, spans, std::function painters) are borrowed for the call only: a painter passed to cachedAt, keptAt,
+// blurred and the like runs inside that call, on the calling thread. A RasterPixels a call returns is shared and const.
+// Errors: a drawing call that cannot draw says so by returning false (see each call); the callers here do not rely on exceptions.
 #include <span>
 #include "Rect.h"
 #include <windows.h>
@@ -323,7 +336,7 @@ public:
     // size). Drawn black into `area` (r and the room its shadow falls in), on the graphics card; false: no GPU path.
     bool shapeShadow(const std::wstring& key, Rect r, Rect area, const std::function<const bake::GBuffer*(int, int)>& geometry, float lx, float ly, float rise, float soft, float alpha,
                      float blur = 0);   // (blur: a Gaussian over it, its sigma in units - diffuse)
-    // An extension point: the GPU pass behind relit and shapeShadow, a renderer's to provide (the baker registers one). The core
+    // An extension point: the GPU pass behind relit and shapeShadow, a renderer's to provide (an app's renderer may register one). The core
     // has none of its own: without one both say no, and the caller shades on the CPU. The pass is given the surface drawn
     // on, its device, the frame and a slot for its own resources on that device.
     struct GpuTarget {

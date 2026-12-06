@@ -1,5 +1,5 @@
 // The canvas's GPU relight pass as registered (Canvas::RelightPass): apart from Canvas.cpp, so a program that registers one -
-// any that links the baker, whose pass registers itself as the program loads - links this alone where it draws no canvas, not the
+// any whose renderer registers its pass as the program loads - links this alone where it draws no canvas, not the
 // canvas, its assets and its renderers (tests/RelightLink.cpp holds it)
 #include "Canvas.h"
 

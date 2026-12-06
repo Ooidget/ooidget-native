@@ -12,7 +12,7 @@
 # program that only shows components, ooidget_host; an app that calls the canvas itself (its assets: Assets.h) links its
 # assets library into ooidget_canvas.
 # The project provides assets::svg() and assets::font() (Assets.h): its own icons and font, built into its binary.
-# It depends on no extension: a renderer that relights on the GPU (the baker) registers its pass (Canvas::setRelightPass).
+# It depends on no extension: a renderer that relights on the GPU registers its pass (Canvas::setRelightPass).
 # On its own:     cmake -B build && cmake --build build --config Release && build\Release\ooidget_ui_tests.exe
 # The application host: -D OOIDGET_APP=ON (app/: ooidget_app, its header and ooidget-app.pc)
 # Shared (Linux): -D OOIDGET_SHARED=ON - its libraries in one libooidget-ui.so.0 (Ooidget::ui, Ooidget::shell), the core's in
@@ -214,9 +214,9 @@ if(OOIDGET_UI_SCRIPT)
     add_library(ooidget_ui_script INTERFACE)
     target_link_libraries(ooidget_ui_script INTERFACE ooidget_canvas ooidget_core)
     # Widget components (OoidgetHost.h): a component's state and behaviour, its layers other components - interactive
-    # parts defined as data, drawn here and on the web alike. Needs nlohmann/json (the project's: the baker brings it)
+    # parts defined as data, drawn here and on the web alike. Needs nlohmann/json (the project's: a program may bring its own)
     add_library(ooidget_host ${OOIDGET_LIBRARY_KIND} OoidgetHost.cpp Paint.cpp)
-    if(NOT TARGET ooidget_fields)   # (procedural fields - fill effects with a field: here, unless the baker added them first)
+    if(NOT TARGET ooidget_fields)   # (procedural fields - fill effects with a field: here, unless another project added them first)
         add_subdirectory(fields)
     endif()
     target_link_libraries(ooidget_host PUBLIC ooidget_canvas ooidget_ui_script ooidget_fields nlohmann_json::nlohmann_json)

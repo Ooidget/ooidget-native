@@ -1,4 +1,14 @@
 #pragma once
+// OoidgetHost: the headless core (Core.h) drawn on a Canvas, for an application to embed.
+//
+// Threads: the host and the Canvas it draws on are the UI thread's alone: draw, layout, the pointer, key and edit calls,
+// and every hook below (drawUse, drawSlot, drawPrimitive, compiledPainter, and the core's own callbacks) run synchronously
+// on the thread that called in, as ooidget_app.h's rule says of its calls. The host takes no lock. The widget scripts run
+// (QuickJS, ooidget_ui::Script) on that same thread.
+// Ownership: the host owns the document's tree and state and its retained pictures. It does not own a Canvas: the one
+// passed to draw is borrowed, and the host keeps a non-owning pointer to the last it drew on (to measure text between
+// frames), guarded by Canvas::lifetime(), so a Canvas may be destroyed before the host. painted() and the other const
+// accessors give views into the host's own containers: copy what you keep past the next draw.
 #include "PrimitiveScene.h"
 #include "Core.h"
 #include "Occlusion.h"
@@ -44,7 +54,7 @@ public:
     using json = nlohmann::json;
     // a layer's "use": the app draws that component into r (screen) - its 2D or 2.5D drawing, as it draws it anywhere
     std::function<void(Canvas&, const std::string& use, Rect r, const json& layer)> drawUse;
-    // A layer { "slot": "stage" }: its box the host's to draw (an editor's stage, a code pane) - and its pointer the host's.
+    // A layer { "slot": "stage" }: its box the host's to draw (an app's stage, a code pane) - and its pointer the host's.
     // false: this slot is not the host's to fill, and its placeholder is drawn - so a host fills some slots and not others
     std::function<bool(Canvas&, const std::string& slot, Rect r)> drawSlot;
     // A layer { "primitive": "lcd", ... }: drawn by the host, its box r (screen) - a drawing plain layers cannot say (a

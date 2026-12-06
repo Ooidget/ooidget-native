@@ -168,7 +168,7 @@ numbers, strings, booleans, null and undefined; `+` joins strings; `===`, `==`, 
 operand; `?:`; members and indexes on the state; template strings; array literals; `Math`, `String`, `Number`;
 `toFixed`, `padStart`, `includes`, `indexOf`, `slice`, `toUpperCase`. A node whose expressions all compile gets its view
 without a script call. One that does not compile - an arrow function, a loop - is run by the script, so anything JS
-does still works. The editor's `ooidget_state` reports `views` (native / script) and `uncompiled`.
+does still works. An app's `ooidget_state` reports `views` (native / script) and `uncompiled`.
 
 ### Styles
 
@@ -189,7 +189,7 @@ only when one of those values changed; otherwise its last result is reused.
   many-stop radials are cached pictures (`Canvas::cachedAt`).
 
 Write expressions so they read only what they use. Short-circuit when an effect is off (`!m.k ? 0 : …`), so a resting
-widget depends on nothing that moves. Profile with the web handle's `profile()` / `stats()`, or the editor's `ooidget_state`
+widget depends on nothing that moves. Profile with the web handle's `profile()` / `stats()`, or an app's `ooidget_state`
 with `frames` (native draw time, JS time and traffic).
 
 ### Light
@@ -204,7 +204,7 @@ it. Something that turns, such as a mark on a ring, takes its brightness from `o
 ### Forced states
 
 `force` (host; web: `forceState`) pins `hover`, `down` and `focus` (`ui.focus`: an input being edited) for every node
-(`"*"`) or one path, as a browser's dev tools do. A component with `"unforced": true` is left out of `"*"` (a frame round the forced thing - a card). The editor shows `:hover`, `:active` and `:focus` toggles over a widget.
+(`"*"`) or one path, as a browser's dev tools do. A component with `"unforced": true` is left out of `"*"` (a frame round the forced thing - a card). An authoring app shows `:hover`, `:active` and `:focus` toggles over a widget.
 
 ### Text
 
@@ -303,7 +303,7 @@ host.pick(x, y);   // the component and layer under the pointer (an inspector)
 host.state;   // the root's state - read it, or set it (an app driving the widget)
 ```
 
-The editor shows a widget component live in its Composite view (its state under the stage) and hands its pointer to it.
+An authoring app shows a widget component live in its Composite view (its state under the stage) and hands its pointer to it.
 
 ## Planned
 

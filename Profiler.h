@@ -1,6 +1,6 @@
 // ooidget_ui::Profiler - where an app's time goes, measured where it is spent: named timings (a frame, a render of a kind, a
 // load) kept as their last, a running mean, the worst and how many - from any thread. Cheap: a clock read either side and
-// a short lock. What an editor's profile readout and its MCP tool show; what optimising is checked against.
+// a short lock. What an app's profile readout shows; what optimising is checked against.
 #pragma once
 #include "Trace.h"
 #include <algorithm>

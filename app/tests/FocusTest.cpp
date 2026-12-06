@@ -78,7 +78,7 @@ struct Form {
         shift = false;
         layOut(app, window);
     }
-    // an entry's own state (what it keeps under the root's "#children"): the editor's text, the field's name
+    // an entry's own state (what it keeps under the root's "#children"): the code editor's text, the field's name
     json own(const char* id, const char* use) const { return window->state()["#children"][std::string("/key:") + id + "|" + use]; }
 };
 

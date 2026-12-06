@@ -71,13 +71,13 @@ const key = function(s, k) {
   if (k.key === 'Enter' || k.key === ' ') return this._press(s, at, true)
 }
 
-export const ooidosControls = chrome => 'const CHROME = ' + JSON.stringify(chrome) + '; const PATHS = ' + JSON.stringify(paths)
+export const shellControls = chrome => 'const CHROME = ' + JSON.stringify(chrome) + '; const PATHS = ' + JSON.stringify(paths)
   + '; const drawControls = ' + drawControls + '; const controlBox = ' + controlBox + '; const controlAt = ' + controlAt
 
-export function ooidosTitlebar({ expr, behaviour }, chrome) {
-  const lib = ooidosControls(chrome) + '; const LABELS = ' + JSON.stringify(labels) + '; const drawCaption = ' + drawCaption
+export function shellTitlebar({ expr, behaviour }, chrome) {
+  const lib = shellControls(chrome) + '; const LABELS = ' + JSON.stringify(labels) + '; const drawCaption = ' + drawCaption
   return {
-    about: 'OoidOS shelf, tile and close chrome. Always trailing right, including RTL. Named controls and keyboard access.',
+    about: 'Minimise, tile and close chrome of a desktop shell. Always trailing right, including RTL. Named controls and keyboard access.',
     widget: {
       size: [480, 48], fit: true, role: 'toolbar', focusable: true,
       label: "s.title || s.caption || 'Window controls'",

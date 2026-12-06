@@ -7,7 +7,7 @@
    "min": {"type": "number", "default": 0},
    "max": {"type": "number", "default": 100},
    "step": {"type": "number", "default": 1},
-   "rangeColor": {"type": "string", "enum": ["primary", "foreground", "mutedForeground"], "default": "primary", "description": "The colour role of the range and the thumb's border: primary (amber in the editor), or a neutral for a control that is not the window's main action."},
+   "rangeColor": {"type": "string", "enum": ["primary", "foreground", "mutedForeground"], "default": "primary", "description": "The colour role of the range and the thumb's border: primary (amber in an app with an amber primary), or a neutral for a control that is not the window's main action."},
    "label": {"type": "string", "description": "The accessible name."},
    "disabled": {"type": "boolean"},
    "force": {"type": "string", "enum": ["", "hover", "pressed", "focus"]},

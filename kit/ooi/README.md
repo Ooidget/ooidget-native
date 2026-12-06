@@ -26,7 +26,7 @@ node --test kit/ooi/tests/ooi.test.mjs          # no host, no window
 lizard -C 15 -L 150 kit/ooi/components/*.js kit/ooi/*.mjs kit/ooi/tests/*.mjs
 ```
 
-The tests: O12 segmented toggle group (trough, raised chosen cell, ring inside, one chosen by a click), O11 icons (every name draws, the editor set is there), O1 tokens (same names in both themes, hex only, the roles), O2 no literal colours and every token resolves in both themes, O3 contrast (every ink on its ground in both themes, from the components' own colour functions), O4 targets of 28 and up, O5 roles and names, O6 interface schemas, O7 the gallery shows every enum value and state flag, O8 the pack, O9 every overlay child is bound to its owner (dismiss, when, bind open), O10 handlers on plain state (tabs with icon, tip, bar variant, wrap and chords; accordion, pagination, lists, command, dialogs).
+The tests: O12 segmented toggle group (trough, raised chosen cell, ring inside, one chosen by a click), O11 icons (every name draws, the domain set is there), O1 tokens (same names in both themes, hex only, the roles), O2 no literal colours and every token resolves in both themes, O3 contrast (every ink on its ground in both themes, from the components' own colour functions), O4 targets of 28 and up, O5 roles and names, O6 interface schemas, O7 the gallery shows every enum value and state flag, O8 the pack, O9 every overlay child is bound to its owner (dismiss, when, bind open), O10 handlers on plain state (tabs with icon, tip, bar variant, wrap and chords; accordion, pagination, lists, command, dialogs).
 
 ## Pictures
 
@@ -35,7 +35,7 @@ env -u DISPLAY -u WAYLAND_DISPLAY nice -n10 python3 -I kit/ooi/tests/snapshot.py
 python3 -I kit/ooi/tests/snapshot.py <bundle> <png folder> ooi_gallery --state '{"page":"switch"}' --input '["Tab","Enter"]'
 ```
 
-Draws through the host library's `oo_snapshot_png_input` (`libooidget_app.so` from the editor build, or `OOIDGET_HOST_LIB`); headless, no window. `all` draws every `ooi_gallery_<id>` page in light and dark.
+Draws through the host library's `oo_snapshot_png_input` (`libooidget_app.so` from an app's build, or `OOIDGET_HOST_LIB`); headless, no window. `all` draws every `ooi_gallery_<id>` page in light and dark.
 
 ## Use
 
@@ -47,8 +47,8 @@ Put `ooi_<name>` children in a widget with a `frame`, `props` and `bind`, and th
 
 Theme by changing the token sets; compose by `extends` (see `gallery/ooi_card_demo.json`).
 
-Wave 5 (the editor overlays): `ooi_slider` takes `rangeColor`; `ooi_alert_dialog` takes `altLabel`/`altCmd` (a third action) and `cancelVariant`; list rows (`ooi_menu`, `ooi_select_list`, `ooi_command`) take `group` and `detail`. Tests O13 and O14 hold them; see PLAN.md "Wave 5 additions" (and the open gap: `ooi_command` rows cannot be clicked in the host).
+Wave 5 (an app's overlays): `ooi_slider` takes `rangeColor`; `ooi_alert_dialog` takes `altLabel`/`altCmd` (a third action) and `cancelVariant`; list rows (`ooi_menu`, `ooi_select_list`, `ooi_command`) take `group` and `detail`. Tests O13 and O14 hold them; see PLAN.md "Wave 5 additions" (and the open gap: `ooi_command` rows cannot be clicked in the host).
 
-UI pass 5 (the editor's M6 exit review, all additive): list rows (`ooi_menu`, `ooi_select_list`, `ooi_command`) take `bar` (a colour role: a leading bar on the chosen row); `ooi_toggle_group` segmented takes `chosen` (a colour role for the chosen cell's edge); `ooi_switch` takes `offThumb` (a colour role for the unchecked thumb, the track staying the input colour in every phase). Tests O15 to O17; see PLAN.md "Pass 5 additions".
+UI pass 5 (an app's M6 exit review, all additive): list rows (`ooi_menu`, `ooi_select_list`, `ooi_command`) take `bar` (a colour role: a leading bar on the chosen row); `ooi_toggle_group` segmented takes `chosen` (a colour role for the chosen cell's edge); `ooi_switch` takes `offThumb` (a colour role for the unchecked thumb, the track staying the input colour in every phase). Tests O15 to O17; see PLAN.md "Pass 5 additions".
 
 UI pass 6 (additive): `ooi_list` takes `offInk` (a colour role: a disabled row is drawn in it, whole, instead of faded, for a list that must stay readable, as a command palette must). Test O18.
