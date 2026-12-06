@@ -688,6 +688,13 @@ struct DWRITE_LINE_METRICS {
     WINBOOL isTrimmed = FALSE;
 };
 struct DWRITE_OVERHANG_METRICS { float left = 0, top = 0, right = 0, bottom = 0; };
+// (a cluster - characters drawn as one: a letter and its marks, a ligature, a surrogate pair -: its advance and its UTF-16
+// units, in the line's order)
+struct DWRITE_CLUSTER_METRICS {
+    float width = 0;
+    uint16_t length = 0;
+    uint16_t canWrapLineAfter : 1, isWhitespace : 1, isNewline : 1, isSoftHyphen : 1, isRightToLeft : 1, padding : 11;
+};
 enum DWRITE_PIXEL_GEOMETRY { DWRITE_PIXEL_GEOMETRY_FLAT = 0, DWRITE_PIXEL_GEOMETRY_RGB = 1, DWRITE_PIXEL_GEOMETRY_BGR = 2 };
 enum DWRITE_RENDERING_MODE { DWRITE_RENDERING_MODE_DEFAULT = 0 };
 struct IDWriteRenderingParams : IUnknown {};   // (the platform's own text rendering: settings taken, nothing changed)
@@ -758,6 +765,8 @@ struct IDWriteTextLayout : IDWriteTextFormat {
     HRESULT GetMetrics(DWRITE_TEXT_METRICS* m);
     HRESULT GetLineMetrics(DWRITE_LINE_METRICS* m, UINT32 max, UINT32* count);
     HRESULT GetOverhangMetrics(DWRITE_OVERHANG_METRICS* m);
+    // (its clusters, as DirectWrite's: the Linux shim's from its shaped lines; E_NOTIMPL on macOS for now)
+    HRESULT GetClusterMetrics(DWRITE_CLUSTER_METRICS* m, UINT32 max, UINT32* count);
     HRESULT SetMaxWidth(float w);
     ~IDWriteTextLayout() override;
     std::wstring text;

@@ -178,6 +178,21 @@ int main(void)
     CHECK(!oo_snapshot_png(app, kBundle, "card", NULL, NULL, 10, 10, 1, NULL), "no path refused");
     CHECK(strstr(oo_app_last_error(), "needs a bundle") != NULL, "a missing argument's reason");
 
+    /* the app's icon: a square image file; the 240 x 120 snapshot, a font, a missing file refused with their reasons
+     * (AppIcon.h's checks in full: IconTest.cpp). A build that gives windows no icon of their own says so */
+    const char* square = OOIDGET_APP_OUT "/icon.png";
+    CHECK(oo_snapshot_png(app, kBundle, "card", NULL, NULL, 60, 60, 1, square), "a square snapshot");
+#if OOIDGET_APP_WINDOW_ICONS
+    CHECK(oo_app_set_icon(app, square), "a square PNG is the app's icon");
+    CHECK(!oo_app_set_icon(app, path) && strstr(oo_app_last_error(), "square") != NULL, "a 240 x 120 one refused");
+    CHECK(!oo_app_set_icon(app, OOIDGET_APP_FONT) && strstr(oo_app_last_error(), "must be a PNG") != NULL, "a font refused");
+    CHECK(!oo_app_set_icon(app, OOIDGET_APP_OUT "/missing.png") && strstr(oo_app_last_error(), "regular file") != NULL, "a missing file refused");
+#else
+    CHECK(!oo_app_set_icon(app, square) && strstr(oo_app_last_error(), "icon") != NULL, "no window icons here: refused, saying so");
+#endif
+    CHECK(!oo_app_set_icon(NULL, square), "no app refused");
+    remove(square);
+
     italicAlias(app);
     rootReplaced(app);
     headlessWindow(app);

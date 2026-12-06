@@ -1579,6 +1579,11 @@ HRESULT IDWriteTextLayout::GetOverhangMetrics(DWRITE_OVERHANG_METRICS* m)
     m->bottom = b - maxH;
     return S_OK;
 }
+HRESULT IDWriteTextLayout::GetClusterMetrics(DWRITE_CLUSTER_METRICS*, UINT32, UINT32* count)
+{
+    if (count) *count = 0;
+    return E_NOTIMPL;   // (Canvas::caretStops falls back to the glyphs' advances)
+}
 HRESULT IDWriteTextLayout::SetMaxWidth(float w)
 {
     if (w == maxW) return S_OK;

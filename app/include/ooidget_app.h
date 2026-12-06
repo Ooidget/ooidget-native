@@ -51,6 +51,19 @@ OO_APP_API int oo_app_set_image_root(OoApp* app, const char* directory);
 /* 1 when the image root serves this absolute UTF-8 path (it resolves, symlinks too, to a regular file under the root), else
  * 0 with the reason in oo_app_last_error. Opens nothing: a caller reads an image's header only after this says 1. */
 OO_APP_API int oo_app_image_in_root(OoApp* app, const char* path);
+/* The app's icon on its windows - the title bar's, the task bar's, the switcher's -: a square PNG file (UTF-8 path; 8 bits
+ * a channel, not interlaced; at most 4 MiB and 512 x 512; any other format, a JPEG too, refused: "icon must be a PNG"),
+ * for the windows open and those opened after. The file is read from one descriptor that does not wait (a FIFO or a
+ * device is refused at once), its chunks walked within the file, and decoded by the host itself into a buffer of exactly
+ * its rows: what is guaranteed is that bound - its output, and so its memory, no more than its header says -, not the
+ * file's integrity: chunk CRCs and IHDR's compression and filter-method bytes are not checked, and bytes after the
+ * compressed stream in its last IDAT are ignored. Linux: given the compositor
+ * (xdg-toplevel-icon) over the icon its desktop entry names, where it takes one (a compositor without the protocol shows
+ * the desktop entry's). 0, the reason in oo_app_last_error, when the file is not such an image (it is checked before it is
+ * decoded), and where windows cannot be given one: a Linux build whose wayland-protocols predates 1.37 (no
+ * xdg-toplevel-icon), and Windows and macOS, whose windows show the program's own icon (its icon resource, its bundle's) -
+ * the file is not read there. */
+OO_APP_API int oo_app_set_icon(OoApp* app, const char* path);
 /* members over the system's environment for every window and snapshot after: { "platform": "windows" } previews another
  * system's conventions (env.platform, env.desktop, env.windowButtons - the spec's environment) */
 OO_APP_API int oo_app_set_environment(OoApp* app, const char* env_json);

@@ -110,6 +110,15 @@ void OoWindow::refreshEnvironment()
     ooidget_app::giveEnvironment(host, std::move(env));
 }
 
+// (Linux: the compositor's, over the desktop entry's; Windows and macOS show the program's own - its icon resource, its
+// bundle's)
+void OoWindow::showIcon()
+{
+#if defined(__linux__)
+    if (!app->icon.pixels.empty()) win32ui::setIcon(hwnd, app->icon.width, app->icon.pixels);   // (false: the compositor's own)
+#endif
+}
+
 void OoWindow::dressFrame()
 {
 #if defined(__linux__)

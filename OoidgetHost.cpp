@@ -941,6 +941,14 @@ struct OoidgetHost::CanvasMeasure final : ooidget::TextMeasure {
         const auto i = c->ink(g, size, bold);
         return { i.left, i.right, i.advance };
     }
+    // (the line as paintTextOp lays it out, in one layout: its clusters, kerned and shaped - where an edited text layer's
+    //  caret stands; without a canvas or clusters, the glyphs' advances)
+    std::vector<float> stops(std::wstring_view s, float size, bool bold) override
+    {
+        Canvas* c = canvas();
+        std::vector<float> at = c ? c->caretStops(s, size, bold) : std::vector<float>{};
+        return at.empty() ? TextMeasure::stops(s, size, bold) : at;
+    }
 
 private:
     Canvas* drawnOn = nullptr;

@@ -34,7 +34,11 @@
 #include "wlr-layer-shell-unstable-v1-client-protocol.h"
 #include "alpha-modifier-v1-client-protocol.h"
 #include "xdg-activation-v1-client-protocol.h"
+#if OOIDGET_UI_WINDOW_ICONS   // (wayland-protocols 1.37 and later: CMakeLists.txt)
+#include "xdg-toplevel-icon-v1-client-protocol.h"
+#endif
 #undef namespace
+#include "wayland/ShmBuffer.h"
 #if OOIDGET_UI_GL
 #include <wayland-egl.h>   // (the GPU path's frames: d2dshim_gl.cpp's EGL surface on the window's)
 #endif
@@ -129,6 +133,9 @@ struct Display {
     zwlr_layer_shell_v1* layerShell = nullptr;
     xdg_activation_v1* activation = nullptr;
     wp_alpha_modifier_v1* alphaModifier = nullptr;   // (a surface drawn at a share of its opacity: the whole window fading)
+#if OOIDGET_UI_WINDOW_ICONS
+    xdg_toplevel_icon_manager_v1* icons = nullptr;   // (a toplevel's icon from its own pixels)
+#endif
     wl_data_device_manager* dataManager = nullptr;
     zwp_pointer_constraints_v1* constraints = nullptr;
     zwp_relative_pointer_manager_v1* relative = nullptr;
@@ -231,6 +238,8 @@ struct Window final : HWND__ {
     HMENU menu = nullptr;   // (its menu bar, win32ui::setMenu's: on the desktop's global menu bar while it is active)
     std::string appId;   // (win32ui::setAppId's - its desktop entry's name; empty: the program's)
     const std::string& app() const { return appId.empty() ? gWl.appId : appId; }
+    std::vector<uint32_t> icon;   // (win32ui::setIcon's, iconSide square; none: its desktop entry's)
+    unsigned iconSide = 0;
     IDropTarget* drop = nullptr;
     HCURSOR cursor = nullptr;
     double lockX = 0, lockY = 0;   // (a locked pointer's place: whole pixels, as at() gave its press)
@@ -1163,6 +1172,9 @@ const wl_registry_listener kRegistry = {
         else if (i == wp_cursor_shape_manager_v1_interface.name) gWl.cursorShapes = bind<wp_cursor_shape_manager_v1>(r, name, &wp_cursor_shape_manager_v1_interface, v, 1);
         else if (i == xdg_activation_v1_interface.name) gWl.activation = bind<xdg_activation_v1>(r, name, &xdg_activation_v1_interface, v, 1);
         else if (i == wp_alpha_modifier_v1_interface.name) gWl.alphaModifier = bind<wp_alpha_modifier_v1>(r, name, &wp_alpha_modifier_v1_interface, v, 1);
+#if OOIDGET_UI_WINDOW_ICONS
+        else if (i == xdg_toplevel_icon_manager_v1_interface.name) gWl.icons = bind<xdg_toplevel_icon_manager_v1>(r, name, &xdg_toplevel_icon_manager_v1_interface, v, 1);
+#endif
         else if (i == zwlr_layer_shell_v1_interface.name) gWl.layerShell = bind<zwlr_layer_shell_v1>(r, name, &zwlr_layer_shell_v1_interface, v, 4);
         else if (i == wl_data_device_manager_interface.name) gWl.dataManager = bind<wl_data_device_manager>(r, name, &wl_data_device_manager_interface, v, 3);
         else if (i == zwp_pointer_constraints_v1_interface.name) gWl.constraints = bind<zwp_pointer_constraints_v1>(r, name, &zwp_pointer_constraints_v1_interface, v, 1);
@@ -1417,6 +1429,28 @@ void makeLayer(Window* w)
     const bool onDemand = l.keyboard == win32ui::Layer::OnDemand && zwlr_layer_surface_v1_get_version(w->layer) >= 4;
     zwlr_layer_surface_v1_set_keyboard_interactivity(w->layer, l.keyboard == win32ui::Layer::Exclusive ? 1 : onDemand ? 2 : 0);
 }
+// (its icon - setIcon's - given the compositor for its toplevel, from its next commit. The icon object and its buffer go
+// at once: the toplevel keeps the icon set, as xdg-toplevel-icon says, and needs neither. false: none given - no icon set,
+// no toplevel yet, or its buffer or icon object could not be made)
+bool giveIcon(Window* w)
+{
+#if OOIDGET_UI_WINDOW_ICONS
+    if (!gWl.icons || !w->toplevel || !w->iconSide) return false;
+    wl_buffer* buffer = win32ui::pixelBuffer(gWl.shm, w->icon.data(), (int)w->iconSide, (int)w->iconSide, "win32ui-icon");
+    if (!buffer) return false;
+    xdg_toplevel_icon_v1* icon = xdg_toplevel_icon_manager_v1_create_icon(gWl.icons);
+    if (icon) {
+        xdg_toplevel_icon_v1_add_buffer(icon, buffer, 1);
+        xdg_toplevel_icon_manager_v1_set_icon(gWl.icons, w->toplevel, icon);
+        xdg_toplevel_icon_v1_destroy(icon);
+    }
+    wl_buffer_destroy(buffer);
+    return icon != nullptr;
+#else
+    (void)w;
+    return false;
+#endif
+}
 void makeXdg(Window* w)
 {
     w->xdg = xdg_wm_base_get_xdg_surface(gWl.wm, w->surface);
@@ -1435,6 +1469,7 @@ void makeXdg(Window* w)
     xdg_toplevel_add_listener(w->toplevel, &kToplevel, w);
     xdg_toplevel_set_title(w->toplevel, utf8(w->text).c_str());
     xdg_toplevel_set_app_id(w->toplevel, w->app().c_str());
+    giveIcon(w);
     if (!(w->style & (WS_THICKFRAME | WS_POPUP))) {   // (not resizable: held at its size)
         xdg_toplevel_set_min_size(w->toplevel, (int)std::lround(w->w), (int)std::lround(w->h));
         xdg_toplevel_set_max_size(w->toplevel, (int)std::lround(w->w), (int)std::lround(w->h));
@@ -2661,6 +2696,22 @@ void win32ui::setAppId(HWND h, const std::string& id)
     w->appId = id;
     if (w->toplevel) xdg_toplevel_set_app_id(w->toplevel, w->app().c_str());   // (shown already: the compositor told now)
     if (w->menu && appmenu::window() == h) appmenu::show(h, w->menu, w->app());   // (its menu registered under it again)
+}
+bool win32ui::setIcon(HWND h, unsigned side, const std::vector<uint32_t>& pixels)
+{
+#if OOIDGET_UI_WINDOW_ICONS
+    Window* w = W(h);
+    if (!gWl.icons || !w || w->edit || w->messageOnly || !side || pixels.size() != (size_t)side * side) return false;
+    w->icon = pixels;
+    w->iconSide = side;
+    if (!w->toplevel) return true;   // (given as it is shown: makeXdg)
+    if (!giveIcon(w)) return false;
+    w->reframed = w->dirty = true;   // (shown already: taken at its next commit, which a frame makes, its pixels changed or not)
+    return true;
+#else
+    (void)h, (void)side, (void)pixels;
+    return false;
+#endif
 }
 void win32ui::setFrameInsets(HWND h, const FrameInsets& insets)
 {

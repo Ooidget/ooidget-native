@@ -2319,6 +2319,39 @@ HRESULT IDWriteTextLayout::GetOverhangMetrics(DWRITE_OVERHANG_METRICS* m)
     m->bottom = (float)(b - maxH);
     return S_OK;
 }
+// (each line's clusters in order: a cluster is the glyphs that start at one character - its advance theirs summed -, its
+// length the characters to the next one's start or the line's end. Left to right: a right-to-left run's clusters are
+// given in the text's order)
+HRESULT IDWriteTextLayout::GetClusterMetrics(DWRITE_CLUSTER_METRICS* m, UINT32 max, UINT32* count)
+{
+    layout();
+    auto* L = (Lines*)lines;
+    std::vector<DWRITE_CLUSTER_METRICS> out;
+    static const std::vector<Line> none;
+    for (const Line& ln : L ? L->lines : none) {   // (a reference: the lines are not copied)
+        std::vector<float> by(ln.length, 0.f);   // (each character's cluster's advance, on its first character)
+        std::vector<bool> starts(ln.length, false);
+        for (const Glyph& g : ln.glyphs)
+            if (g.cluster >= ln.start && g.cluster < ln.start + ln.length) {
+                by[g.cluster - ln.start] += g.advance;
+                starts[g.cluster - ln.start] = true;
+            }
+        if (ln.length) starts[0] = true;   // (a line's first character starts a cluster, glyphs or none)
+        for (size_t i = 0; i < ln.length;) {
+            size_t j = i + 1;
+            while (j < ln.length && !starts[j]) ++j;
+            DWRITE_CLUSTER_METRICS c{};
+            c.width = by[i];
+            c.length = (uint16_t)std::min<size_t>(j - i, 0xffff);
+            out.push_back(c);
+            i = j;
+        }
+    }
+    if (count) *count = (UINT32)out.size();
+    if (!m || max < out.size()) return E_NOT_SUFFICIENT_BUFFER;
+    std::copy(out.begin(), out.end(), m);
+    return S_OK;
+}
 HRESULT IDWriteTextLayout::SetMaxWidth(float w)
 {
     if (w == maxW) return S_OK;

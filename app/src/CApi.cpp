@@ -2,6 +2,7 @@
 #define OOIDGET_APP_BUILD
 #include "ooidget_app.h"
 #include "App.h"
+#include "AppIcon.h"
 #include "ImageCache.h"
 #include "ModuleCalls.h"
 #include "Platform.h"
@@ -29,9 +30,9 @@ const char* give(std::string s)
     answer = std::move(s);
     return answer.c_str();
 }
-std::string readFile(const char* path)
+std::string readFile(const char* path)   // (path: UTF-8, as the API's every path)
 {
-    std::ifstream in(path, std::ios::binary);
+    std::ifstream in(pathFromUtf8(path), std::ios::binary);
     if (!in) throw std::runtime_error(std::string("cannot read ") + path);
     return std::string(std::istreambuf_iterator<char>(in), {});
 }
@@ -158,6 +159,7 @@ OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bu
     }
     raw->startState();
     raw->dressFrame();
+    raw->showIcon();
     if (!headless) ShowWindow(hwnd, SW_SHOW);
     raw->refreshEnvironment();   // (shown: whether its frame is the system's is known)
     return raw;
@@ -352,6 +354,21 @@ OO_APP_API int oo_app_set_image_root(OoApp* app, const char* directory)
         if (!std::filesystem::is_directory(root)) throw std::invalid_argument("the image root is not a directory");
         app->imageRoot = root;
         return 1;
+    });
+}
+OO_APP_API int oo_app_set_icon(OoApp* app, const char* path)
+{
+    return guarded(0, [&]() -> int {   // (int: where windows take no icon, it only throws)
+        if (!app || !path || !*path) throw std::invalid_argument("an icon needs an app and an image file");
+#if defined(__linux__) && OOIDGET_UI_WINDOW_ICONS
+        app->icon = readIcon(pathFromUtf8(path));
+        for (OoWindow* window : app->windows) window->showIcon();
+        return 1;
+#elif defined(__linux__)
+        throw std::runtime_error("this build gives windows no icon of their own (wayland-protocols older than 1.37): their desktop entry's shows");
+#else
+        throw std::runtime_error("windows show the program's own icon here (its icon resource, its bundle's), not a file's");
+#endif
     });
 }
 OO_APP_API int oo_app_image_in_root(OoApp* app, const char* path)

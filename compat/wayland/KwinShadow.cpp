@@ -1,8 +1,6 @@
 #include "KwinShadow.h"
+#include "ShmBuffer.h"
 #include "kde-shadow-client-protocol.h"
-#include <cstring>
-#include <sys/mman.h>
-#include <unistd.h>
 
 namespace win32ui {
 namespace {
@@ -14,21 +12,8 @@ constexpr Attach kAttach[Shadow::Count] = { org_kde_kwin_shadow_attach_left,  or
 // a tile's pixels in a buffer of shared memory; null when it has none, or no memory could be had for it
 wl_buffer* bufferOf(wl_shm* shm, const ShadowTile& tile)
 {
-    const size_t bytes = (size_t)tile.width * tile.height * 4;
-    if (!bytes || tile.pixels.size() * 4 != bytes) return nullptr;
-    const int fd = memfd_create("win32ui-shadow", MFD_CLOEXEC);
-    if (fd < 0) return nullptr;
-    wl_buffer* buffer = nullptr;
-    if (ftruncate(fd, (off_t)bytes) == 0)
-        if (void* at = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); at != MAP_FAILED) {
-            std::memcpy(at, tile.pixels.data(), bytes);
-            munmap(at, bytes);
-            wl_shm_pool* pool = wl_shm_create_pool(shm, fd, (int32_t)bytes);
-            buffer = wl_shm_pool_create_buffer(pool, 0, tile.width, tile.height, tile.width * 4, WL_SHM_FORMAT_ARGB8888);
-            wl_shm_pool_destroy(pool);
-        }
-    close(fd);
-    return buffer;
+    if (tile.pixels.size() != (size_t)tile.width * tile.height) return nullptr;
+    return pixelBuffer(shm, tile.pixels.data(), tile.width, tile.height, "win32ui-shadow");
 }
 void destroy(org_kde_kwin_shadow* proxy)
 {

@@ -2046,6 +2046,27 @@ float Canvas::textWidth(std::wstring_view s, float size, bool bold)
     if (!f || s.empty()) return 0;
     return naturalWidth(f, s);
 }
+std::vector<float> Canvas::caretStops(std::wstring_view s, float size, bool bold)
+{
+    IDWriteTextFormat* f = format(size, bold, false);
+    Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
+    if (!f || FAILED(fonts->CreateTextLayout(s.data(), (UINT32)s.size(), f, 10000, 100, layout.GetAddressOf()))) return {};
+    UINT32 n = 0;
+    layout->GetClusterMetrics(nullptr, 0, &n);
+    std::vector<DWRITE_CLUSTER_METRICS> clusters(n);
+    if (s.empty()) return { 0.f };
+    if (!n || FAILED(layout->GetClusterMetrics(clusters.data(), n, &n))) return {};
+    std::vector<float> at;
+    at.reserve(s.size() + 1);
+    float x = 0;
+    for (const auto& c : clusters) {
+        for (unsigned k = 0; k < c.length; ++k) at.push_back(x + c.width * k / c.length);
+        x += c.width;
+    }
+    at.push_back(x);
+    if (at.size() != s.size() + 1) return {};   // (clusters not covering the text: no answer)
+    return at;
+}
 // (ClearType up to 48 device pixels, grey above - as Chrome draws text: its LCD glyphs stop there)
 Canvas::LargeGray::LargeGray(Canvas& c, float size) : c(c)
 {
@@ -3342,6 +3363,19 @@ struct WicDecode {
                SUCCEEDED(converter->Initialize(frame.Get(), GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeMedianCut));
     }
 };
+}
+std::optional<DecodedImage> decodedImage(const std::vector<unsigned char>& bytes)
+{
+    WicDecode d;
+    UINT w = 0, h = 0;
+    if (bytes.empty() || !d.open(bytes) || FAILED(d.converter->GetSize(&w, &h)) || !w || !h) return std::nullopt;
+    // (its stride and size in 64 bits: CopyPixels takes them as UINT - more than that is no image to copy at once)
+    const uint64_t stride = uint64_t(w) * 4;
+    if (stride > UINT32_MAX / h) return std::nullopt;
+    const uint64_t size = stride * h;
+    DecodedImage image{ w, h, std::vector<uint32_t>((size_t)w * h) };
+    if (FAILED(d.converter->CopyPixels(nullptr, (UINT)stride, (UINT)size, reinterpret_cast<BYTE*>(image.pixels.data())))) return std::nullopt;
+    return image;
 }
 bool Canvas::image(Rect r, const std::wstring& key, const std::vector<unsigned char>& bytes, float alpha, float radius)
 {

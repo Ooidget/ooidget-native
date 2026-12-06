@@ -83,6 +83,12 @@ void frameConfigured(HWND h, bool compositorFrame, bool fullscreen);
 // (org.ooidget.Files: org.ooidget.Files.desktop) - the desktop's dock and switcher know it by that, its icon, its pinned
 // place. Default: the program's file name. Best before its first ShowWindow; told the compositor again if later.
 void setAppId(HWND h, const std::string& id);
+// its icon - the title bar's, the task bar's, the switcher's - over the one its desktop entry names: side x side
+// premultiplied ARGB pixels (0xAARRGGBB), given the compositor with its toplevel (xdg-toplevel-icon; from its next frame
+// when it is shown already: a frame is asked for, which commits it). false: the compositor takes no icon from a window,
+// this build has no xdg-toplevel-icon (OOIDGET_UI_WINDOW_ICONS: wayland-protocols older than 1.37), the pixels are not
+// side x side, their buffer could not be made, or h is no window that can have one
+bool setIcon(HWND h, unsigned side, const std::vector<uint32_t>& pixels);
 // Files dragged out of h - to another program, or another of its windows: their paths offered (text/uri-list, and
 // their paths as text), from the left button's press it still holds (call it from WM_MOUSEMOVE); allowed: DROPEFFECT_COPY
 // and / or _MOVE. The compositor has the pointer then (no WM_LBUTTONUP comes); how it ended comes as WM_DRAGDONE, its

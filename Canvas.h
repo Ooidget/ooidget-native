@@ -19,6 +19,7 @@
 #include <functional>
 #include <unordered_map>
 #include <map>
+#include <optional>
 
 #include <memory>
 
@@ -189,6 +190,10 @@ public:
     void paragraph(Rect, std::wstring_view, float size = 12, uint32_t colour = theme::text, bool top = false);
     float paragraphHeight(std::wstring_view, float width, float size = 12);
     float textWidth(std::wstring_view, float size = 12, bool bold = false);
+    // the caret stops of s on one line, as text() lays it out: for each UTF-16 offset 0..n its x from the line's start, from
+    // one layout's clusters (a cluster's inner offsets spread evenly across it); none when the layout gives no clusters
+    // (macOS' shim for now)
+    std::vector<float> caretStops(std::wstring_view s, float size = 12, bool bold = false);
     bool graphic(Rect, std::wstring_view name, float viewW, float viewH);   // full-colour SVG asset
     bool icon(Rect, std::wstring_view name, uint32_t colour = theme::text);
     // A built-in SVG drawn as vectors at its own proportions (vw x vh: its viewBox), stretched to r - a font's glyph;
@@ -784,4 +789,12 @@ private:
 public:
     virtual ~Canvas();   // (it has virtual functions: one destroyed through a base pointer is destroyed whole)
 };
+// An image file's pixels: premultiplied BGRA (0xAARRGGBB), width x height, row by row
+struct DecodedImage {
+    unsigned width = 0, height = 0;
+    std::vector<uint32_t> pixels;
+};
+// an encoded image's bytes (any format the platform's codec reads - PNG, JPEG -: its first frame) decoded, as the
+// canvas decodes an image layer's; none when it reads none
+std::optional<DecodedImage> decodedImage(const std::vector<unsigned char>& bytes);
 }

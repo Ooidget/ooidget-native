@@ -161,6 +161,7 @@ struct OoWindow {
     //  of the window: windowActive, windowMaximised)
     void refreshEnvironment();
     void dressFrame();   // (its own frame: Linux's given the desktop's corners and shadow, macOS's title bar its content)
+    void showIcon();   // (the app's icon, oo_app_set_icon's, given the window: Linux's compositor)
 
 private:
     // its frame bare, its edges its own to resize: on a Wayland compositor that draws none - it lacks xdg-decoration
@@ -232,6 +233,7 @@ struct OoApp {
     std::string name, uiFont;   // (uiFont: the face's bytes)
     std::vector<std::wstring> fontFiles;
     std::filesystem::path imageRoot;
+    ooidget_ui::DecodedImage icon;   // (oo_app_set_icon's, square; none: the desktop entry's)
     // oo_app_use_layer's: its windows are layer surfaces (anchors, margins top / right / bottom / left, keyboard)
     bool useLayer = false;
     int layerAnchors = 0, layerMargins[4] = { 0, 0, 0, 0 }, layerKeyboard = 0;

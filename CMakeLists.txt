@@ -122,13 +122,23 @@ elseif(UNIX)
     # protocols' code made by wayland-scanner: wayland-protocols', and wlr-layer-shell's and KWin's shadows', here (compat/wayland)
     pkg_check_modules(OOIDGET_UI_WAYLAND_PROTOCOL_FILES REQUIRED wayland-protocols>=1.36)   # (alpha-modifier)
     pkg_get_variable(OOIDGET_UI_WAYLAND_PROTOCOLS wayland-protocols pkgdatadir)
+    # A window's own icon (oo_app_set_icon) where wayland-protocols has xdg-toplevel-icon (1.37 and later); without it the
+    # windows show their desktop entry's icon and oo_app_set_icon says it cannot (OOIDGET_UI_WINDOW_ICONS 0)
+    set(OOIDGET_UI_ICON_XML "${OOIDGET_UI_WAYLAND_PROTOCOLS}/staging/xdg-toplevel-icon/xdg-toplevel-icon-v1.xml")
+    if(EXISTS "${OOIDGET_UI_ICON_XML}")
+        set(OOIDGET_UI_WINDOW_ICONS 1)
+    else()
+        set(OOIDGET_UI_WINDOW_ICONS 0)
+        set(OOIDGET_UI_ICON_XML "")
+        message(STATUS "wayland-protocols has no xdg-toplevel-icon (1.37+): windows take their desktop entry's icon only")
+    endif()
     find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
     # The session bus (libdbus): a window's menu on the desktop's global menu bar - com.canonical.dbusmenu
     # (compat/win32ui_appmenu.cpp) - and the desktop's file chooser, xdg-desktop-portal's (compat/win32ui_portal.cpp)
     pkg_check_modules(OOIDGET_UI_DBUS REQUIRED IMPORTED_TARGET dbus-1)
     add_library(ooidget_ui_win32ui ${OOIDGET_LIBRARY_KIND} compat/win32ui_wayland.cpp compat/win32ui_appmenu.cpp compat/win32ui_portal.cpp compat/win32ui_linux.cpp compat/wayland/KwinShadow.cpp)
     foreach(xml stable/xdg-shell/xdg-shell.xml stable/viewporter/viewporter.xml unstable/xdg-decoration/xdg-decoration-unstable-v1.xml staging/fractional-scale/fractional-scale-v1.xml
-                staging/cursor-shape/cursor-shape-v1.xml staging/alpha-modifier/alpha-modifier-v1.xml staging/xdg-activation/xdg-activation-v1.xml unstable/tablet/tablet-unstable-v2.xml unstable/pointer-constraints/pointer-constraints-unstable-v1.xml
+                staging/cursor-shape/cursor-shape-v1.xml staging/alpha-modifier/alpha-modifier-v1.xml staging/xdg-activation/xdg-activation-v1.xml ${OOIDGET_UI_ICON_XML} unstable/tablet/tablet-unstable-v2.xml unstable/pointer-constraints/pointer-constraints-unstable-v1.xml
                 unstable/relative-pointer/relative-pointer-unstable-v1.xml unstable/text-input/text-input-unstable-v3.xml
                 "${CMAKE_CURRENT_SOURCE_DIR}/compat/wayland/wlr-layer-shell-unstable-v1.xml" "${CMAKE_CURRENT_SOURCE_DIR}/compat/wayland/kde-shadow.xml")
         if(NOT IS_ABSOLUTE "${xml}")
@@ -141,6 +151,8 @@ elseif(UNIX)
         target_sources(ooidget_ui_win32ui PRIVATE "${out}-client-protocol.h" "${out}-protocol.c")
     endforeach()
     target_include_directories(ooidget_ui_win32ui PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/wayland")
+    # (whoever links it - the app host, its tests - knows whether a window can be given its icon)
+    target_compile_definitions(ooidget_ui_win32ui PUBLIC OOIDGET_UI_WINDOW_ICONS=${OOIDGET_UI_WINDOW_ICONS})
     find_package(Threads REQUIRED)   # (a clipboard's bytes written on a thread of their own: compat/PipeWriter.h)
     target_link_libraries(ooidget_ui_win32ui PUBLIC ooidget_canvas PkgConfig::OOIDGET_UI_WAYLAND Threads::Threads PRIVATE PkgConfig::OOIDGET_UI_DBUS)
     if(NOT OOIDGET_SHARED)   # (shared, both are in libooidget-ui: OBJECT libraries take no cycle)
