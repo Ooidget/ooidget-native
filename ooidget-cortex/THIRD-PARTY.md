@@ -15,13 +15,20 @@ The notice was retrieved from the upstream LICENSE; SHA-256:
 
 brushes.json and metrics.json are generated projections of native-definition.json.gz. Shared kit
 tokens use these derived metrics. No proprietary fonts or icon files are
-included. Font family names select installed fonts; OoidOS retains its licensed
-substitutes. Existing kit icon and font notices continue to apply.
+included. Font family names select installed fonts; A system without them
+resolves its own substitutes. Existing kit icon and font notices continue to apply.
 
-Native capture archives contain pictures of controls rendered by our own WinUI
-reference process, plus runtime part properties. They are measurement evidence,
-not distributable substitutes for Microsoft font or icon assets. Keep the
-capture manifest with them. No user windows or shell processes were captured.
+Native capture archives (native-buttons.tar.gz, native-button-probes.tar.gz,
+native-round3.tar.gz, native-input-drawcalls.json.gz, native-input-tree.json.gz,
+native-drawcalls-100.json.gz, native-drawcalls-200.json.gz)
+contain pictures of controls rendered by a WinUI reference process, plus draw
+calls and runtime part properties. They are measurement evidence, not
+distributable substitutes for Microsoft font or icon assets. Their provenance
+and redistribution terms are NOT established: REUSE.toml marks them
+LicenseRef-Provenance-Unclear and no licence is granted for them (they are not
+MIT). tests/test_pipeline.py reads them, so they stay until the owner decides
+to remove them or replace them with captures of known terms. Keep the capture
+manifest with them. No user windows or shell processes were captured.
 
 The shared border construction follows the centre-radius rule documented in
 WinUI's MIT geometry implementation, CGeometryBuilder::CalculateRoundedCornersRectangle,
@@ -34,7 +41,7 @@ the validation of applicability to that release. No upstream C++ is bundled.
 Round 3 projections: controls.json and geometry.json come from the same pinned
 generic.xaml, including ToggleMenuFlyoutItem's separate state groups. type.json
 is generated from native-input-drawcalls.json.gz, an owned-process observation
-of the editor's optical-size axis. These observations are not font outlines.
+of a text editor's optical-size axis. These observations are not font outlines.
 
 AnimatedAcceptVisualSource.cpp.gz retains Microsoft's MIT source and copyright
 header. glyph.json is generated from that source's path, transform stack and

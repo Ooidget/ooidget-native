@@ -82,14 +82,12 @@ precedence = "override"
 SPDX-FileCopyrightText = "2020 Microsoft Corporation"
 SPDX-License-Identifier = "MIT"
 
-# Lato 2.015: the shared reading family for OoidOS, including the original OFL.
+# Lato 2.015: a shared reading family, including the original OFL.
 [[annotations]]
 path = ["kit/fonts/lato/**"]
 precedence = "override"
 SPDX-FileCopyrightText = "2010-2015 Łukasz Dziedzic"
 SPDX-License-Identifier = "OFL-1.1"
-
-# mit.py: annotations
 
 # WinUI (microsoft-ui-xaml) sources and notice
 [[annotations]]
@@ -118,3 +116,15 @@ path = ["kit/ooi/components/ooi_icons.js", "kit/build.mjs", "kit/chrome.kit.json
 precedence = "override"
 SPDX-FileCopyrightText = ["2026 Ooidget Contributors", "Lucide Icons and Contributors", "2013-present Cole Bemis"]
 SPDX-License-Identifier = "MIT AND ISC"
+
+# Captures of Windows' own control rendering (pixels, draw calls and runtime parts of Microsoft's controls, taken by a reference
+# process). Their provenance is unclear, so they are NOT claimed as MIT: no licence is granted for them (see
+# LICENSES/LicenseRef-Provenance-Unclear.txt and ooidget-cortex/THIRD-PARTY.md). ooidget-cortex/tests/test_pipeline.py reads them.
+[[annotations]]
+path = ["ooidget-cortex/cortex-redmond/native-buttons.tar.gz", "ooidget-cortex/cortex-redmond/native-button-probes.tar.gz",
+        "ooidget-cortex/cortex-redmond/native-round3.tar.gz", "ooidget-cortex/cortex-redmond/native-input-drawcalls.json.gz",
+        "ooidget-cortex/cortex-redmond/native-input-tree.json.gz", "ooidget-cortex/cortex-redmond/native-drawcalls-100.json.gz",
+        "ooidget-cortex/cortex-redmond/native-drawcalls-200.json.gz"]
+precedence = "override"
+SPDX-FileCopyrightText = "NOASSERTION"
+SPDX-License-Identifier = "LicenseRef-Provenance-Unclear"

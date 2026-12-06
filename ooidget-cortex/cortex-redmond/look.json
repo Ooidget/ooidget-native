@@ -4,7 +4,6 @@
   "status": "experimental-not-certified",
   "native": {
     "definition": "native-definition.json.gz",
-    "runtime": "native-runtime.json.gz",
     "toolkit": "Microsoft.WindowsAppSDK/1.6.250205002",
     "drawCalls": [
       "native-drawcalls-100.json.gz",

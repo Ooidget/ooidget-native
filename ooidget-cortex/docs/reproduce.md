@@ -111,7 +111,7 @@ shared drawing operations, SVG geometry and text runs. These are diagnostic
 geometry inputs, not native measurements. Native controls.json contains named
 template parts, exact symbolic assignments and animation keyframes; regenerate
 with derive_controls.py. derive_glyph.py and derive_type.py regenerate the
-check's open-source shape and the editor's observed optical-size token.
+check's open-source shape and the observed optical-size token.
 
 The reference now attempts Focused through VSM without changing keyboard focus.
 TextBox supports its focused template state. Other current templates reject it;

@@ -79,7 +79,7 @@ and platform font fallback alter layout.
 to Cortex, retaining notices. Make the desktop generator consume Cortex by
 version, and delete duplicate definitions in the same migration commit.
 Risk: distro build snapshots must pin matching core/native/desktop versions.
-4. Decide whether the earthy OoidOS look is cortex-ooidos or a desktop extension.
+4. Decide whether an earthy desktop look is a cortex look or a desktop extension.
 Keep OS services and shell composition in desktop. Risk: shell-specific roles
 must not become hidden cross-platform assumptions.
 5. Rebuild the affected OSB package in an isolated OSB_WORK, run desktop and

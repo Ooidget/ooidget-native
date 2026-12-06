@@ -1,0 +1,7 @@
+Provenance unclear: no licence is granted.
+
+The files marked with this identifier (see REUSE.toml) are captures of the rendering of Microsoft's own controls
+(pictures, draw calls and runtime part properties). Where they came from, and on what terms they may be redistributed,
+is not established. They are NOT licensed under the MIT licence of this repository, and nothing here permits their
+copying, modification or redistribution. They are kept in this tree only because ooidget-cortex/tests/test_pipeline.py
+reads them; they are candidates for removal or replacement by captures whose terms are known.
