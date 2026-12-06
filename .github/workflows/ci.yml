@@ -1,0 +1,87 @@
+# Checks on every push and pull request. Siblings are checked out at main beside this repository, as the build expects
+# (../ooidget-core; ../ooidget-spec for the conformance suite). Unrun until GitHub runs it: validated as YAML only.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    name: Static checks and generated files
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ooidget-native
+      - uses: actions/checkout@v4
+        with:
+          repository: Ooidget/ooidget-swift
+          path: ooidget-swift   # (kit/ooi/build.mjs packs with its tools/pack.mjs: test O8)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: The core names no extension
+        working-directory: ooidget-native
+        run: |
+          node tools/independent.mjs
+          node --test tools/independent.test.mjs
+      - name: The ooi kit's tests
+        working-directory: ooidget-native
+        run: node --test kit/ooi/tests/ooi.test.mjs
+      - name: No personal data
+        working-directory: ooidget-native
+        run: perl tools/check-personal-data.pl
+      - name: REUSE lint
+        working-directory: ooidget-native
+        run: pipx run reuse lint
+      - name: Generated files are fresh
+        working-directory: ooidget-native
+        run: |
+          node kit/build.mjs
+          node kit/winui.mjs
+          node kit/macos.mjs
+          python3 compat/nanovg/make_shader_inc.py
+          git diff --exit-code -- kit compat/nanovg ||
+            { echo "A generated file is stale: rerun the generators (README, Generated files) and commit the result."; exit 1; }
+
+  linux:
+    name: Build and test (Linux, Wayland, CPU)
+    runs-on: ubuntu-latest
+    # Arch ships the current wayland (1.23 or newer is required; Ubuntu 24.04 has 1.22).
+    container: archlinux:latest
+    timeout-minutes: 90
+    steps:
+      - name: Install the toolchain and libraries
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git cmake ninja pkgconf python python-pip nodejs clang \
+            cairo freetype2 fontconfig libpng harfbuzz wayland wayland-protocols libxkbcommon dbus zlib mesa libglvnd
+          python -m venv /opt/py && /opt/py/bin/pip install lizard
+      - uses: actions/checkout@v4
+        with:
+          path: ooidget-native
+      - uses: actions/checkout@v4
+        with:
+          repository: Ooidget/ooidget-core
+          path: ooidget-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Ooidget/ooidget-spec
+          path: ooidget-spec
+      - name: Configure
+        working-directory: ooidget-native
+        run: cmake -S . -B build -G Ninja -D CMAKE_BUILD_TYPE=Release -D OOIDGET_APP=ON
+      - name: Build
+        working-directory: ooidget-native
+        run: cmake --build build -j 4
+      - name: Test (CPU rendering, no display)
+        working-directory: ooidget-native
+        env:
+          OOIDGET_UI_GPU: "0"
+          PATH: /opt/py/bin:/usr/local/sbin:/usr/local/bin:/usr/bin
+        run: ctest --test-dir build --output-on-failure --timeout 300 -j 2

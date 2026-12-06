@@ -11,11 +11,10 @@ root drawing it. On Linux the corners are cut and the shadow is the compositor's
 through KWin's `org_kde_kwin_shadow`; compositors without it draw none. macOS keeps the traffic lights over the root;
 Windows its shadow, corners and snap layouts (both unverified: not built or run there).
 
-From ooidget-native's folder, with ooidget-core beside it:
+Requirements, configuring and building are in the [top-level README](../README.md#build) (`-D OOIDGET_APP=ON`). Its tests, and
+installing the library, its header and `ooidget-app.pc`:
 
 ```sh
-cmake -S . -B build -D OOIDGET_APP=ON -D CMAKE_BUILD_TYPE=Release
-cmake --build build
 ctest --test-dir build -R ooidget_app
 cmake --install build --component ooidget_app --prefix <prefix>   # the library, ooidget_app.h, ooidget-app.pc
 ```

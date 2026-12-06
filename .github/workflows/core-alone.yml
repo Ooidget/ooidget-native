@@ -1,9 +1,12 @@
 # The core alone: checked out with no extension beside it, built and tested with no plugins - the proof that it depends on
 # none (the spec's Extensions page: a runtime passes its profile's suite with no extension modules or plugins).
-# Run by hand only (Actions > core alone > Run workflow): pushes and pull requests don't start it.
+# Run by hand only (Actions > core alone > Run workflow): pushes and pull requests start ci.yml instead. Windows only, so
+# the Visual Studio generator and the Direct2D canvas are the ones tested. Unrun since the checkouts were corrected.
 name: core alone
 on:
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   core-alone:
     runs-on: windows-2022
@@ -14,8 +17,12 @@ jobs:
           path: ooidget-native
       - uses: actions/checkout@v4
         with:
-          repository: Ooidget/spec
-          path: spec
+          repository: Ooidget/ooidget-core
+          path: ooidget-core
+      - uses: actions/checkout@v4
+        with:
+          repository: Ooidget/ooidget-spec
+          path: ooidget-spec
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -27,7 +34,7 @@ jobs:
         run: cmake --build build --config Release --target ooidget_core_tests ooidget_ui_tests -- -m
       - name: The core's tests, and the spec's suite
         env:
-          OOIDGET_CONFORMANCE: ${{ github.workspace }}/spec/conformance
+          OOIDGET_CONFORMANCE: ${{ github.workspace }}/ooidget-spec/conformance
         run: |
           build/Release/ooidget_core_tests.exe
           build/Release/ooidget_ui_tests.exe

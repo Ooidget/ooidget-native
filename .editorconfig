@@ -1,0 +1,27 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{mjs,js,json,yml,yaml,md}]
+indent_size = 2
+
+[*.{md,txt}]
+trim_trailing_whitespace = false
+
+# Vendored code and generated files keep what their authors and generators wrote.
+[{compat/nanovg/**,compat/nanosvg.h,kit/*.inc,fields/shaders/*.inc,ooidget-cortex/**}]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+indent_style = unset
+indent_size = unset
+
+[Makefile]
+indent_style = tab
