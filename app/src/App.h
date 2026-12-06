@@ -235,6 +235,7 @@ struct OoApp {
     // oo_app_use_layer's: its windows are layer surfaces (anchors, margins top / right / bottom / left, keyboard)
     bool useLayer = false;
     int layerAnchors = 0, layerMargins[4] = { 0, 0, 0, 0 }, layerKeyboard = 0;
+    bool resizable = true;   // (oo_app_set_resizable's: whether the user can resize its windows)
     float ownTitleBar = 0;   // (oo_app_use_own_frame's: its windows draw their own frames; 0: the system's)
     win32ui::FrameShape frameShape;   // (an own frame's corners and shadow, the desktop's as last read: Linux)
     nlohmann::json environment;   // (the system's, with the app's overrides: each host's env)

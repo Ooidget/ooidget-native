@@ -71,12 +71,12 @@ constexpr DWORD kHeadlessStyle = 0;
 // a window's size in the system's pixels for a client area w x h design units: made at the system's DPI, the scale a
 // new window has (one moved to a display of another scale is told WM_DPICHANGED). Windows sizes a window with its frame;
 // the stand-ins (macOS, Wayland) size its client area. An own frame's has no title bar above its client.
-ClientPixels windowSize(int w, int h, bool ownFrame, UINT dpi)
+ClientPixels windowSize(int w, int h, bool ownFrame, UINT dpi, DWORD style = kShownStyle)
 {
     const ClientPixels client = clientPixels(w, h, dpi);
 #if defined(_WIN32)
     RECT r{ 0, 0, client.w, client.h };
-    AdjustWindowRectExForDpi(&r, kShownStyle, FALSE, 0, dpi);
+    AdjustWindowRectExForDpi(&r, style, FALSE, 0, dpi);
     if (ownFrame) r.top = 0;
     return { (int)(r.right - r.left), (int)(r.bottom - r.top) };
 #else
@@ -134,8 +134,10 @@ OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bu
     app->prepare(window->canvas);
     hookHost(*window);
     const std::wstring wide = ooidget::render::wide(title ? title : app->name);
-    const ClientPixels size = windowSize(w, h, app->ownTitleBar > 0, GetDpiForSystem());
-    const HWND hwnd = CreateWindowExW(0, kWindowClass, wide.c_str(), headless ? kHeadlessStyle : kShownStyle, CW_USEDEFAULT, CW_USEDEFAULT, size.w, size.h, headless ? HWND_MESSAGE : nullptr, nullptr,
+    // (a window the user may not resize has no sizing border and no maximise button)
+    const DWORD shownStyle = app->resizable ? kShownStyle : (kShownStyle & ~static_cast<DWORD>(WS_THICKFRAME | WS_MAXIMIZEBOX));
+    const ClientPixels size = windowSize(w, h, app->ownTitleBar > 0, GetDpiForSystem(), shownStyle);
+    const HWND hwnd = CreateWindowExW(0, kWindowClass, wide.c_str(), headless ? kHeadlessStyle : shownStyle, CW_USEDEFAULT, CW_USEDEFAULT, size.w, size.h, headless ? HWND_MESSAGE : nullptr, nullptr,
                                       nullptr, window.get());
     if (!hwnd) throw std::runtime_error("the window could not be made");
 #if defined(__linux__)
@@ -555,6 +557,15 @@ OO_APP_API int oo_window_resize(OoWindow* window, int w, int h)
         if (!window || !window->hwnd) throw std::invalid_argument("no window");
         if (w <= 0 || h <= 0) throw std::invalid_argument("a window's size is more than nothing");
         window->resizeTo(w, h);
+        return 1;
+    });
+}
+OO_APP_API int oo_app_set_resizable(OoApp* app, int resizable)
+{
+    return guarded(0, [&]() -> int {
+        if (!app) throw std::invalid_argument("no app");
+        if (!app->windows.empty()) throw std::logic_error("resizing is set before the first window is opened");
+        app->resizable = resizable != 0;
         return 1;
     });
 }

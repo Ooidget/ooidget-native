@@ -76,6 +76,11 @@ OO_APP_API int oo_app_use_own_frame(OoApp* app, float titlebar);
  * exclusive (every key, as a palette wants), 2 on demand (once clicked). Where the compositor has no layer shell the
  * windows are ordinary ones. 1 on Linux, 0 elsewhere (the system places windows). */
 OO_APP_API int oo_app_use_layer(OoApp* app, int anchors, int margin_top, int margin_right, int margin_bottom, int margin_left, int keyboard);
+/* Whether the user can resize the app's windows: 1 (the default) yes, 0 they keep the size they are opened with, as a
+ * dialog does. Asked before the first window is opened (0 once one is). On Wayland a window is given equal smallest and
+ * largest sizes; elsewhere its frame has no sizing border and no maximise button. 1, or 0 with the reason in
+ * oo_last_error. */
+OO_APP_API int oo_app_set_resizable(OoApp* app, int resizable);
 /* The screen's size in design units (the first output's). 1, or 0 with the reason in oo_last_error. */
 OO_APP_API int oo_app_screen_size(OoApp* app, float* width, float* height);
 /* The code modules of a bundle (JSON, as oo_window_new takes it), in place of any added before: what oo_app_call
