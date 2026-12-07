@@ -12,7 +12,8 @@
 //   "dropCanvas": true                                the canvas drawn on let go of
 //   "drawOnCard": { "png", "scale" }                  a frame on the graphics card at that scale; observed "onCard"
 //                                                     says whether there is one (Linux)
-//   "click", "shiftClick" (with Shift held), "rightClick", "down", "move", "up": [x, y]     the pointer, in design units
+//   "click", "shiftClick" (with Shift held), "rightClick", "middleClick", "down", "move", "up": [x, y]     the pointer, in
+//                                                     design units
 //   "wheel": [x, y, notches]
 //   "hwheel": [x, y, notches]   (across; + to the right)
 //   "key": "F2", "Ctrl+C", "Ctrl+Shift+R" ...         a key (names below), with Ctrl+ and then Shift+ before it or not
@@ -419,6 +420,7 @@ struct Driver {
             { "click", [](Driver& d, const json& v) { d.pointer(v, { WM_MOUSEMOVE, WM_LBUTTONDOWN, WM_LBUTTONUP }); } },
             { "shiftClick", [](Driver& d, const json& v) { d.pointer(v, { WM_MOUSEMOVE, WM_LBUTTONDOWN, WM_LBUTTONUP }, MK_SHIFT); } },
             { "rightClick", [](Driver& d, const json& v) { d.pointer(v, { WM_MOUSEMOVE, WM_RBUTTONUP }); } },
+            { "middleClick", [](Driver& d, const json& v) { d.pointer(v, { WM_MOUSEMOVE, WM_MBUTTONUP }); } },
             { "down", [](Driver& d, const json& v) { d.pointer(v, { WM_LBUTTONDOWN }); } },
             { "move", [](Driver& d, const json& v) { d.pointer(v, { WM_MOUSEMOVE }); } },
             { "up", [](Driver& d, const json& v) { d.pointer(v, { WM_LBUTTONUP }); } },

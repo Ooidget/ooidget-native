@@ -582,6 +582,7 @@ bool OoWindow::pointerEvent(UINT m, LPARAM lp)
     case WM_RBUTTONUP:
         if (const auto slot = slotInput.context(x, y)) return *slot;
         return host.contextMenu(x, y);
+    case WM_MBUTTONUP: return host.middleClick(x, y);
     case WM_MOUSELEAVE:
         if (const auto slot = slotInput.left()) return *slot;
         return host.mouseMove(-1e6f, -1e6f);
@@ -793,7 +794,10 @@ void OoWindow::fromInput(const std::function<bool()>& call) { afterInput(intoHos
 namespace {
 // (an input that ends a tooltip: a button pressed or let go, a key pressed, the wheel, the focus lost)
 bool dismissesTooltip(UINT m)
-{ return m == WM_LBUTTONDOWN || m == WM_LBUTTONUP || m == WM_RBUTTONUP || m == WM_MOUSEWHEEL || m == WM_MOUSEHWHEEL || m == WM_KEYDOWN || m == WM_SYSKEYDOWN || m == WM_CHAR || m == WM_KILLFOCUS; }
+{
+    return m == WM_LBUTTONDOWN || m == WM_LBUTTONUP || m == WM_RBUTTONUP || m == WM_MBUTTONUP || m == WM_MOUSEWHEEL || m == WM_MOUSEHWHEEL || m == WM_KEYDOWN || m == WM_SYSKEYDOWN || m == WM_CHAR ||
+           m == WM_KILLFOCUS;
+}
 }
 
 bool OoWindow::input(UINT m, WPARAM wp, LPARAM lp)
@@ -812,6 +816,7 @@ bool OoWindow::inputMessage(UINT m, WPARAM wp, LPARAM lp)
     case WM_LBUTTONDOWN:
     case WM_LBUTTONUP:
     case WM_RBUTTONUP:
+    case WM_MBUTTONUP:
     case WM_MOUSELEAVE: fromInput([&] { return pointer(m, wp, lp); }); return true;
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:

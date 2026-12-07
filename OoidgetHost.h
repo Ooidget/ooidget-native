@@ -98,6 +98,7 @@ public:
     bool mouseUp(float x, float y) { return pointerUp(x, y, clock()); }
     bool mouseCancel() { return pointerCancel(clock()); }
     bool contextMenu(float x, float y) { return Core::contextMenu(x, y, clock()); }
+    bool middleClick(float x, float y) { return Core::auxClick(x, y, clock()); }
     bool wheel(float x, float y, float notches) { return Core::wheel(x, y, notches, clock()); }
     bool wheelAcross(float x, float y, float notches) { return Core::wheelAcross(x, y, notches, clock()); }   // (+ to the right; Shift with wheel() comes here too)
     bool key(int vk, bool shift, bool ctrl, bool alt = false) { return Core::key(vk, shift, ctrl, alt, clock()); }
