@@ -18,6 +18,11 @@ and the project follows [Semantic Versioning](https://semver.org/) once it is re
 - Regenerated `kit/chrome.kit.json` and `kit/KitBundle.inc` with LF line endings, as `.gitattributes` stores them.
 - Comments and documentation name no private application.
 
+### Fixed
+
+- Linux GPU frames: a window repaints after a failed EGL swap (seen on NVIDIA during a fast resize) instead of staying
+  frozen, and the failure is logged.
+
 ### Removed
 
 - Two unreferenced capture archives from `ooidget-cortex/cortex-redmond` (`native-runtime.json.gz`,

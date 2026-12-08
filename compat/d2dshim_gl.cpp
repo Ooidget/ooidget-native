@@ -68,6 +68,15 @@ void say(const char* why)   // (once a program: why its windows' frames are draw
     said = true;
     std::fprintf(stderr, "ooidget-ui: window frames on the CPU - %s\n", why);
 }
+void sayFailedSwap(EGLint error)   // (at once, then at most every 10 s: a resize can fail one a frame)
+{
+    using Clock = std::chrono::steady_clock;
+    static Clock::time_point next;
+    const auto now = Clock::now();
+    if (now < next) return;
+    next = now + std::chrono::seconds(10);
+    std::fprintf(stderr, "ooidget-ui: a frame's swap failed (EGL error 0x%04x), drawn again\n", (unsigned)error);
+}
 // OOIDGET_UI_GPU: 0 never, 1 always (a software renderer too), else when the card is a GPU
 int mode()
 {
@@ -965,7 +974,8 @@ void GlTarget::smokeTo(float amount)
     glUseProgram(0);
     glBindTexture(GL_TEXTURE_2D, 0);
 }
-// the frame to the window's surface, turned upright (the surface's rows bottom first), and swapped with its damage
+// the frame to the window's surface, turned upright (the surface's rows bottom first), and swapped with its damage;
+// a swap that fails (NVIDIA's EGL_BAD_ALLOC during a fast resize) drops the surface: the next frame's is made anew, all of it new
 void GlTarget::swap(const std::vector<EGLint>& rects, bool forceOpaque, float smoked)
 {
     dev.use(surface);
@@ -983,10 +993,15 @@ void GlTarget::swap(const std::vector<EGLint>& rects, bool forceOpaque, float sm
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     }
     const bool all = rects.size() == 4 && rects[0] == 0 && rects[1] == 0 && rects[2] == (EGLint)w && rects[3] == (EGLint)h;
-    if (dev.swapWithDamage && !all) dev.swapWithDamage(dev.dpy, surface, rects.data(), (EGLint)(rects.size() / 4));
-    else eglSwapBuffers(dev.dpy, surface);
+    const EGLBoolean swapped = dev.swapWithDamage && !all ? dev.swapWithDamage(dev.dpy, surface, rects.data(), (EGLint)(rects.size() / 4)) : eglSwapBuffers(dev.dpy, surface);
+    if (!swapped) sayFailedSwap(eglGetError());   // (read before the next EGL call replaces it)
     dev.use(EGL_NO_SURFACE);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    if (swapped) keepShown();
+    else {
+        dropSurface();
+        window->presentFailed();
+    }
 }
 bool GlTarget::present()
 {
@@ -1017,7 +1032,6 @@ bool GlTarget::present()
     smokeShown = smoked;
     fresh = false;
     swap(rects, !alpha && dev.opaque == dev.alpha, smoked);
-    keepShown();
     return true;
 }
 void GlTarget::clear(const D2D1_COLOR_F& c)

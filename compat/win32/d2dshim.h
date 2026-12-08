@@ -82,7 +82,7 @@ struct HWND__ {
     // drawn but never shown), the window's wl_egl_window now (null while it has no surface; alpha: its frames' alpha kept;
     // serial: which one - each made anew, with a surface shown anew, counts on), and presenting(): such a frame of w x h
     // about to be committed by the swap, the window's surface set for it (its size, scale and frame callback) - false: not
-    // to be shown now (nothing changed, or not mapped)
+    // to be shown now (nothing changed, or not mapped). presentFailed(): that swap failed, so nothing was committed
     virtual void* waylandDisplay() const { return nullptr; }
     virtual void* eglWindow(bool& alpha, unsigned& serial)
     {
@@ -91,6 +91,7 @@ struct HWND__ {
         return nullptr;
     }
     virtual bool presenting(unsigned, unsigned, bool changed) { return changed; }
+    virtual void presentFailed() {}
     // the radius (pixels) its frames' corners are cut to before they are shown (a window drawing its own frame; 0: none)
     virtual float cornerRadius() const { return 0; }
     // how far it has turned to smoke: 0 its frames as drawn, 1 nothing left (SmokeShader.h; its frames' alpha is kept)

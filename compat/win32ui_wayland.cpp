@@ -271,6 +271,7 @@ struct Window final : HWND__ {
     void* eglWindow(bool& alpha, unsigned& serial) override;
     float smoke() const override { return smokeAmount; }
     bool presenting(unsigned bw, unsigned bh, bool changed) override;
+    void presentFailed() override;
 #endif
     Buffer* freeBuffer(unsigned bw, unsigned bh);
     void placeBuffer(unsigned bw, unsigned bh);
@@ -505,6 +506,13 @@ bool Window::presenting(unsigned bw, unsigned bh, bool changed)
     wl_egl_window_resize(egl, (int)bw, (int)bh, 0, 0);
     committing(bw, bh);
     return true;
+}
+// A failed swap commits nothing, so the frame callback committing() asked for would never come, and no window with one
+// pending is painted: committed alone it comes, and the whole frame is drawn again then.
+void Window::presentFailed()
+{
+    reshape();
+    wl_surface_commit(surface);
 }
 #endif
 // a window shown before it painted anything: its class's background, so it maps (as Windows shows an unpainted one)
