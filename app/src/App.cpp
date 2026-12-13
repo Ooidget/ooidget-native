@@ -303,7 +303,7 @@ void OoWindow::tellSlots()
 void OoWindow::placeInputRegion()
 {
 #if defined(__linux__)
-    if (!app->useLayer || !ooidget_app::takesPointerInChildren(document.widget())) return;
+    if (!layered || !ooidget_app::takesPointerInChildren(document.widget())) return;
     std::vector<win32ui::InputRect> region;
     for (const Rect& r : ooidget_app::childrenTakingPointer(document.widget(), host.boxes(), area(), host.zoom())) {
         // (rounded outwards: a part's edge is the part's)
@@ -372,7 +372,7 @@ void OoWindow::drawFrame(ooidget_ui::Canvas& c)
 {
     // (an own frame's pixels keep their alpha: black under whatever the root leaves unpainted, as an opaque window's)
     // (a layer's is clear there: what the root leaves unpainted shows the desktop)
-    if (app->useLayer) c.clearTransparent();
+    if (layered) c.clearTransparent();
     else if (app->ownTitleBar > 0) c.clear(0);
     for (const auto& nested : slotFills.documents()) nested->shown = false;   // (drawn again below, if its slot is)
     intoHost([&] {

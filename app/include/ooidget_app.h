@@ -84,8 +84,8 @@ OO_APP_API int oo_app_use_own_frame(OoApp* app, float titlebar);
 /* The app's windows as desktop-shell layer surfaces (Wayland's wlr-layer-shell: a launcher, a palette, a panel) instead of
  * toplevels: placed by the compositor at the edges they are anchored to, in the output's middle along an axis they are
  * not anchored on both sides of or on neither - a window anchored to the bottom alone sits at the bottom, centred
- * horizontally, whichever output it is on, always in the same place. Asked before the first window is opened (0 once one
- * is). anchors: 1 top, 2 bottom, 4 left, 8 right, or'd; margins in design units from those edges; keyboard: 0 none, 1
+ * horizontally, whichever output it is on, always in the same place. It is for the windows opened after it: one opened
+ * before stays an ordinary window. anchors: 1 top, 2 bottom, 4 left, 8 right, or'd; margins in design units from those edges; keyboard: 0 none, 1
  * exclusive (every key, as a palette wants), 2 on demand (once clicked: it has none before its first press). 16 or'd to the anchors: over everything - the
  * shell's overlay layer, above full-screen windows too, which the layer it is on otherwise (top) may be under -, its edges
  * the screen's own, not those the desktop's panels leave free.

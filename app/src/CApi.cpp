@@ -148,7 +148,8 @@ OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bu
                                       nullptr, window.get());
     if (!hwnd) throw std::runtime_error("the window could not be made");
 #if defined(__linux__)
-    if (app->useLayer) placeOnLayer(*app, hwnd, window->document.widget());
+    window->layered = app->useLayer && !headless;
+    if (window->layered) placeOnLayer(*app, hwnd, window->document.widget());
 #endif
     OoWindow* const raw = window.release();   // (the window system's now)
 #if defined(_WIN32)
@@ -596,7 +597,6 @@ OO_APP_API int oo_app_use_layer(OoApp* app, int anchors, int marginTop, int marg
 {
     return guarded(0, [&]() -> int {   // (its type said: elsewhere no path returns)
         if (!app) throw std::invalid_argument("no app");
-        if (!app->windows.empty()) throw std::logic_error("a layer is asked for before the first window is opened");
 #if defined(__linux__)
         app->useLayer = true;
         app->layerAnchors = anchors;

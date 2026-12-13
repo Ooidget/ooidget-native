@@ -55,6 +55,7 @@ struct OoWindow {
     ooidget_ui::Canvas canvas;
     ooidget_ui::OoidgetHost host;
     bool ready = false;
+    bool layered = false;   // (it was opened as a layer surface: oo_app_use_layer)
     UINT timerMs = 0;
     ooidget_app::TooltipRest tooltip;
     json seen = json::object();   // (the root's state as the app last heard it)

@@ -10,6 +10,7 @@ and the project follows [Semantic Versioning](https://semver.org/) once it is re
 - Layer surfaces: `oo_app_use_layer`'s anchors take 16 (over everything: the overlay layer, the screen's own edges), and a
   root with `"pointerIn": "children"` takes the pointer only where its children are (the surface's input region), so a
   full-screen overlay leaves the rest of the screen to the windows under it.
+- `oo_app_use_layer` is for the windows opened after it, so an app can have an ordinary window beside a layer.
 - Layer surfaces with the keyboard on demand take it at their first press, not as they appear (KWin focused them).
 - README: requirements, build and test steps, documentation index; CONTRIBUTING, SECURITY, `.editorconfig`, issue and pull request templates.
 - `ci.yml`: Linux build, tests and checks (format, complexity, REUSE, generated-file freshness) on push and pull request.
