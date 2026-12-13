@@ -213,6 +213,8 @@ struct Window final : HWND__ {
     wl_callback* frame = nullptr;   // (the compositor showing the last frame: none painted till it has)
     zwp_locked_pointer_v1* locked = nullptr;
     std::optional<win32ui::Layer> layerAs;
+    std::optional<std::vector<win32ui::InputRect>> inputRegion;   // (win32ui::setInputRegion's: a layer's)
+    bool keyboardAtPress = false;   // (a layer taking the keyboard on demand, not yet asked for: at its first press)
     std::set<Output*> on;   // (the outputs it is on)
     double x = 100, y = 100;   // (where its client area is on the screen as the program sees it: pixels)
     double w = 1, h = 1;   // (its size: surface units)
@@ -929,6 +931,11 @@ void button(Window* w, uint32_t b, bool down)
         return;
     }
     gFocus = w;
+    if (w->layer && w->keyboardAtPress) {
+        w->keyboardAtPress = false;
+        zwlr_layer_surface_v1_set_keyboard_interactivity(w->layer, 2);
+        wl_surface_commit(w->surface);
+    }
     // (a double click: a second press of the same button soon, close by - its class asking for them)
     const double px = gWl.px * w->scale(), py = gWl.py * w->scale(), slop = GetSystemMetrics(SM_CXDRAG);
     const bool twice = w->lastDown == downMsg && now() - w->lastDownAt <= GetDoubleClickTime() && std::abs(px - w->lastDownX) <= slop && std::abs(py - w->lastDownY) <= slop;
@@ -1424,6 +1431,15 @@ xdg_positioner* positionerOf(Window* w, Window* parent)   // (a popup at its pla
     xdg_positioner_set_constraint_adjustment(p, constraints);
     return p;
 }
+// (the surface's from its next commit)
+void placeInputRegion(Window* w)
+{
+    if (!w->inputRegion) return wl_surface_set_input_region(w->surface, nullptr);   // (none: all of it)
+    wl_region* in = wl_compositor_create_region(gWl.compositor);
+    for (const win32ui::InputRect& r : *w->inputRegion) wl_region_add(in, r.x, r.y, r.w, r.h);
+    wl_surface_set_input_region(w->surface, in);
+    wl_region_destroy(in);
+}
 void makeLayer(Window* w)
 {
     const win32ui::Layer& l = *w->layerAs;
@@ -1435,7 +1451,11 @@ void makeLayer(Window* w)
     zwlr_layer_surface_v1_set_exclusive_zone(w->layer, l.exclusiveZone);
     zwlr_layer_surface_v1_set_margin(w->layer, l.marginTop, l.marginRight, l.marginBottom, l.marginLeft);
     const bool onDemand = l.keyboard == win32ui::Layer::OnDemand && zwlr_layer_surface_v1_get_version(w->layer) >= 4;
-    zwlr_layer_surface_v1_set_keyboard_interactivity(w->layer, l.keyboard == win32ui::Layer::Exclusive ? 1 : onDemand ? 2 : 0);
+    // (on demand: none until a press, where it is asked for - KWin gives a layer that takes the keyboard it as it maps,
+    //  clicked or not, and again as one comes to take it: at the press, that is the click's)
+    w->keyboardAtPress = onDemand;
+    zwlr_layer_surface_v1_set_keyboard_interactivity(w->layer, l.keyboard == win32ui::Layer::Exclusive ? 1 : 0);
+    if (w->inputRegion) placeInputRegion(w);
 }
 // (its icon - setIcon's - given the compositor for its toplevel, from its next commit. The icon object and its buffer go
 // at once: the toplevel keeps the icon set, as xdg-toplevel-icon says, and needs neither. false: none given - no icon set,
@@ -2658,6 +2678,15 @@ bool win32ui::setLayer(HWND h, const Layer& layer)
     if (!w || w->edit || w->surface || !connected() || !gWl.layerShell) return false;
     w->layerAs = layer;
     return true;
+}
+void win32ui::setInputRegion(HWND h, std::optional<std::vector<InputRect>> region)
+{
+    Window* w = W(h);
+    if (!w || !w->layerAs || w->inputRegion == region) return;
+    w->inputRegion = std::move(region);
+    if (!w->layer) return;   // (given as its surface is made)
+    placeInputRegion(w);
+    wl_surface_commit(w->surface);   // (now, not with a next frame: nothing drawn need have changed)
 }
 void win32ui::setMenu(HWND h, HMENU menu)
 {

@@ -5,6 +5,8 @@
 #pragma once
 #include "win32ui.h"
 #include "../FrameShape.h"
+#include <optional>
+#include <vector>
 
 namespace win32ui {
 // WM_CLOSE's wParam when the surface is gone already (a layer surface the compositor closed: its output went): a window
@@ -25,6 +27,13 @@ struct Layer {
 };
 // h a layer surface when shown (false: the compositor has no layer shell, or h is shown already - it stays a toplevel)
 bool setLayer(HWND h, const Layer& layer);
+// Where a layer surface takes the pointer (surface units: a window's pixels over its scale); elsewhere, a press goes to what
+// is under it. Empty: nowhere. nullopt, as it is until asked: all of it. Kept, and given again to a surface made anew.
+struct InputRect {
+    int x = 0, y = 0, w = 0, h = 0;
+    bool operator==(const InputRect&) const = default;
+};
+void setInputRegion(HWND h, std::optional<std::vector<InputRect>> region);
 // h drawn at `alpha` (0..1) over what is behind it, the whole window, whatever it draws: the compositor's wp_alpha_modifier
 // (KWin, Mutter, Sway and the others that have it). Kept, and applied as the window maps, when it is not shown yet; false:
 // the compositor has no such protocol (the window is drawn as it is), or h is none that can be.

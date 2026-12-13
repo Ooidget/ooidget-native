@@ -2,6 +2,7 @@
 #define OOIDGET_APP_BUILD
 #include "ooidget_app.h"
 #include "App.h"
+#include "InputRegion.h"
 #include "AppIcon.h"
 #include "ImageCache.h"
 #include "ModuleCalls.h"
@@ -109,11 +110,14 @@ void hookHost(OoWindow& window)
 
 #if defined(__linux__)
 // a layer surface: placed by the compositor at the edges it is anchored to
-void placeOnLayer(const OoApp& app, HWND hwnd)
+void placeOnLayer(const OoApp& app, HWND hwnd, const json& root)
 {
+    constexpr unsigned kEdges = 15, kOverEverything = 16;   // (oo_app_use_layer's anchors)
+    const auto anchors = (unsigned)app.layerAnchors;
     win32ui::Layer layer;
-    layer.layer = win32ui::Layer::Top;
-    layer.anchors = (unsigned)app.layerAnchors;
+    layer.layer = anchors & kOverEverything ? win32ui::Layer::Overlay : win32ui::Layer::Top;
+    layer.exclusiveZone = anchors & kOverEverything ? -1 : 0;   // (-1: the output's own edges, not those its panels leave)
+    layer.anchors = anchors & kEdges;
     layer.marginTop = app.layerMargins[0];
     layer.marginRight = app.layerMargins[1];
     layer.marginBottom = app.layerMargins[2];
@@ -121,6 +125,8 @@ void placeOnLayer(const OoApp& app, HWND hwnd)
     layer.keyboard = app.layerKeyboard == 1 ? win32ui::Layer::Exclusive : app.layerKeyboard == 2 ? win32ui::Layer::OnDemand : win32ui::Layer::None;
     layer.name = app.name;
     win32ui::setLayer(hwnd, layer);   // (false: no layer shell here: an ordinary window)
+    // (nowhere until its first frame says where its parts are: no press is caught before anything is seen)
+    if (ooidget_app::takesPointerInChildren(root)) win32ui::setInputRegion(hwnd, std::vector<win32ui::InputRect>());
 }
 #endif
 }
@@ -142,7 +148,7 @@ OoWindow* makeWindow(OoApp* app, const char* title, int w, int h, const char* bu
                                       nullptr, window.get());
     if (!hwnd) throw std::runtime_error("the window could not be made");
 #if defined(__linux__)
-    if (app->useLayer) placeOnLayer(*app, hwnd);
+    if (app->useLayer) placeOnLayer(*app, hwnd, window->document.widget());
 #endif
     OoWindow* const raw = window.release();   // (the window system's now)
 #if defined(_WIN32)

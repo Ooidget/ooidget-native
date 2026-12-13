@@ -86,7 +86,12 @@ OO_APP_API int oo_app_use_own_frame(OoApp* app, float titlebar);
  * not anchored on both sides of or on neither - a window anchored to the bottom alone sits at the bottom, centred
  * horizontally, whichever output it is on, always in the same place. Asked before the first window is opened (0 once one
  * is). anchors: 1 top, 2 bottom, 4 left, 8 right, or'd; margins in design units from those edges; keyboard: 0 none, 1
- * exclusive (every key, as a palette wants), 2 on demand (once clicked). Where the compositor has no layer shell the
+ * exclusive (every key, as a palette wants), 2 on demand (once clicked: it has none before its first press). 16 or'd to the anchors: over everything - the
+ * shell's overlay layer, above full-screen windows too, which the layer it is on otherwise (top) may be under -, its edges
+ * the screen's own, not those the desktop's panels leave free.
+ * A root with "pointerIn": "children" takes the pointer only in its own shown children (those whose "pointerEvents" is not
+ * "none"), wherever the last frame put them: a press beside them goes to the window under the layer. Its overlays (a menu,
+ * a tooltip) take none outside those children. Any other root takes it everywhere. Where the compositor has no layer shell the
  * windows are ordinary ones. 1 on Linux, 0 elsewhere (the system places windows). */
 OO_APP_API int oo_app_use_layer(OoApp* app, int anchors, int margin_top, int margin_right, int margin_bottom, int margin_left, int keyboard);
 /* Whether the user can resize the app's windows: 1 (the default) yes, 0 they keep the size they are opened with, as a

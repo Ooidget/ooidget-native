@@ -3,6 +3,7 @@
 #define OOIDGET_APP_BUILD
 #include "ooidget_app.h"
 #include "App.h"
+#include "InputRegion.h"
 #include "Motion.h"
 #include <chrono>
 #include "Clipboard.h"
@@ -299,6 +300,20 @@ void OoWindow::tellSlots()
     onSlots(onSlotsContext, now.dump(-1, ' ', false, json::error_handler_t::replace).c_str());
 }
 
+void OoWindow::placeInputRegion()
+{
+#if defined(__linux__)
+    if (!app->useLayer || !ooidget_app::takesPointerInChildren(document.widget())) return;
+    std::vector<win32ui::InputRect> region;
+    for (const Rect& r : ooidget_app::childrenTakingPointer(document.widget(), host.boxes(), area(), host.zoom())) {
+        // (rounded outwards: a part's edge is the part's)
+        const int l = (int)std::floor(r.x), t = (int)std::floor(r.y);
+        region.push_back({ l, t, (int)std::ceil(r.x + r.w) - l, (int)std::ceil(r.y + r.h) - t });
+    }
+    win32ui::setInputRegion(hwnd, std::move(region));
+#endif
+}
+
 bool OoWindow::drawSlot(ooidget_ui::Canvas& c, const std::string& name, Rect at)
 {
     if (slotDrawer.draw(c, slotFills, name, at)) return true;
@@ -412,6 +427,7 @@ void OoWindow::paint()
 // what follows a frame: the app told what it shows, a root or themes asked for put on, and the next frames asked for
 void OoWindow::afterFrame()
 {
+    placeInputRegion();
     tellSlots();
     if (!hwnd) return;   // (the app closed the window as it heard the slots)
     reportFocus();   // (a focus that went with its node, or came back with the part that took it)

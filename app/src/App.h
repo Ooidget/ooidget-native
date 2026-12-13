@@ -186,6 +186,7 @@ private:
     void tellSize();   // (the app told the window's size, when it changed since: once a frame)
     void afterFrame();   // (paint's end: once the frame is on the screen)
     void tellSlots();   // (the app told the slots' boxes, when they changed since: once a frame, after it)
+    void placeInputRegion();   // (a layer's, after a frame: where its root says it takes the pointer - InputRegion.h)
     void askSlotFrame();
     void disposeLater(ooidget_app::SlotFills::Document doomed);   // (a document an image replaced, from any thread: let go of on the UI thread)
     void paint();
